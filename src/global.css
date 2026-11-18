@@ -17,14 +17,17 @@
  * Appearance.setColorScheme() (src/theme/theme-provider.tsx).
  *
  * Note: shadcn's `accent` is the neutral raised surface; the design's purple accent is `brand`.
+ *
+ * Font: Manrope is embedded by the expo-font config plugin (app.config.ts) as one family with
+ * 400-800 faces, so font-medium/semibold/bold/extrabold pick the real face.
+ * Radii: reusables components derive sm/md/lg/xl from --radius.
+ * Spacing: the 4 pt grid is Tailwind's default; --spacing-screen is the 20 px screen margin.
+ * Shadows: centre Add button glow (fab) and popover/menu (pop).
  */
 
 @theme {
-  /* Manrope is embedded by the expo-font config plugin (app.config.ts) as one family with
-     400–800 faces, so font-medium/semibold/bold/extrabold pick the real face. */
   --font-sans: "Manrope";
 
-  /* Radii. reusables components derive sm/md/lg/xl from --radius. */
   --radius: 12px;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -38,11 +41,9 @@
   --radius-card: 24px;
   --radius-sheet: 28px;
 
-  /* 4 pt grid comes from Tailwind's default spacing; 20 px is the screen margin. */
   --spacing-hairline: hairlineWidth();
   --spacing-screen: 20px;
 
-  /* Centre Add button glow and popover/menu shadow. */
   --shadow-fab: 0 12px 24px -8px #4b3fe08c;
   --shadow-pop: 0 24px 48px -16px #00000059;
 
