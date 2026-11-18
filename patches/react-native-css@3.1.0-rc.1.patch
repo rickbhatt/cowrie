@@ -1,0 +1,30 @@
+diff --git a/dist/commonjs/components/index.cjs b/dist/commonjs/components/index.cjs
+index 23af26c..ffcec70 100644
+--- a/dist/commonjs/components/index.cjs
++++ b/dist/commonjs/components/index.cjs
+@@ -111,6 +111,10 @@ module.exports = {
+   get Animated() {
+     return require("react-native").Animated;
+   },
++  // RN 0.88 public export, used by expo-asset (missing upstream as of 3.1.0-rc.1)
++  get AssetRegistry() {
++    return require("react-native").AssetRegistry;
++  },
+   get Appearance() {
+     return require("react-native").Appearance;
+   },
+diff --git a/dist/module/components/index.cjs b/dist/module/components/index.cjs
+index 23af26c..ffcec70 100644
+--- a/dist/module/components/index.cjs
++++ b/dist/module/components/index.cjs
+@@ -111,6 +111,10 @@ module.exports = {
+   get Animated() {
+     return require("react-native").Animated;
+   },
++  // RN 0.88 public export, used by expo-asset (missing upstream as of 3.1.0-rc.1)
++  get AssetRegistry() {
++    return require("react-native").AssetRegistry;
++  },
+   get Appearance() {
+     return require("react-native").Appearance;
+   },
