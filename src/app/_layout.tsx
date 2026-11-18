@@ -1,26 +1,21 @@
 import "@/global.css";
 
 import { PortalHost } from "@rn-primitives/portal";
-import { Stack, ThemeProvider } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { Stack } from "expo-router";
 import { PressablesConfig } from "pressto";
-import { useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { MigrationsGate } from "@/db/migrations-gate";
-import { NAV_THEME } from "@/lib/theme";
+import { ThemeProvider } from "@/theme";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={NAV_THEME[colorScheme]}>
+      <ThemeProvider>
         <PressablesConfig
           animationType="spring"
           config={{ minScale: 0.96, activeOpacity: 0.6 }}
         >
-          <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
           <MigrationsGate>
             <Stack />
           </MigrationsGate>

@@ -6,81 +6,123 @@
 @import "tw-animate-css";
 
 /*
- * react-native-reusables theme tokens (shadcn "neutral").
- * Keep in sync with src/lib/theme.ts, which feeds React Navigation.
+ * WalletTrace design tokens (design canvas: Components.dc.html).
+ * The colour values are mirrored in src/theme/colors.ts; src/theme/tokens.test.ts fails if
+ * the two drift. Edit both together.
  *
- * Light values live in @theme so Tailwind generates the utilities
- * (bg-background, text-muted-foreground, ...). Dark values override them in
- * a prefers-color-scheme media query: on native, react-native-css only
- * supports dark variables this way (not `.dark:root`). Switch the scheme by
- * hand with React Native's Appearance.setColorScheme().
+ * Light values live in @theme so Tailwind generates the utilities (bg-background,
+ * text-muted-foreground, bg-brand-soft, ...). Dark values override them in a
+ * prefers-color-scheme media query: on native, react-native-css only supports dark
+ * variables this way (not `.dark:root`). The app's light/dark override goes through
+ * Appearance.setColorScheme() (src/theme/theme-provider.tsx).
+ *
+ * Note: shadcn's `accent` is the neutral raised surface; the design's purple accent is `brand`.
  */
 
 @theme {
-  --font-sans: "PlusJakartaSans-Regular";
-  --font-sans-light: "PlusJakartaSans-Light";
-  --font-sans-medium: "PlusJakartaSans-Medium";
-  --font-sans-semibold: "PlusJakartaSans-SemiBold";
-  --font-sans-bold: "PlusJakartaSans-Bold";
-  --font-sans-extrabold: "PlusJakartaSans-ExtraBold";
+  /* Manrope is embedded by the expo-font config plugin (app.config.ts) as one family with
+     400–800 faces, so font-medium/semibold/bold/extrabold pick the real face. */
+  --font-sans: "Manrope";
 
-  --radius: 10px;
+  /* Radii. reusables components derive sm/md/lg/xl from --radius. */
+  --radius: 12px;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-chip: 12px;
+  --radius-tile: 13px;
+  --radius-icon-button: 14px;
+  --radius-button: 16px;
+  --radius-stat: 18px;
+  --radius-card: 24px;
+  --radius-sheet: 28px;
 
+  /* 4 pt grid comes from Tailwind's default spacing; 20 px is the screen margin. */
   --spacing-hairline: hairlineWidth();
+  --spacing-screen: 20px;
 
-  --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.145 0 0);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.145 0 0);
-  --color-popover: oklch(1 0 0);
-  --color-popover-foreground: oklch(0.145 0 0);
-  --color-primary: oklch(0.205 0 0);
-  --color-primary-foreground: oklch(0.985 0 0);
-  --color-secondary: oklch(0.97 0 0);
-  --color-secondary-foreground: oklch(0.205 0 0);
-  --color-muted: oklch(0.97 0 0);
-  --color-muted-foreground: oklch(0.556 0 0);
-  --color-accent: oklch(0.97 0 0);
-  --color-accent-foreground: oklch(0.205 0 0);
-  --color-destructive: oklch(0.577 0.245 27.325);
-  --color-border: oklch(0.922 0 0);
-  --color-input: oklch(0.922 0 0);
-  --color-ring: oklch(0.708 0 0);
-  --color-chart-1: oklch(0.646 0.222 41.116);
-  --color-chart-2: oklch(0.6 0.118 184.704);
-  --color-chart-3: oklch(0.398 0.07 227.392);
-  --color-chart-4: oklch(0.828 0.189 84.429);
-  --color-chart-5: oklch(0.769 0.188 70.08);
+  /* Centre Add button glow and popover/menu shadow. */
+  --shadow-fab: 0 12px 24px -8px #4b3fe08c;
+  --shadow-pop: 0 24px 48px -16px #00000059;
+
+  --color-background: #f6f6f3;
+  --color-foreground: #111214;
+  --color-card: #ffffff;
+  --color-card-foreground: #111214;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #111214;
+  --color-primary: #4b3fe0;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f2f1ed;
+  --color-secondary-foreground: #111214;
+  --color-muted: #f2f1ed;
+  --color-muted-foreground: #5e6066;
+  --color-accent: #f2f1ed;
+  --color-accent-foreground: #111214;
+  --color-destructive: #c93636;
+  --color-border: #e7e6e1;
+  --color-input: #e7e6e1;
+  --color-ring: #4b3fe0;
+
+  --color-raised: #f2f1ed;
+  --color-faint: #9a9ca2;
+  --color-track: #efeeea;
+  --color-brand: #4b3fe0;
+  --color-brand-soft: #eeebff;
+  --color-brand-text: #4b3fe0;
+  --color-brand-strong: #3a2fc4;
+  --color-success: #12805c;
+  --color-success-soft: #e3f4ec;
+  --color-warning: #a35f00;
+  --color-warning-soft: #fdf0dc;
+  --color-warning-strong: #8a5000;
+  --color-destructive-soft: #fce6e6;
+  --color-destructive-strong: #b02e2e;
+  --color-tab-bar: #ffffffd1;
+  --color-tab-bar-border: #1112140f;
+  --color-tab-inactive: #6a6c72;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: oklch(0.145 0 0);
-    --color-foreground: oklch(0.985 0 0);
-    --color-card: oklch(0.205 0 0);
-    --color-card-foreground: oklch(0.985 0 0);
-    --color-popover: oklch(0.205 0 0);
-    --color-popover-foreground: oklch(0.985 0 0);
-    --color-primary: oklch(0.922 0 0);
-    --color-primary-foreground: oklch(0.205 0 0);
-    --color-secondary: oklch(0.269 0 0);
-    --color-secondary-foreground: oklch(0.985 0 0);
-    --color-muted: oklch(0.269 0 0);
-    --color-muted-foreground: oklch(0.708 0 0);
-    --color-accent: oklch(0.269 0 0);
-    --color-accent-foreground: oklch(0.985 0 0);
-    --color-destructive: oklch(0.704 0.191 22.216);
-    --color-border: oklch(1 0 0 / 10%);
-    --color-input: oklch(1 0 0 / 15%);
-    --color-ring: oklch(0.556 0 0);
-    --color-chart-1: oklch(0.488 0.243 264.376);
-    --color-chart-2: oklch(0.696 0.17 162.48);
-    --color-chart-3: oklch(0.769 0.188 70.08);
-    --color-chart-4: oklch(0.627 0.265 303.9);
-    --color-chart-5: oklch(0.645 0.246 16.439);
+    --shadow-fab: 0 12px 24px -8px #5b50f0b3;
+
+    --color-background: #0b0b0d;
+    --color-foreground: #f4f4f6;
+    --color-card: #151518;
+    --color-card-foreground: #f4f4f6;
+    --color-popover: #1f1f25;
+    --color-popover-foreground: #f4f4f6;
+    --color-primary: #5b50f0;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #1f1f25;
+    --color-secondary-foreground: #f4f4f6;
+    --color-muted: #1f1f25;
+    --color-muted-foreground: #a3a5ad;
+    --color-accent: #1f1f25;
+    --color-accent-foreground: #f4f4f6;
+    --color-destructive: #ff7a7a;
+    --color-border: #24242a;
+    --color-input: #24242a;
+    --color-ring: #8b83ff;
+
+    --color-raised: #1f1f25;
+    --color-faint: #6e7078;
+    --color-track: #24242a;
+    --color-brand: #8b83ff;
+    --color-brand-soft: #25233f;
+    --color-brand-text: #a7a1ff;
+    --color-brand-strong: #a7a1ff;
+    --color-success: #3dd68c;
+    --color-success-soft: #3dd68c24;
+    --color-warning: #f5b23d;
+    --color-warning-soft: #f5b23d24;
+    --color-warning-strong: #f5b23d;
+    --color-destructive-soft: #ff7a7a24;
+    --color-destructive-strong: #ff7a7a;
+    --color-tab-bar: #141417cc;
+    --color-tab-bar-border: #ffffff12;
+    --color-tab-inactive: #8e9099;
   }
 }

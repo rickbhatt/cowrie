@@ -1,0 +1,106 @@
+/**
+ * Colour tokens from the design canvas (Components.dc.html, plus the dark values used by the
+ * TabBar and Home boards). This is the JS copy for places that can't take a className
+ * (navigation theme, status bar, SVG charts, native props). `src/global.css` holds the same
+ * values as CSS variables for NativeWind; `tokens.test.ts` fails if the two drift.
+ *
+ * Naming: the reusables/shadcn names (background, card, primary, muted, accent, ...) are kept so
+ * reusables components pick up the design. Note that shadcn's `accent` is a neutral highlight
+ * surface (= the design's "raised"); the design's purple "accent" is `brand` here.
+ *
+ * Semantic colours carry meaning only: success = saved / on track, warning = approaching budget,
+ * destructive = over budget or destructive. Dark mode lifts surfaces by elevation
+ * (background → card → raised), it never inverts.
+ */
+export const COLORS = {
+  light: {
+    background: "#F6F6F3",
+    foreground: "#111214",
+    card: "#FFFFFF",
+    cardForeground: "#111214",
+    popover: "#FFFFFF",
+    popoverForeground: "#111214",
+    /** Solid button fill (Save, centre Add). */
+    primary: "#4B3FE0",
+    primaryForeground: "#FFFFFF",
+    secondary: "#F2F1ED",
+    secondaryForeground: "#111214",
+    muted: "#F2F1ED",
+    /** Secondary text ("text-2"). */
+    mutedForeground: "#5E6066",
+    accent: "#F2F1ED",
+    accentForeground: "#111214",
+    destructive: "#C93636",
+    border: "#E7E6E1",
+    input: "#E7E6E1",
+    ring: "#4B3FE0",
+
+    /** Raised surface / keys / neutral buttons. */
+    raised: "#F2F1ED",
+    /** Tertiary marks: elapsed-time tick, inactive dots. Not for text. */
+    faint: "#9A9CA2",
+    /** Progress and bar tracks. */
+    track: "#EFEEEA",
+    /** Accent fills: progress, chart bars, selection. */
+    brand: "#4B3FE0",
+    brandSoft: "#EEEBFF",
+    /** Links and active tab. */
+    brandText: "#4B3FE0",
+    /** Text on brand-soft (tonal button), pressed primary. */
+    brandStrong: "#3A2FC4",
+    success: "#12805C",
+    successSoft: "#E3F4EC",
+    warning: "#A35F00",
+    warningSoft: "#FDF0DC",
+    /** Text on warning-soft. */
+    warningStrong: "#8A5000",
+    destructiveSoft: "#FCE6E6",
+    /** Text on destructive-soft badges. */
+    destructiveStrong: "#B02E2E",
+    tabBar: "#FFFFFFD1",
+    tabBarBorder: "#1112140F",
+    tabInactive: "#6A6C72",
+  },
+  dark: {
+    background: "#0B0B0D",
+    foreground: "#F4F4F6",
+    card: "#151518",
+    cardForeground: "#F4F4F6",
+    popover: "#1F1F25",
+    popoverForeground: "#F4F4F6",
+    primary: "#5B50F0",
+    primaryForeground: "#FFFFFF",
+    secondary: "#1F1F25",
+    secondaryForeground: "#F4F4F6",
+    muted: "#1F1F25",
+    mutedForeground: "#A3A5AD",
+    accent: "#1F1F25",
+    accentForeground: "#F4F4F6",
+    destructive: "#FF7A7A",
+    border: "#24242A",
+    input: "#24242A",
+    ring: "#8B83FF",
+
+    raised: "#1F1F25",
+    faint: "#6E7078",
+    track: "#24242A",
+    brand: "#8B83FF",
+    brandSoft: "#25233F",
+    brandText: "#A7A1FF",
+    brandStrong: "#A7A1FF",
+    success: "#3DD68C",
+    successSoft: "#3DD68C24",
+    warning: "#F5B23D",
+    warningSoft: "#F5B23D24",
+    warningStrong: "#F5B23D",
+    destructiveSoft: "#FF7A7A24",
+    destructiveStrong: "#FF7A7A",
+    tabBar: "#141417CC",
+    tabBarBorder: "#FFFFFF12",
+    tabInactive: "#8E9099",
+  },
+} as const satisfies Record<"light" | "dark", Record<string, string>>;
+
+export type ColorScheme = keyof typeof COLORS;
+export type ColorToken = keyof (typeof COLORS)["light"];
+export type ThemeColors = Record<ColorToken, string>;

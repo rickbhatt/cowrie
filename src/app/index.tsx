@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
@@ -7,8 +8,13 @@ import { Text } from "@/components/ui/text";
 export default function Home() {
   return (
     <View className="flex-1 items-center justify-center gap-2 bg-background px-6">
-      <Text variant="h3">WalletTrace</Text>
+      <Text variant="title">WalletTrace</Text>
       <Text variant="muted">Home is coming soon</Text>
+      {__DEV__ && (
+        <Link href="/dev/theme" className="mt-4">
+          <Text className="font-bold text-brand-text">Theme demo</Text>
+        </Link>
+      )}
     </View>
   );
 }

@@ -4,10 +4,11 @@ import * as React from "react";
 import { Platform, Text as RNText, type Role } from "react-native";
 
 import { cn } from "@/lib/utils";
+import { TYPE_SCALE } from "@/theme/typography";
 
 const textVariants = cva(
   cn(
-    "text-foreground text-base",
+    "font-sans text-foreground text-base",
     Platform.select({
       web: "select-text",
     }),
@@ -41,6 +42,8 @@ const textVariants = cva(
         large: "text-lg font-semibold",
         small: "text-sm font-medium leading-none",
         muted: "text-muted-foreground text-sm",
+        // WalletTrace type scale (design canvas).
+        ...TYPE_SCALE,
       },
     },
     defaultVariants: {
@@ -54,6 +57,8 @@ type TextVariantProps = VariantProps<typeof textVariants>;
 type TextVariant = NonNullable<TextVariantProps["variant"]>;
 
 const ROLE: Partial<Record<TextVariant, Role>> = {
+  title: "heading",
+  section: "heading",
   h1: "heading",
   h2: "heading",
   h3: "heading",

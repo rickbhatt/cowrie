@@ -31,6 +31,18 @@ const getAppName = () => {
   }
 };
 
+// Manrope, embedded at build time as one "Manrope" family so fontWeight picks the face on
+// both platforms (iOS reads the family from the files; Android needs the definitions).
+const MANROPE_WEIGHTS = [
+  ["400Regular", 400],
+  ["500Medium", 500],
+  ["600SemiBold", 600],
+  ["700Bold", 700],
+  ["800ExtraBold", 800],
+] as const;
+const manropePath = (face: string) =>
+  `./node_modules/@expo-google-fonts/manrope/${face}/Manrope_${face}.ttf`;
+
 const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // Anything still in app.json arrives here. Keep the spread so a leftover
   // app.json doesn't get silently ignored.
@@ -64,6 +76,23 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-sqlite",
+    [
+      "expo-font",
+      {
+        ios: { fonts: MANROPE_WEIGHTS.map(([face]) => manropePath(face)) },
+        android: {
+          fonts: [
+            {
+              fontFamily: "Manrope",
+              fontDefinitions: MANROPE_WEIGHTS.map(([face, weight]) => ({
+                path: manropePath(face),
+                weight,
+              })),
+            },
+          ],
+        },
+      },
+    ],
     [
       "expo-splash-screen",
       {
