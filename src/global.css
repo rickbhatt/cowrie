@@ -15,7 +15,15 @@
  * supports dark variables this way (not `.dark:root`). Switch the scheme by
  * hand with React Native's Appearance.setColorScheme().
  */
+
 @theme {
+  --font-sans: "PlusJakartaSans-Regular";
+  --font-sans-light: "PlusJakartaSans-Light";
+  --font-sans-medium: "PlusJakartaSans-Medium";
+  --font-sans-semibold: "PlusJakartaSans-SemiBold";
+  --font-sans-bold: "PlusJakartaSans-Bold";
+  --font-sans-extrabold: "PlusJakartaSans-ExtraBold";
+
   --radius: 10px;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
