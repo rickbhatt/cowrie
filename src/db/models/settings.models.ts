@@ -1,0 +1,17 @@
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+/**
+ * Device-local key/value preferences (the local user, the active ledger, later the theme
+ * override). Not synced, so no timestamps. Keys live in `SETTING_KEYS`.
+ */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+export const SETTING_KEYS = {
+  localUserId: "local_user_id",
+  activeLedgerId: "active_ledger_id",
+} as const;
+
+export type Setting = typeof settings.$inferSelect;

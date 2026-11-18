@@ -5,7 +5,7 @@ import { Stack } from "expo-router";
 import { PressablesConfig } from "pressto";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { MigrationsGate } from "@/db/migrations-gate";
+import { DatabaseGate } from "@/db/database-gate";
 import { ThemeProvider } from "@/theme";
 
 export default function RootLayout() {
@@ -16,9 +16,9 @@ export default function RootLayout() {
           animationType="spring"
           config={{ minScale: 0.96, activeOpacity: 0.6 }}
         >
-          <MigrationsGate>
+          <DatabaseGate>
             <Stack />
-          </MigrationsGate>
+          </DatabaseGate>
           {/* Where reusables' overlays (dialog, popover, select, ...) render. Keep last. */}
           <PortalHost />
         </PressablesConfig>

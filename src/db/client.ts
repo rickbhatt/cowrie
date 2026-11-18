@@ -1,9 +1,6 @@
 import { drizzle } from "drizzle-orm/expo-sqlite";
 import { openDatabaseSync } from "expo-sqlite";
 
-// The schema has no tables yet; this disable goes stale (and ESLint reports
-// it) once schema.ts exports one, so remove it then.
-// eslint-disable-next-line import/namespace
 import * as schema from "./schema";
 
 export const DATABASE_NAME = "wallettrace.db";
