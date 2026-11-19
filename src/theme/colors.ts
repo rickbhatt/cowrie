@@ -60,6 +60,20 @@ export const COLORS = {
     tabBar: "#FFFFFFD1",
     tabBarBorder: "#1112140F",
     tabInactive: "#6A6C72",
+
+    /** Search field and the Appearance segmented control (sits on the background). */
+    field: "#ECEBE6",
+    /** Selected segment in a segmented control. */
+    segmentOn: "#FFFFFF",
+    /** Bottom sheet grab handle. */
+    grabber: "#D6D5D0",
+    /** Dim layer behind sheets and dialogs. */
+    scrim: "#11121452",
+    /** Snackbar surface, text, icon and action (dark in both schemes). */
+    snackbar: "#1C1C21",
+    snackbarForeground: "#F4F4F6",
+    snackbarMuted: "#A3A5AD",
+    snackbarAction: "#A7A1FF",
   },
   dark: {
     background: "#0B0B0D",
@@ -98,6 +112,16 @@ export const COLORS = {
     tabBar: "#141417CC",
     tabBarBorder: "#FFFFFF12",
     tabInactive: "#8E9099",
+
+    field: "#1B1B20",
+    segmentOn: "#2C2C34",
+    grabber: "#3A3A42",
+    scrim: "#0000008C",
+    /** Not on the canvas in dark: one elevation step above the popover. */
+    snackbar: "#2A2A31",
+    snackbarForeground: "#F4F4F6",
+    snackbarMuted: "#A3A5AD",
+    snackbarAction: "#A7A1FF",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;
 

@@ -1,0 +1,61 @@
+import { View } from "react-native";
+
+import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
+import { ICONS } from "@/theme";
+
+/**
+ * Empty screen body (Expenses · Empty): a 96 brand-soft tile with a 40 line icon, a 22 title,
+ * a muted line of copy and an optional primary action.
+ */
+export function EmptyState({
+  icon = ICONS.receipt,
+  title,
+  description,
+  actionLabel,
+  onAction,
+  className,
+}: {
+  icon?: Pick<DynamicIconProps, "family" | "name">;
+  title: string;
+  description?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  className?: string;
+}) {
+  return (
+    <View
+      className={cn(
+        "flex-1 items-center justify-center gap-3.5 px-5",
+        className,
+      )}
+    >
+      <View className="size-24 items-center justify-center rounded-[32px] bg-brand-soft">
+        <DynamicIcon
+          {...(icon as DynamicIconProps)}
+          size={40}
+          className="text-brand-text"
+        />
+      </View>
+      <Text
+        role="heading"
+        className="mt-1.5 text-center text-[22px] font-extrabold tracking-[-0.4px]"
+      >
+        {title}
+      </Text>
+      {description ? (
+        <Text className="text-center text-[15px] leading-[22px] text-muted-foreground">
+          {description}
+        </Text>
+      ) : null}
+      {actionLabel && onAction ? (
+        <Button size="action" className="mt-2 px-6" onPress={onAction}>
+          <DynamicIcon {...ICONS.add} size={20} />
+          <Text className="font-bold">{actionLabel}</Text>
+        </Button>
+      ) : null}
+    </View>
+  );
+}

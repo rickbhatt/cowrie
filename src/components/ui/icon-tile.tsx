@@ -1,0 +1,78 @@
+import { View } from "react-native";
+
+import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { cn } from "@/lib/utils";
+import { categoryIcon, useCategoryColor } from "@/theme";
+
+const SIZES = {
+  /** List rows: 40, r13, 20 px glyph. */
+  md: { box: "size-10 rounded-tile", icon: 20 },
+  /** Top categories, chips, menus: 32, r10, 18 px glyph. */
+  sm: { box: "size-8 rounded-[10px]", icon: 18 },
+} as const;
+
+export type IconTileSize = keyof typeof SIZES;
+
+/**
+ * A rounded tile holding a line icon. Give it a category's `color` and `icon` keys (as stored
+ * in `categories`) or any glyph plus tile/icon classes.
+ */
+export function IconTile({
+  glyph,
+  size = "md",
+  className,
+  iconClassName,
+  tileColor,
+  iconColor,
+}: {
+  glyph: Pick<DynamicIconProps, "family" | "name">;
+  size?: IconTileSize;
+  /** Tile classes, e.g. `bg-success-soft`. */
+  className?: string;
+  /** Icon classes, e.g. `text-success`. */
+  iconClassName?: string;
+  /** Raw colours, for category hues that aren't classes. */
+  tileColor?: string;
+  iconColor?: string;
+}) {
+  const s = SIZES[size];
+  return (
+    <View
+      className={cn("shrink-0 items-center justify-center", s.box, className)}
+      style={tileColor ? { backgroundColor: tileColor } : undefined}
+    >
+      <DynamicIcon
+        {...(glyph as DynamicIconProps)}
+        size={s.icon}
+        color={iconColor}
+        className={iconClassName}
+      />
+    </View>
+  );
+}
+
+/** A category's tile: its hue's soft tint with the icon in the hue. */
+export function CategoryTile({
+  color,
+  icon,
+  size,
+  className,
+}: {
+  /** Hue key from `categories.color`. */
+  color: string;
+  /** Icon key from `categories.icon`. */
+  icon: string;
+  size?: IconTileSize;
+  className?: string;
+}) {
+  const { fg, soft } = useCategoryColor(color);
+  return (
+    <IconTile
+      glyph={categoryIcon(icon)}
+      size={size}
+      tileColor={soft}
+      iconColor={fg}
+      className={className}
+    />
+  );
+}

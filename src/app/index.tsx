@@ -11,9 +11,14 @@ export default function Home() {
       <Text variant="title">WalletTrace</Text>
       <Text variant="muted">Home is coming soon</Text>
       {__DEV__ && (
-        <Link href="/dev/theme" className="mt-4">
-          <Text className="font-bold text-brand-text">Theme demo</Text>
-        </Link>
+        <>
+          <Link href="/dev/theme" className="mt-4">
+            <Text className="font-bold text-brand-text">Theme demo</Text>
+          </Link>
+          <Link href="/dev/ui">
+            <Text className="font-bold text-brand-text">UI kit demo</Text>
+          </Link>
+        </>
       )}
     </View>
   );

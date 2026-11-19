@@ -22,11 +22,23 @@ const buttonVariants = cva("flex-row items-center justify-center gap-2", {
       secondary: "bg-secondary",
       outline: "border border-border bg-background",
       ghost: "bg-transparent",
+      /** Canvas "Tonal": Save & add another. */
+      tonal: "bg-brand-soft",
+      /** Canvas "Neutral": Cancel. */
+      neutral: "bg-raised",
+      /** Canvas "Destructive": soft red fill, e.g. the sheet's delete button. */
+      destructiveSoft: "bg-destructive-soft",
     },
     size: {
       sm: "h-9 rounded-lg px-3",
       md: "h-11 rounded-xl px-4",
       lg: "h-14 rounded-2xl px-6",
+      /** Sheet action row (52, r16). */
+      action: "h-[52px] rounded-button px-3",
+      /** Full-width primary (56, r16). */
+      xl: "h-14 rounded-button px-6",
+      /** Square icon-only action, e.g. delete in Edit expense (52, r16). */
+      icon: "size-[52px] rounded-button",
     },
   },
   defaultVariants: { variant: "default", size: "md" },
@@ -41,13 +53,23 @@ const buttonLabelVariants = cva("font-semibold", {
       secondary: "text-secondary-foreground",
       outline: "text-foreground",
       ghost: "text-foreground",
+      tonal: "text-brand-strong",
+      neutral: "text-foreground",
+      destructiveSoft: "text-destructive",
     },
     size: {
       sm: "text-sm",
       md: "text-base",
       lg: "text-lg",
+      action: "text-[15px] font-extrabold",
+      xl: "text-base font-extrabold",
+      icon: "size-5",
     },
   },
+  compoundVariants: [
+    // Solid primary labels are 16 on the canvas; the others are 15.
+    { variant: "default", size: "action", className: "text-base" },
+  ],
   defaultVariants: { variant: "default", size: "md" },
 });
 
@@ -94,7 +116,14 @@ export function Button({
         )}
         {...props}
       >
-        {typeof children === "string" ? <Text>{children}</Text> : children}
+        {typeof children === "string" ? (
+          // One line; long labels (Save & add another) shrink a little instead of wrapping.
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
       </StyledPressableScale>
     </TextClassContext.Provider>
   );
