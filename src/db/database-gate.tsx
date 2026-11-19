@@ -31,7 +31,7 @@ async function prepareDatabase() {
 /** Rendered once the database is ready: keeps cycle rows current as days pass. */
 function Ready({ children }: { children: ReactNode }) {
   useCycleKeeper();
-  return <Ready>{children}</Ready>;
+  return children;
 }
 
 function useDatabase(): DatabaseState {
