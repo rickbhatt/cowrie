@@ -260,6 +260,91 @@ export function projectSpending(
   };
 }
 
+// ─── Budget and cycle progress ──────────────────────────────────────────────
+
+export type BudgetStatus =
+  /** The cycle has no budget. */
+  | { kind: "none" }
+  /** Spending is past the budget: "Over by ₹1,450". */
+  | { kind: "over"; overPaise: Paise }
+  /** Running, days 1–3: "Not enough data yet". */
+  | { kind: "not-enough-data" }
+  /** Running, projected to stay within the budget: "On track for ₹27,800". */
+  | { kind: "on-track"; projectedPaise: Paise }
+  /** Running, projected past the budget but not there yet: "Heading to ₹31,200". */
+  | { kind: "heading-over"; projectedPaise: Paise }
+  /** Finished within the budget: "Under by ₹2,000". */
+  | { kind: "under"; underPaise: Paise };
+
+/**
+ * Where spending stands against the cycle's budget (the Home budget row). The budget only
+ * warns: green on track, amber heading over, red over.
+ */
+export function budgetStatus(
+  budgetPaise: Paise | null,
+  spentPaise: Paise,
+  projection: Projection,
+): BudgetStatus {
+  if (budgetPaise === null) return { kind: "none" };
+  if (spentPaise > budgetPaise) {
+    return { kind: "over", overPaise: spentPaise - budgetPaise };
+  }
+  switch (projection.kind) {
+    case "finished":
+      return { kind: "under", underPaise: budgetPaise - spentPaise };
+    case "not-enough-data":
+      return { kind: "not-enough-data" };
+    case "ready":
+      return projection.projectedPaise > budgetPaise
+        ? { kind: "heading-over", projectedPaise: projection.projectedPaise }
+        : { kind: "on-track", projectedPaise: projection.projectedPaise };
+  }
+}
+
+export type CycleProgress = {
+  /** Days left counting today ("9 days left"); 0 once the cycle is over. */
+  daysLeftWithToday: number;
+  /**
+   * Share of the cycle already over: whole days before today ÷ days in cycle (day 23 of 31
+   * is 22 ÷ 31 = 71%). 1 once finished, 0 before the start.
+   */
+  elapsedShare: number;
+};
+
+/** The time marker on the Home summary bar and the header's "N days left". */
+export function cycleProgress(
+  cycle: CycleRange,
+  today: CalendarDate,
+): CycleProgress {
+  const length = cycleLength(cycle);
+  const status = cycleStatus(cycle, today);
+  if (status === "finished") return { daysLeftWithToday: 0, elapsedShare: 1 };
+  if (status === "upcoming") {
+    return { daysLeftWithToday: length, elapsedShare: 0 };
+  }
+  return {
+    daysLeftWithToday: daysLeft(cycle, today) + 1,
+    elapsedShare: (daysElapsed(cycle, today) - 1) / length,
+  };
+}
+
+/**
+ * The amount the "Income received?" prompt suggests: the largest income in the previous
+ * cycle, or null if it had none.
+ */
+export function suggestedIncome(
+  incomes: readonly AnalyticsIncome[],
+  previous: CycleRange,
+): Paise | null {
+  let largest: Paise | null = null;
+  for (const income of entriesInRange(incomes, previous)) {
+    if (largest === null || income.amountPaise > largest) {
+      largest = income.amountPaise;
+    }
+  }
+  return largest;
+}
+
 // ─── Categories ─────────────────────────────────────────────────────────────
 
 export type CategoryShare = {

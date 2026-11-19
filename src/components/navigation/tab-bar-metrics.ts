@@ -21,7 +21,7 @@ export function tabBarHeight(insetBottom: number) {
 
 /**
  * Height of the tab bar from the bottom of the screen to its top edge. The bar floats over
- * the screen (translucent), so tab screens pad their scroll content by this much (plus
+ * the screen, so tab screens pad their scroll content by this much (plus
  * their own margin) to keep the last item clear of it.
  */
 export function useTabBarHeight() {

@@ -50,7 +50,7 @@ const TAB_ICONS: Record<string, TabIcon> = {
 
 /**
  * The app's tab bar (canvas `TabBar`): Home · Expenses · [+] · Insights · Settings, with the
- * centre "+" raised above a translucent bar. Pass it as the tabs navigator's `tabBar`; the
+ * centre "+" raised above a solid bar. Pass it as the tabs navigator's `tabBar`; the
  * first two routes go left of the "+", the rest right.
  */
 export function TabBar({

@@ -141,3 +141,13 @@ export function formatDateRange(
 ): string {
   return `${formatDayMonth(start)} – ${formatDayMonth(end)}`;
 }
+
+/** "Today", "Yesterday" or "14 Nov": the day label on entry rows. */
+export function formatRelativeDay(
+  date: CalendarDate,
+  today: CalendarDate,
+): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, -1)) return "Yesterday";
+  return formatDayMonth(date);
+}

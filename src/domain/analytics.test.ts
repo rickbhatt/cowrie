@@ -1,7 +1,9 @@
 import {
+  budgetStatus,
   categoryBreakdown,
   categoryTrend,
   comparisonRange,
+  cycleProgress,
   cycleStatus,
   cycleSummary,
   cycleTrend,
@@ -13,6 +15,7 @@ import {
   mostUsedCategories,
   paymentMethodSplit,
   projectSpending,
+  suggestedIncome,
   sumInRange,
   topExpenses,
   totalsForRange,
@@ -701,5 +704,107 @@ describe("formatPoints", () => {
     expect(formatPoints(-0.012)).toBe("1 pt");
     expect(formatPoints(0.034)).toBe("3 pts");
     expect(formatPoints(0)).toBe("0 pts");
+  });
+});
+
+describe("budgetStatus", () => {
+  const ready = (projectedPaise: number) =>
+    ({ kind: "ready", projectedPaise }) as const;
+
+  it("is none without a budget", () => {
+    expect(budgetStatus(null, 500, ready(900))).toEqual({ kind: "none" });
+  });
+
+  it("is on track when the projection stays within the budget", () => {
+    expect(budgetStatus(3_000_000, 1_840_000, ready(2_780_000))).toEqual({
+      kind: "on-track",
+      projectedPaise: 2_780_000,
+    });
+    expect(budgetStatus(1000, 500, ready(1000)).kind).toBe("on-track");
+  });
+
+  it("is heading over when the projection passes the budget", () => {
+    expect(budgetStatus(3_000_000, 2_410_000, ready(3_120_000))).toEqual({
+      kind: "heading-over",
+      projectedPaise: 3_120_000,
+    });
+  });
+
+  it("is over once spending passes the budget, in any state", () => {
+    const over = { kind: "over", overPaise: 145_000 };
+    expect(budgetStatus(3_000_000, 3_145_000, ready(4_000_000))).toEqual(over);
+    expect(
+      budgetStatus(3_000_000, 3_145_000, { kind: "not-enough-data" }),
+    ).toEqual(over);
+    expect(budgetStatus(3_000_000, 3_145_000, { kind: "finished" })).toEqual(
+      over,
+    );
+  });
+
+  it("is not enough data early in the cycle", () => {
+    expect(
+      budgetStatus(3_000_000, 65_000, { kind: "not-enough-data" }),
+    ).toEqual({ kind: "not-enough-data" });
+  });
+
+  it("is under for a finished cycle within the budget", () => {
+    expect(budgetStatus(3_000_000, 2_800_000, { kind: "finished" })).toEqual({
+      kind: "under",
+      underPaise: 200_000,
+    });
+    expect(budgetStatus(1000, 1000, { kind: "finished" })).toEqual({
+      kind: "under",
+      underPaise: 0,
+    });
+  });
+});
+
+describe("cycleProgress", () => {
+  it("counts today in the days left and only whole days before it as gone", () => {
+    // Day 23 of 31: 9 days left (16–24 Nov), 22 ÷ 31 gone.
+    expect(cycleProgress(CURRENT, "2026-11-16")).toEqual({
+      daysLeftWithToday: 9,
+      elapsedShare: 22 / 31,
+    });
+  });
+
+  it("starts at zero gone and ends with one day left", () => {
+    expect(cycleProgress(CURRENT, "2026-10-25")).toEqual({
+      daysLeftWithToday: 31,
+      elapsedShare: 0,
+    });
+    expect(cycleProgress(CURRENT, "2026-11-24")).toEqual({
+      daysLeftWithToday: 1,
+      elapsedShare: 30 / 31,
+    });
+  });
+
+  it("is complete once finished and untouched before it starts", () => {
+    expect(cycleProgress(PREVIOUS, "2026-11-16")).toEqual({
+      daysLeftWithToday: 0,
+      elapsedShare: 1,
+    });
+    expect(cycleProgress(CURRENT, "2026-10-01")).toEqual({
+      daysLeftWithToday: 31,
+      elapsedShare: 0,
+    });
+  });
+});
+
+describe("suggestedIncome", () => {
+  const income = (date: string, amountPaise: number) => ({ date, amountPaise });
+
+  it("is the largest income in the given cycle", () => {
+    const incomes = [
+      income("2026-09-25", 4_000_000),
+      income("2026-10-10", 600_000),
+      income("2026-10-25", 9_000_000), // the next cycle: ignored
+    ];
+    expect(suggestedIncome(incomes, PREVIOUS)).toBe(4_000_000);
+  });
+
+  it("is null when the cycle had no income", () => {
+    expect(suggestedIncome([income("2026-10-25", 100)], PREVIOUS)).toBeNull();
+    expect(suggestedIncome([], PREVIOUS)).toBeNull();
   });
 });

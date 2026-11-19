@@ -1,22 +1,113 @@
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PlaceholderScreen } from "@/components/placeholder-screen";
-import { Text } from "@/components/ui/text";
+import { HomeHeader } from "@/components/home/home-header";
+import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
+import { NoExpensesCard } from "@/components/home/no-expenses-card";
+import { RecentExpenses } from "@/components/home/recent-expenses";
+import { SummaryCard } from "@/components/home/summary-card";
+import { TopCategories } from "@/components/home/top-categories";
+import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
+import { StatCard } from "@/components/ui/card";
+import { useCycleOverview, useToday } from "@/data";
+import { formatDateRange } from "@/domain/dates";
+import { cn } from "@/lib/utils";
+import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
+import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
-// Placeholder Home tab; the real Home is T10.
 export default function Home() {
+  const router = useRouter();
+  const { top } = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  const today = useToday();
+  const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
+  const overview = useCycleOverview(selectedCycleId, today);
+
+  // Only for a moment on a new day, until the cycle keeper adds the new cycle.
+  if (!overview) return <View className="flex-1 bg-background" />;
+
+  const { cycle, summary, progress, expenses } = overview;
+  const running = summary.status !== "finished";
+  const hasIncome = summary.incomePaise > 0;
+  const hasExpenses = expenses.length > 0;
+  const isEmpty = !hasIncome && !hasExpenses;
+
   return (
-    <PlaceholderScreen title="WalletTrace">
-      {__DEV__ && (
-        <>
-          <Link href="/dev/theme" className="mt-4">
-            <Text className="font-bold text-brand-text">Theme demo</Text>
-          </Link>
-          <Link href="/dev/ui">
-            <Text className="font-bold text-brand-text">UI kit demo</Text>
-          </Link>
-        </>
-      )}
-    </PlaceholderScreen>
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-3 px-screen"
+        contentContainerStyle={{
+          paddingTop: top + 4,
+          paddingBottom: tabBarHeight + 28,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <HomeHeader
+          dates={formatDateRange(cycle.startDate, cycle.endDate)}
+          subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
+          showIncomeButton={!isEmpty}
+        />
+
+        <View className="flex-row gap-2">
+          <StatCard
+            label="Income"
+            value={money(summary.incomePaise)}
+            valueClassName={hasIncome ? undefined : "text-subtle"}
+            className={cn(
+              running && !hasIncome && "border-dashed border-border-strong",
+            )}
+          />
+          <StatCard
+            label="Spent"
+            value={money(summary.spentPaise)}
+            valueClassName={hasExpenses ? undefined : "text-subtle"}
+          />
+          <StatCard
+            label={leftLabel(summary.status)}
+            value={summary.leftPaise === null ? "—" : money(summary.leftPaise)}
+            valueClassName={
+              summary.leftPaise === null
+                ? "text-subtle"
+                : summary.leftPaise < 0
+                  ? "text-destructive"
+                  : "text-success"
+            }
+          />
+        </View>
+
+        <SummaryCard
+          overview={overview}
+          onAddIncome={(amountPaise) =>
+            openAddIncome(
+              amountPaise === undefined ? undefined : { amountPaise },
+            )
+          }
+          showBudget={!isEmpty}
+        />
+
+        {hasExpenses ? (
+          <>
+            <TopCategories
+              categories={overview.categories}
+              onInsightsPress={() => router.navigate("/insights")}
+            />
+            <RecentExpenses
+              expenses={expenses}
+              today={today}
+              onSeeAll={() => router.navigate("/expenses")}
+            />
+          </>
+        ) : (
+          <NoExpensesCard onAddExpense={openAddExpense} />
+        )}
+      </ScrollView>
+      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+    </View>
   );
 }

@@ -83,7 +83,7 @@
   --color-warning-strong: #8a5000;
   --color-destructive-soft: #fce6e6;
   --color-destructive-strong: #b02e2e;
-  --color-tab-bar: #ffffffd1;
+  --color-tab-bar: #ffffff;
   --color-tab-bar-border: #1112140f;
   --color-tab-inactive: #6a6c72;
   --color-fab-glow: #4b3fe08c;
@@ -95,6 +95,9 @@
   --color-snackbar-foreground: #f4f4f6;
   --color-snackbar-muted: #a3a5ad;
   --color-snackbar-action: #a7a1ff;
+  --color-border-strong: #cfcec8;
+  --color-subtle: #6a6c72;
+  --color-brand-line: #d9d5ff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -134,7 +137,7 @@
     --color-warning-strong: #f5b23d;
     --color-destructive-soft: #ff7a7a24;
     --color-destructive-strong: #ff7a7a;
-    --color-tab-bar: #141417cc;
+    --color-tab-bar: #141417;
     --color-tab-bar-border: #ffffff12;
     --color-tab-inactive: #8e9099;
     --color-fab-glow: #5b50f0b3;
@@ -146,5 +149,8 @@
     --color-snackbar-foreground: #f4f4f6;
     --color-snackbar-muted: #a3a5ad;
     --color-snackbar-action: #a7a1ff;
+    --color-border-strong: #3a3a42;
+    --color-subtle: #8e9099;
+    --color-brand-line: #3b3670;
   }
 }

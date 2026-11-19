@@ -57,7 +57,8 @@ export const COLORS = {
     destructiveSoft: "#FCE6E6",
     /** Text on destructive-soft badges. */
     destructiveStrong: "#B02E2E",
-    tabBar: "#FFFFFFD1",
+    /** Solid (the canvas has it translucent; changed 2026-11-20 for legibility). */
+    tabBar: "#FFFFFF",
     tabBarBorder: "#1112140F",
     tabInactive: "#6A6C72",
     /** Glow under the centre Add button. */
@@ -76,6 +77,13 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+
+    /** Dashed placeholder borders (no-income cards), empty "—%". */
+    borderStrong: "#CFCEC8",
+    /** Muted amounts: ₹0, "—" when there's no income. */
+    subtle: "#6A6C72",
+    /** Brand-tinted outline (empty-state illustration). */
+    brandLine: "#D9D5FF",
   },
   dark: {
     background: "#0B0B0D",
@@ -111,7 +119,7 @@ export const COLORS = {
     warningStrong: "#F5B23D",
     destructiveSoft: "#FF7A7A24",
     destructiveStrong: "#FF7A7A",
-    tabBar: "#141417CC",
+    tabBar: "#141417",
     tabBarBorder: "#FFFFFF12",
     tabInactive: "#8E9099",
     fabGlow: "#5B50F0B3",
@@ -125,6 +133,10 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+
+    borderStrong: "#3A3A42",
+    subtle: "#8E9099",
+    brandLine: "#3B3670",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;
 

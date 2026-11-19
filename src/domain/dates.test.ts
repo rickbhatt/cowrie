@@ -5,6 +5,7 @@ import {
   daysInMonth,
   formatDateRange,
   formatDayMonth,
+  formatRelativeDay,
   isCalendarDate,
   isLeapYear,
   makeDate,
@@ -99,5 +100,22 @@ describe("compareDates / toCalendarDate / formatting", () => {
   it("formats like the design", () => {
     expect(formatDayMonth("2025-10-05")).toBe("5 Oct");
     expect(formatDateRange("2025-10-25", "2025-11-24")).toBe("25 Oct – 24 Nov");
+  });
+});
+
+describe("formatRelativeDay", () => {
+  it("names today and yesterday, then falls back to the date", () => {
+    expect(formatRelativeDay("2026-11-16", "2026-11-16")).toBe("Today");
+    expect(formatRelativeDay("2026-11-15", "2026-11-16")).toBe("Yesterday");
+    expect(formatRelativeDay("2026-11-14", "2026-11-16")).toBe("14 Nov");
+  });
+
+  it("handles month and year boundaries", () => {
+    expect(formatRelativeDay("2026-12-31", "2027-01-01")).toBe("Yesterday");
+    expect(formatRelativeDay("2026-02-28", "2026-03-02")).toBe("28 Feb");
+  });
+
+  it("shows future dates as dates", () => {
+    expect(formatRelativeDay("2026-11-17", "2026-11-16")).toBe("17 Nov");
   });
 });
