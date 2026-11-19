@@ -15,6 +15,13 @@
       "when": 1795025425854,
       "tag": "0001_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795086011252,
+      "tag": "0002_drop_income_type",
+      "breakpoints": true
     }
   ]
 }

@@ -9,15 +9,6 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank: "Bank",
 };
 
-/** A cycle's income is the sum of its salary and additional entries. */
-export const INCOME_TYPES = ["salary", "additional"] as const;
-export type IncomeType = (typeof INCOME_TYPES)[number];
-
-export const INCOME_TYPE_LABELS: Record<IncomeType, string> = {
-  salary: "Salary",
-  additional: "Additional",
-};
-
 export const LEDGER_ROLES = ["owner", "member"] as const;
 export type LedgerRole = (typeof LEDGER_ROLES)[number];
 

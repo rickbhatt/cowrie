@@ -7,11 +7,7 @@ import { isCategoryIcon } from "@/theme/category-icons";
 import { newId } from "./id";
 import migrations from "./migrations/migrations";
 import * as schema from "./schema";
-import {
-  DEFAULT_CATEGORIES,
-  DEFAULT_LEDGER_NAME,
-  seedDatabase,
-} from "./seed";
+import { DEFAULT_CATEGORIES, DEFAULT_LEDGER_NAME, seedDatabase } from "./seed";
 import { createTestDb } from "./test-db";
 
 const TABLES = [
@@ -25,7 +21,8 @@ const TABLES = [
   "users",
 ];
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 async function seededDb() {
   const handle = await createTestDb();
@@ -33,9 +30,13 @@ async function seededDb() {
   return { ...handle, seed };
 }
 
-function count(raw: Awaited<ReturnType<typeof createTestDb>>["raw"], table: string) {
-  return (raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number })
-    .n;
+function count(
+  raw: Awaited<ReturnType<typeof createTestDb>>["raw"],
+  table: string,
+) {
+  return (
+    raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }
+  ).n;
 }
 
 describe("migrations", () => {
@@ -176,7 +177,6 @@ describe("smoke: entries", () => {
         ledgerId: seed.ledgerId,
         amountPaise: 4_000_000,
         date: "2026-10-25",
-        type: "salary",
         createdBy: seed.userId,
       })
       .run();
