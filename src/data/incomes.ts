@@ -1,0 +1,122 @@
+import { newId } from "@/db/id";
+import type { Income } from "@/db/models/incomes.models";
+import * as mutations from "@/db/mutations/incomes.mutations";
+import * as queries from "@/db/queries/incomes.queries";
+import type { DateRange, DeletedOption } from "@/db/types";
+import type { CalendarDate } from "@/domain/dates";
+import type { Paise } from "@/domain/money";
+
+import { getDatabase, write } from "./database";
+import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
+import { useLiveQuery } from "./live-query";
+import { getSession } from "./session";
+
+export type { Income };
+export type IncomeQuery = DateRange & DeletedOption;
+
+/** Income is a plain credit with no type; the note says what it was. */
+export type IncomeInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note?: string | null;
+};
+
+export function listIncomes(query?: IncomeQuery): Income[] {
+  const db = getDatabase();
+  return queries.listIncomes(db, getSession(db).ledgerId, query);
+}
+
+/** One income, deleted or not. */
+export function getIncome(id: string): Income | undefined {
+  return queries.getIncome(getDatabase(), id);
+}
+
+/** Total income in a date range, in paise. A cycle's income is this over its dates. */
+export function sumIncomes(range?: DateRange): Paise {
+  const db = getDatabase();
+  return queries.sumIncomes(db, getSession(db).ledgerId, range);
+}
+
+/** Records an income in the active ledger. Returns its id. */
+export function addIncome(input: IncomeInput): string {
+  assertAmount(input.amountPaise);
+  assertDate(input.date);
+  const id = newId();
+  write(["incomes"], (tx) => {
+    const { ledgerId, userId } = getSession(tx);
+    mutations.insertIncome(tx, {
+      id,
+      ledgerId,
+      createdBy: userId,
+      amountPaise: input.amountPaise,
+      date: input.date,
+      note: cleanNote(input.note),
+    });
+  });
+  return id;
+}
+
+/** Edits an income. Changing its date moves it to that date's cycle. */
+export function updateIncome(id: string, changes: Partial<IncomeInput>): void {
+  if (changes.amountPaise !== undefined) assertAmount(changes.amountPaise);
+  if (changes.date !== undefined) assertDate(changes.date);
+  const { note, ...rest } = changes;
+  const values = note === undefined ? rest : { ...rest, note: cleanNote(note) };
+  write(["incomes"], (tx) => {
+    if (!mutations.updateIncome(tx, id, values)) {
+      throw new NotFoundError("Income", id);
+    }
+  });
+}
+
+/** Soft-deletes an income; `restoreIncome` is the Undo. */
+export function deleteIncome(id: string): void {
+  write(["incomes"], (tx) => {
+    if (!mutations.softDeleteIncome(tx, id)) {
+      throw new NotFoundError("Income", id);
+    }
+  });
+}
+
+export function restoreIncome(id: string): void {
+  write(["incomes"], (tx) => {
+    if (!mutations.restoreIncome(tx, id)) {
+      throw new NotFoundError("Deleted income", id);
+    }
+  });
+}
+
+/** Incomes, newest first, live. */
+export function useIncomes({
+  from,
+  to,
+  includeDeleted = false,
+}: IncomeQuery = {}): Income[] {
+  return useLiveQuery(
+    ["incomes", "settings"],
+    (db) =>
+      queries.listIncomes(db, getSession(db).ledgerId, {
+        from,
+        to,
+        includeDeleted,
+      }),
+    [from, to, includeDeleted],
+  );
+}
+
+export function useIncome(id: string | undefined): Income | undefined {
+  return useLiveQuery(
+    ["incomes"],
+    (db) => (id ? queries.getIncome(db, id) : undefined),
+    [id],
+  );
+}
+
+/** Total income in a date range, live. */
+export function useIncomeTotal({ from, to }: DateRange = {}): Paise {
+  return useLiveQuery(
+    ["incomes", "settings"],
+    (db) => queries.sumIncomes(db, getSession(db).ledgerId, { from, to }),
+    [from, to],
+  );
+}

@@ -1,0 +1,117 @@
+import { DEFAULT_CATEGORIES } from "@/db/seed";
+
+import {
+  addCategory,
+  deleteCategory,
+  getCategory,
+  listCategories,
+  reorderCategories,
+  restoreCategory,
+  updateCategory,
+} from "./categories";
+import { NotFoundError } from "./errors";
+import { countRows, setupData } from "./test-utils";
+
+const names = (query?: Parameters<typeof listCategories>[0]) =>
+  listCategories(query).map((c) => c.name);
+
+describe("categories repository", () => {
+  it("lists the seeded categories in order", async () => {
+    await setupData();
+    expect(names()).toEqual(DEFAULT_CATEGORIES.map((c) => c.name));
+  });
+
+  it("adds a category at the end, with a trimmed name", async () => {
+    const { ledgerId } = await setupData();
+    const id = addCategory({ name: "  Pets ", icon: "paw", color: "teal" });
+    expect(getCategory(id)).toMatchObject({
+      ledgerId,
+      name: "Pets",
+      icon: "paw",
+      color: "teal",
+      isHidden: false,
+      sortOrder: DEFAULT_CATEGORIES.length,
+    });
+    expect(names().at(-1)).toBe("Pets");
+  });
+
+  it("rejects a blank name, unknown icon or colour", async () => {
+    const { raw } = await setupData();
+    const valid = { name: "Pets", icon: "paw", color: "teal" } as const;
+    expect(() => addCategory({ ...valid, name: "  " })).toThrow(RangeError);
+    expect(() => addCategory({ ...valid, icon: "rocket" as never })).toThrow(
+      RangeError,
+    );
+    expect(() => addCategory({ ...valid, color: "beige" as never })).toThrow(
+      RangeError,
+    );
+    expect(countRows(raw, "categories")).toBe(DEFAULT_CATEGORIES.length);
+  });
+
+  it("renames, re-icons and recolours", async () => {
+    await setupData();
+    const [first] = listCategories();
+    updateCategory(first.id, {
+      name: "Eating out",
+      icon: "gift",
+      color: "blue",
+    });
+    expect(getCategory(first.id)).toMatchObject({
+      name: "Eating out",
+      icon: "gift",
+      color: "blue",
+    });
+    expect(() => updateCategory("nope", { name: "X" })).toThrow(NotFoundError);
+    expect(() => updateCategory(first.id, { name: "" })).toThrow(RangeError);
+  });
+
+  it("hides a category from the add sheet but keeps it in the full list", async () => {
+    await setupData();
+    const [first] = listCategories();
+    updateCategory(first.id, { isHidden: true });
+    expect(names({ includeHidden: false })).not.toContain(first.name);
+    expect(names()).toContain(first.name);
+
+    updateCategory(first.id, { isHidden: false });
+    expect(names({ includeHidden: false })).toContain(first.name);
+  });
+
+  it("reorders; categories left out follow in their current order", async () => {
+    await setupData();
+    const all = listCategories();
+    const [a, b, c] = all;
+    reorderCategories([c.id, a.id]);
+    expect(names()).toEqual([
+      c.name,
+      a.name,
+      b.name,
+      ...all.slice(3).map((x) => x.name),
+    ]);
+    expect(listCategories().map((x) => x.sortOrder)).toEqual(
+      all.map((_, i) => i),
+    );
+    expect(() => reorderCategories(["nope"])).toThrow(NotFoundError);
+  });
+
+  it("soft-deletes and restores", async () => {
+    const { raw } = await setupData();
+    const [first] = listCategories();
+    deleteCategory(first.id);
+    expect(names()).not.toContain(first.name);
+    expect(names({ includeDeleted: true })).toContain(first.name);
+    expect(countRows(raw, "categories")).toBe(DEFAULT_CATEGORIES.length);
+    expect(() => deleteCategory(first.id)).toThrow(NotFoundError);
+
+    restoreCategory(first.id);
+    expect(names()[0]).toBe(first.name);
+    expect(() => restoreCategory(first.id)).toThrow(NotFoundError);
+  });
+
+  it("puts a new category after the live ones, ignoring deleted ones", async () => {
+    await setupData();
+    const all = listCategories();
+    deleteCategory(all.at(-1)!.id);
+    const id = addCategory({ name: "Pets", icon: "paw", color: "teal" });
+    expect(getCategory(id)?.sortOrder).toBe(all.length - 1);
+  });
+});

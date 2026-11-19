@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
+import { ensureCycles, setDatabase, useCycleKeeper } from "@/data";
+import { toCalendarDate } from "@/domain/dates";
 
 import { db, expoDb } from "./client";
 import migrations from "./migrations/migrations";
@@ -14,10 +16,22 @@ type DatabaseState =
   | { status: "ready" }
   | { status: "error"; error: Error };
 
-/** Applies pending migrations, then the idempotent first-launch seed. */
+/**
+ * Applies pending migrations and the idempotent first-launch seed, hands the database to
+ * the data layer, and creates the cycles due today, so screens have a current cycle on
+ * their first render.
+ */
 async function prepareDatabase() {
   await migrate(db, migrations);
   seedDatabase(db);
+  setDatabase(db);
+  ensureCycles(toCalendarDate());
+}
+
+/** Rendered once the database is ready: keeps cycle rows current as days pass. */
+function Ready({ children }: { children: ReactNode }) {
+  useCycleKeeper();
+  return <Ready>{children}</Ready>;
 }
 
 function useDatabase(): DatabaseState {
@@ -38,7 +52,7 @@ function useDatabase(): DatabaseState {
 }
 
 /**
- * Prepares the database (migrations + seed) before rendering the app. In dev it also
+ * Prepares the database (migrations, seed, due cycles) before rendering the app. In dev it also
  * exposes the DB to Drizzle Studio (Expo CLI: shift+m → expo-drizzle-studio-plugin);
  * the hook is a no-op in production builds.
  */
@@ -59,5 +73,5 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
     return <View className="bg-background flex-1" />;
   }
 
-  return children;
+  return <Ready>{children}</Ready>;
 }

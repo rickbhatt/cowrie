@@ -12,6 +12,10 @@ export const settings = sqliteTable("settings", {
 export const SETTING_KEYS = {
   localUserId: "local_user_id",
   activeLedgerId: "active_ledger_id",
+  /** Budget carried into new cycles, in paise; absent = no budget. */
+  defaultBudgetPaise: "default_budget_paise",
 } as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 export type Setting = typeof settings.$inferSelect;

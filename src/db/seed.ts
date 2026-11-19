@@ -1,13 +1,11 @@
 import { eq } from "drizzle-orm";
-import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 
 import type { CategoryIcon } from "@/domain/entries";
 import type { CategoryColor } from "@/theme/categories";
 
 import { newId } from "./id";
 import * as schema from "./schema";
-
-type Db = ExpoSQLiteDatabase<typeof schema>;
+import type { Db } from "./types";
 
 /** First-launch categories, in the add sheet's initial order (design: Manage categories). */
 export const DEFAULT_CATEGORIES: readonly {

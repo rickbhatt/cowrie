@@ -1,0 +1,36 @@
+import { isCalendarDate } from "@/domain/dates";
+import type { Paise } from "@/domain/money";
+
+/** Thrown when a write names a row that doesn't exist (or is deleted, where that matters). */
+export class NotFoundError extends Error {
+  constructor(what: string, id: string) {
+    super(`${what} ${id} not found`);
+    this.name = "NotFoundError";
+  }
+}
+
+/** Amounts are positive whole paise. */
+export function assertAmount(amountPaise: Paise): void {
+  if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+    throw new RangeError(
+      `Amount must be a positive whole number of paise, got ${amountPaise}`,
+    );
+  }
+}
+
+/** A budget is positive whole paise, or null for none. */
+export function assertBudget(budgetPaise: Paise | null): void {
+  if (budgetPaise !== null) assertAmount(budgetPaise);
+}
+
+export function assertDate(date: string): void {
+  if (!isCalendarDate(date)) {
+    throw new RangeError(`Expected a YYYY-MM-DD date, got ${date}`);
+  }
+}
+
+/** Trims a note; a blank one is stored as null. */
+export function cleanNote(note: string | null | undefined): string | null {
+  const trimmed = note?.trim();
+  return trimmed ? trimmed : null;
+}

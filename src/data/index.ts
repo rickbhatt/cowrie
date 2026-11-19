@@ -1,0 +1,76 @@
+/*
+ * The data layer. Screens import data from here only, never from `@/db` or drizzle:
+ * plain functions for writes (and one-off reads), hooks for live reads. Every write runs
+ * in a transaction and refreshes the hooks that read the tables it touched.
+ *
+ * Soft-deleted rows never appear unless a query asks with `includeDeleted`.
+ */
+export {
+  addCategory,
+  deleteCategory,
+  getCategory,
+  listCategories,
+  reorderCategories,
+  restoreCategory,
+  updateCategory,
+  useCategories,
+  useCategory,
+  type Category,
+  type CategoryChanges,
+  type CategoryInput,
+  type CategoryQuery,
+} from "./categories";
+export { useCycleKeeper } from "./cycle-keeper";
+export {
+  changeCycleStartDay,
+  ensureCycles,
+  getCycle,
+  getCycleForDate,
+  listCycles,
+  setCycleBudget,
+  startNewCycleToday,
+  useCurrentCycle,
+  useCycle,
+  useCycles,
+  type Cycle,
+  type StartCycleToday,
+} from "./cycles";
+export { setDatabase } from "./database";
+export { NotFoundError } from "./errors";
+export {
+  addExpense,
+  deleteExpense,
+  getExpense,
+  listExpenses,
+  restoreExpense,
+  sumExpenses,
+  updateExpense,
+  useExpense,
+  useExpenses,
+  useExpenseTotal,
+  type ExpenseInput,
+  type ExpenseQuery,
+  type ExpenseWithCategory,
+} from "./expenses";
+export {
+  addIncome,
+  deleteIncome,
+  getIncome,
+  listIncomes,
+  restoreIncome,
+  sumIncomes,
+  updateIncome,
+  useIncome,
+  useIncomes,
+  useIncomeTotal,
+  type Income,
+  type IncomeInput,
+  type IncomeQuery,
+} from "./incomes";
+export { getActiveLedger, useActiveLedger, type Ledger } from "./ledgers";
+export {
+  getDefaultBudget,
+  setDefaultBudget,
+  useDefaultBudget,
+} from "./settings";
+export { useToday } from "./today";

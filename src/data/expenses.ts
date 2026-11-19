@@ -1,0 +1,147 @@
+import { newId } from "@/db/id";
+import * as mutations from "@/db/mutations/expenses.mutations";
+import * as queries from "@/db/queries/expenses.queries";
+import type { DateRange } from "@/db/types";
+import type { CalendarDate } from "@/domain/dates";
+import type { PaymentMethod } from "@/domain/entries";
+import { PAYMENT_METHODS } from "@/domain/entries";
+import type { Paise } from "@/domain/money";
+
+import { assertUsableCategory } from "./categories";
+import { getDatabase, write } from "./database";
+import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
+import { useLiveQuery } from "./live-query";
+import { getSession } from "./session";
+
+export type ExpenseWithCategory = queries.ExpenseWithCategory;
+export type ExpenseQuery = queries.ExpenseQuery;
+
+export type ExpenseInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+  note?: string | null;
+};
+
+function assertPaymentMethod(method: string): void {
+  if (!(PAYMENT_METHODS as readonly string[]).includes(method)) {
+    throw new RangeError(`Unknown payment method ${method}`);
+  }
+}
+
+export function listExpenses(query?: ExpenseQuery): ExpenseWithCategory[] {
+  const db = getDatabase();
+  return queries.listExpenses(db, getSession(db).ledgerId, query);
+}
+
+/** One expense, deleted or not. */
+export function getExpense(id: string): ExpenseWithCategory | undefined {
+  return queries.getExpense(getDatabase(), id);
+}
+
+/** Total spent in a date range, in paise. */
+export function sumExpenses(range?: DateRange): Paise {
+  const db = getDatabase();
+  return queries.sumExpenses(db, getSession(db).ledgerId, range);
+}
+
+/** Records an expense in the active ledger. Returns its id. */
+export function addExpense(input: ExpenseInput): string {
+  assertAmount(input.amountPaise);
+  assertDate(input.date);
+  assertPaymentMethod(input.paymentMethod);
+  const id = newId();
+  write(["expenses"], (tx) => {
+    assertUsableCategory(tx, input.categoryId);
+    const { ledgerId, userId } = getSession(tx);
+    mutations.insertExpense(tx, {
+      id,
+      ledgerId,
+      createdBy: userId,
+      amountPaise: input.amountPaise,
+      date: input.date,
+      categoryId: input.categoryId,
+      paymentMethod: input.paymentMethod,
+      note: cleanNote(input.note),
+    });
+  });
+  return id;
+}
+
+/** Edits an expense. Changing its date moves it to that date's cycle. */
+export function updateExpense(
+  id: string,
+  changes: Partial<ExpenseInput>,
+): void {
+  if (changes.amountPaise !== undefined) assertAmount(changes.amountPaise);
+  if (changes.date !== undefined) assertDate(changes.date);
+  if (changes.paymentMethod !== undefined)
+    assertPaymentMethod(changes.paymentMethod);
+  const { note, ...rest } = changes;
+  write(["expenses"], (tx) => {
+    if (rest.categoryId !== undefined)
+      assertUsableCategory(tx, rest.categoryId);
+    const values =
+      note === undefined ? rest : { ...rest, note: cleanNote(note) };
+    if (!mutations.updateExpense(tx, id, values)) {
+      throw new NotFoundError("Expense", id);
+    }
+  });
+}
+
+/** Soft-deletes an expense; `restoreExpense` is the Undo. */
+export function deleteExpense(id: string): void {
+  write(["expenses"], (tx) => {
+    if (!mutations.softDeleteExpense(tx, id)) {
+      throw new NotFoundError("Expense", id);
+    }
+  });
+}
+
+export function restoreExpense(id: string): void {
+  write(["expenses"], (tx) => {
+    if (!mutations.restoreExpense(tx, id)) {
+      throw new NotFoundError("Deleted expense", id);
+    }
+  });
+}
+
+/** Expenses with their category, newest first, live. */
+export function useExpenses({
+  from,
+  to,
+  categoryId,
+  includeDeleted = false,
+}: ExpenseQuery = {}): ExpenseWithCategory[] {
+  return useLiveQuery(
+    ["expenses", "categories", "settings"],
+    (db) =>
+      queries.listExpenses(db, getSession(db).ledgerId, {
+        from,
+        to,
+        categoryId,
+        includeDeleted,
+      }),
+    [from, to, categoryId, includeDeleted],
+  );
+}
+
+export function useExpense(
+  id: string | undefined,
+): ExpenseWithCategory | undefined {
+  return useLiveQuery(
+    ["expenses", "categories"],
+    (db) => (id ? queries.getExpense(db, id) : undefined),
+    [id],
+  );
+}
+
+/** Total spent in a date range, live. */
+export function useExpenseTotal({ from, to }: DateRange = {}): Paise {
+  return useLiveQuery(
+    ["expenses", "settings"],
+    (db) => queries.sumExpenses(db, getSession(db).ledgerId, { from, to }),
+    [from, to],
+  );
+}
