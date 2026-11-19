@@ -1,0 +1,705 @@
+import {
+  categoryBreakdown,
+  categoryTrend,
+  comparisonRange,
+  cycleStatus,
+  cycleSummary,
+  cycleTrend,
+  dailySpending,
+  formatPercent,
+  formatPoints,
+  historyTotals,
+  moneyDelta,
+  mostUsedCategories,
+  paymentMethodSplit,
+  projectSpending,
+  sumInRange,
+  topExpenses,
+  totalsForRange,
+  type AnalyticsExpense,
+  type AnalyticsIncome,
+} from "./analytics";
+import type { CycleRange } from "./cycles";
+import type { PaymentMethod } from "./entries";
+
+const range = (startDate: string, endDate: string): CycleRange => ({
+  startDate,
+  endDate,
+});
+
+/** 25 Oct – 24 Nov: 31 days. */
+const CURRENT = range("2026-10-25", "2026-11-24");
+/** 25 Sep – 24 Oct: 30 days. */
+const PREVIOUS = range("2026-09-25", "2026-10-24");
+
+let nextId = 0;
+function expense(
+  date: string,
+  rupees: number,
+  categoryId = "food",
+  paymentMethod: PaymentMethod = "upi",
+): AnalyticsExpense {
+  nextId += 1;
+  return {
+    id: `e${String(nextId).padStart(3, "0")}`,
+    amountPaise: rupees * 100,
+    date,
+    categoryId,
+    paymentMethod,
+  };
+}
+
+const income = (date: string, rupees: number): AnalyticsIncome => ({
+  amountPaise: rupees * 100,
+  date,
+});
+
+describe("cycleStatus", () => {
+  it("is upcoming, running or finished by today", () => {
+    expect(cycleStatus(CURRENT, "2026-10-24")).toBe("upcoming");
+    expect(cycleStatus(CURRENT, "2026-10-25")).toBe("running");
+    expect(cycleStatus(CURRENT, "2026-11-24")).toBe("running");
+    expect(cycleStatus(CURRENT, "2026-11-25")).toBe("finished");
+  });
+});
+
+describe("sumInRange", () => {
+  it("counts both ends and nothing outside", () => {
+    const entries = [
+      expense("2026-10-24", 1),
+      expense("2026-10-25", 10),
+      expense("2026-11-24", 100),
+      expense("2026-11-25", 1000),
+    ];
+    expect(sumInRange(entries, CURRENT)).toBe(11000);
+  });
+
+  it("is 0 with no entries", () => {
+    expect(sumInRange([], CURRENT)).toBe(0);
+  });
+});
+
+describe("totalsForRange", () => {
+  it("computes left, spent of income and savings rate", () => {
+    const totals = totalsForRange(
+      CURRENT,
+      [expense("2026-10-26", 18400)],
+      [income("2026-10-25", 46000)],
+    );
+    expect(totals).toEqual({
+      incomePaise: 4600000,
+      spentPaise: 1840000,
+      leftPaise: 2760000,
+      spentOfIncome: 0.4,
+      savingsRate: 0.6,
+    });
+  });
+
+  it("returns null for income-based metrics with no income", () => {
+    const totals = totalsForRange(CURRENT, [expense("2026-10-26", 650)], []);
+    expect(totals).toEqual({
+      incomePaise: 0,
+      spentPaise: 65000,
+      leftPaise: null,
+      spentOfIncome: null,
+      savingsRate: null,
+    });
+  });
+
+  it("handles an empty cycle", () => {
+    expect(totalsForRange(CURRENT, [], [])).toEqual({
+      incomePaise: 0,
+      spentPaise: 0,
+      leftPaise: null,
+      spentOfIncome: null,
+      savingsRate: null,
+    });
+  });
+
+  it("goes negative when overspent", () => {
+    const totals = totalsForRange(
+      CURRENT,
+      [expense("2026-10-26", 12000)],
+      [income("2026-10-25", 10000)],
+    );
+    expect(totals.leftPaise).toBe(-200000);
+    expect(totals.savingsRate).toBeCloseTo(-0.2);
+    expect(totals.spentOfIncome).toBeCloseTo(1.2);
+  });
+});
+
+describe("comparisonRange", () => {
+  it("compares a running cycle with the same day of the previous one", () => {
+    // 16 Nov is day 23 of 25 Oct – 24 Nov.
+    expect(comparisonRange(PREVIOUS, CURRENT, "2026-11-16")).toEqual(
+      range("2026-09-25", "2026-10-17"),
+    );
+  });
+
+  it("uses day 1 on the first day", () => {
+    expect(comparisonRange(PREVIOUS, CURRENT, "2026-10-25")).toEqual(
+      range("2026-09-25", "2026-09-25"),
+    );
+  });
+
+  it("stops at the previous cycle's end when it was shorter", () => {
+    // Day 31 of a 31-day cycle against a 30-day one.
+    expect(comparisonRange(PREVIOUS, CURRENT, "2026-11-24")).toEqual(PREVIOUS);
+  });
+
+  it("compares a finished cycle with the whole previous cycle", () => {
+    expect(comparisonRange(PREVIOUS, CURRENT, "2026-12-01")).toEqual(PREVIOUS);
+  });
+});
+
+describe("moneyDelta", () => {
+  it("gives the change and its ratio", () => {
+    expect(moneyDelta(106, 100)).toEqual({ changePaise: 6, ratio: 0.06 });
+    expect(moneyDelta(88, 100)).toEqual({ changePaise: -12, ratio: -0.12 });
+  });
+
+  it("has no ratio when the earlier amount is zero", () => {
+    expect(moneyDelta(500, 0)).toEqual({ changePaise: 500, ratio: null });
+  });
+});
+
+describe("projectSpending", () => {
+  it("says not enough data on days 1–3", () => {
+    expect(projectSpending(CURRENT, "2026-10-25", 10000)).toEqual({
+      kind: "not-enough-data",
+    });
+    expect(projectSpending(CURRENT, "2026-10-27", 10000)).toEqual({
+      kind: "not-enough-data",
+    });
+  });
+
+  it("projects from day 4", () => {
+    // ₹400 over 4 days → ₹100 a day × 31 days.
+    expect(projectSpending(CURRENT, "2026-10-28", 40000)).toEqual({
+      kind: "ready",
+      projectedPaise: 310000,
+    });
+  });
+
+  it("projects the actual total on the last day", () => {
+    expect(projectSpending(CURRENT, "2026-11-24", 1234567)).toEqual({
+      kind: "ready",
+      projectedPaise: 1234567,
+    });
+  });
+
+  it("rounds to the paisa", () => {
+    // ₹18,400 over 23 days × 31.
+    expect(projectSpending(CURRENT, "2026-11-16", 1840000)).toEqual({
+      kind: "ready",
+      projectedPaise: Math.round((1840000 * 31) / 23),
+    });
+  });
+
+  it("projects zero for a running cycle with no spending", () => {
+    expect(projectSpending(CURRENT, "2026-11-01", 0)).toEqual({
+      kind: "ready",
+      projectedPaise: 0,
+    });
+  });
+
+  it("has no projection for a finished cycle", () => {
+    expect(projectSpending(CURRENT, "2026-11-25", 1000)).toEqual({
+      kind: "finished",
+    });
+  });
+
+  it("has no projection before the cycle starts", () => {
+    expect(projectSpending(CURRENT, "2026-10-01", 0)).toEqual({
+      kind: "not-enough-data",
+    });
+  });
+});
+
+describe("cycleSummary", () => {
+  const expenses = [
+    // Previous cycle: ₹1,000 in its first 23 days, ₹5,000 after.
+    expense("2026-09-26", 1000),
+    expense("2026-10-20", 5000),
+    // Current cycle.
+    expense("2026-10-26", 600),
+    expense("2026-11-10", 460),
+  ];
+  const incomes = [income("2026-09-25", 45000), income("2026-10-25", 46000)];
+
+  it("compares a running cycle with the same day of the last one", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-16",
+      expenses,
+      incomes,
+    });
+    expect(summary).toMatchObject({
+      status: "running",
+      incomePaise: 4600000,
+      spentPaise: 106000,
+      leftPaise: 4494000,
+      daysInCycle: 31,
+      daysElapsed: 23,
+      daysLeft: 8,
+      comparedThroughDay: 23,
+      projection: {
+        kind: "ready",
+        projectedPaise: Math.round((106000 * 31) / 23),
+      },
+    });
+    expect(summary.deltas?.income.changePaise).toBe(100000);
+    expect(summary.deltas?.income.ratio).toBeCloseTo(1000 / 45000);
+    // ₹1,060 now against ₹1,000 by day 23 last cycle.
+    expect(summary.deltas?.spent.changePaise).toBe(6000);
+    expect(summary.deltas?.spent.ratio).toBeCloseTo(0.06);
+    expect(summary.deltas?.savingsRate).toBeCloseTo(
+      (46000 - 1060) / 46000 - (45000 - 1000) / 45000,
+    );
+  });
+
+  it("compares a finished cycle with the whole previous cycle", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-30",
+      expenses,
+      incomes,
+    });
+    expect(summary.status).toBe("finished");
+    expect(summary.comparedThroughDay).toBeNull();
+    expect(summary.daysLeft).toBe(0);
+    expect(summary.daysElapsed).toBe(31);
+    expect(summary.projection).toEqual({ kind: "finished" });
+    // ₹1,060 against all ₹6,000 of the previous cycle.
+    expect(summary.deltas?.spent.changePaise).toBe(106000 - 600000);
+    expect(summary.deltas?.left).toEqual({
+      changePaise: 4494000 - 3900000,
+      ratio: (4494000 - 3900000) / 3900000,
+    });
+  });
+
+  it("treats the last day as running", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-24",
+      expenses,
+      incomes,
+    });
+    expect(summary.status).toBe("running");
+    expect(summary.daysLeft).toBe(0);
+    expect(summary.comparedThroughDay).toBe(31);
+    expect(summary.projection).toEqual({
+      kind: "ready",
+      projectedPaise: 106000,
+    });
+    // Previous cycle has 30 days, so all of it is compared.
+    expect(summary.deltas?.spent.changePaise).toBe(106000 - 600000);
+  });
+
+  it("says not enough data on days 1–3", () => {
+    for (const today of ["2026-10-25", "2026-10-26", "2026-10-27"]) {
+      const summary = cycleSummary({
+        cycle: CURRENT,
+        previous: PREVIOUS,
+        today,
+        expenses,
+        incomes,
+      });
+      expect(summary.projection).toEqual({ kind: "not-enough-data" });
+    }
+  });
+
+  it("has no deltas without a previous cycle", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      today: "2026-11-16",
+      expenses,
+      incomes,
+    });
+    expect(summary.deltas).toBeNull();
+  });
+
+  it("keeps income-based metrics and deltas null with no income", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-16",
+      expenses,
+      incomes: [income("2026-09-25", 45000)],
+    });
+    expect(summary.leftPaise).toBeNull();
+    expect(summary.spentOfIncome).toBeNull();
+    expect(summary.savingsRate).toBeNull();
+    expect(summary.deltas?.left).toBeNull();
+    expect(summary.deltas?.savingsRate).toBeNull();
+    expect(summary.deltas?.income).toEqual({
+      changePaise: -4500000,
+      ratio: -1,
+    });
+  });
+
+  it("handles an empty cycle and an empty previous cycle", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-01",
+      expenses: [],
+      incomes: [],
+    });
+    expect(summary).toMatchObject({
+      incomePaise: 0,
+      spentPaise: 0,
+      leftPaise: null,
+      savingsRate: null,
+      projection: { kind: "ready", projectedPaise: 0 },
+      deltas: {
+        income: { changePaise: 0, ratio: null },
+        spent: { changePaise: 0, ratio: null },
+        left: null,
+        savingsRate: null,
+      },
+    });
+  });
+});
+
+describe("categoryBreakdown", () => {
+  const expenses = [
+    expense("2026-10-25", 8000, "rent"),
+    expense("2026-10-26", 300, "food"),
+    expense("2026-10-27", 120, "food"),
+    expense("2026-10-27", 80, "transport"),
+    expense("2026-09-30", 9999, "shopping"), // previous cycle
+  ];
+
+  it("gives each category's share of spending and income, largest first", () => {
+    expect(categoryBreakdown(expenses, CURRENT, 1000000)).toEqual([
+      {
+        categoryId: "rent",
+        amountPaise: 800000,
+        count: 1,
+        shareOfSpending: 800000 / 850000,
+        shareOfIncome: 0.8,
+      },
+      {
+        categoryId: "food",
+        amountPaise: 42000,
+        count: 2,
+        shareOfSpending: 42000 / 850000,
+        shareOfIncome: 0.042,
+      },
+      {
+        categoryId: "transport",
+        amountPaise: 8000,
+        count: 1,
+        shareOfSpending: 8000 / 850000,
+        shareOfIncome: 0.008,
+      },
+    ]);
+  });
+
+  it("has no share of income with no income", () => {
+    const rows = categoryBreakdown(expenses, CURRENT, 0);
+    expect(rows.map((row) => row.shareOfIncome)).toEqual([null, null, null]);
+  });
+
+  it("is empty for an empty cycle", () => {
+    expect(categoryBreakdown([], CURRENT, 1000)).toEqual([]);
+  });
+});
+
+describe("categoryTrend", () => {
+  it("gives a category's spending per cycle, oldest first", () => {
+    const cycles = [CURRENT, PREVIOUS]; // newest first, as the data layer lists them
+    const expenses = [
+      expense("2026-10-01", 3690, "food"),
+      expense("2026-10-30", 3240, "food"),
+      expense("2026-10-30", 500, "rent"),
+    ];
+    expect(categoryTrend(cycles, "food", expenses)).toEqual([
+      { cycle: PREVIOUS, amountPaise: 369000 },
+      { cycle: CURRENT, amountPaise: 324000 },
+    ]);
+  });
+
+  it("gives zeros for a category with no spending", () => {
+    expect(categoryTrend([PREVIOUS, CURRENT], "food", [])).toEqual([
+      { cycle: PREVIOUS, amountPaise: 0 },
+      { cycle: CURRENT, amountPaise: 0 },
+    ]);
+  });
+});
+
+describe("mostUsedCategories", () => {
+  it("orders by count, then by most recent use", () => {
+    const expenses = [
+      expense("2026-11-01", 10, "food"),
+      expense("2026-11-02", 10, "food"),
+      expense("2026-11-01", 10, "transport"),
+      expense("2026-11-05", 10, "groceries"),
+      expense("2026-11-03", 10, "rent"),
+    ];
+    expect(mostUsedCategories(expenses)).toEqual([
+      "food",
+      "groceries",
+      "rent",
+      "transport",
+    ]);
+    expect(mostUsedCategories(expenses, 2)).toEqual(["food", "groceries"]);
+  });
+
+  it("is empty with no expenses", () => {
+    expect(mostUsedCategories([])).toEqual([]);
+  });
+});
+
+describe("dailySpending", () => {
+  const expenses = [
+    expense("2026-10-25", 8000),
+    expense("2026-10-25", 420),
+    expense("2026-10-27", 185),
+    expense("2026-11-25", 999), // next cycle
+  ];
+
+  it("has one entry per day with today and future days marked", () => {
+    const { days, averagePaise } = dailySpending(
+      CURRENT,
+      "2026-10-27",
+      expenses,
+    );
+    expect(days).toHaveLength(31);
+    expect(days[0]).toEqual({
+      date: "2026-10-25",
+      day: 1,
+      amountPaise: 842000,
+      isToday: false,
+      isFuture: false,
+    });
+    expect(days[1]?.amountPaise).toBe(0);
+    expect(days[2]).toMatchObject({ day: 3, isToday: true, isFuture: false });
+    expect(days[3]).toMatchObject({ day: 4, isToday: false, isFuture: true });
+    expect(days[30]).toMatchObject({ date: "2026-11-24", day: 31 });
+    expect(averagePaise).toBe(Math.round(860500 / 3));
+  });
+
+  it("averages over the whole cycle once it's finished", () => {
+    const { days, averagePaise } = dailySpending(
+      CURRENT,
+      "2026-12-10",
+      expenses,
+    );
+    expect(days.some((day) => day.isFuture || day.isToday)).toBe(false);
+    expect(averagePaise).toBe(Math.round(860500 / 31));
+  });
+
+  it("averages zero for an empty running cycle", () => {
+    expect(dailySpending(CURRENT, "2026-10-25", []).averagePaise).toBe(0);
+  });
+
+  it("has no average before the cycle starts", () => {
+    expect(dailySpending(CURRENT, "2026-10-01", []).averagePaise).toBeNull();
+  });
+});
+
+describe("cycleTrend", () => {
+  const cycles = [
+    range("2026-04-25", "2026-05-24"),
+    range("2026-05-25", "2026-06-24"),
+    range("2026-06-25", "2026-07-24"),
+    range("2026-07-25", "2026-08-24"),
+    range("2026-08-25", "2026-09-24"),
+    PREVIOUS,
+    CURRENT,
+  ];
+  const expenses = [
+    expense("2026-05-01", 1), // oldest cycle: left out
+    expense("2026-10-01", 30800),
+    expense("2026-10-26", 18400),
+  ];
+  const incomes = [income("2026-09-25", 48000), income("2026-10-25", 46000)];
+
+  it("gives the last six started cycles, oldest first, with a projection for the running one", () => {
+    const points = cycleTrend(
+      [...cycles].reverse(),
+      "2026-11-16",
+      expenses,
+      incomes,
+    );
+    expect(points.map((p) => p.cycle.startDate)).toEqual([
+      "2026-05-25",
+      "2026-06-25",
+      "2026-07-25",
+      "2026-08-25",
+      "2026-09-25",
+      "2026-10-25",
+    ]);
+    expect(points[4]).toEqual({
+      cycle: PREVIOUS,
+      status: "finished",
+      incomePaise: 4800000,
+      spentPaise: 3080000,
+      projectedPaise: null,
+    });
+    expect(points[5]).toEqual({
+      cycle: CURRENT,
+      status: "running",
+      incomePaise: 4600000,
+      spentPaise: 1840000,
+      projectedPaise: Math.round((1840000 * 31) / 23),
+    });
+  });
+
+  it("has no projection for the running cycle before day 4", () => {
+    const points = cycleTrend(cycles, "2026-10-26", expenses, incomes);
+    expect(points.at(-1)?.projectedPaise).toBeNull();
+  });
+
+  it("leaves out cycles that haven't started and honours the count", () => {
+    const later = range("2026-11-25", "2026-12-24");
+    const points = cycleTrend([...cycles, later], "2026-11-16", [], [], 2);
+    expect(points.map((p) => p.cycle)).toEqual([PREVIOUS, CURRENT]);
+  });
+
+  it("is empty with no cycles", () => {
+    expect(cycleTrend([], "2026-11-16", [], [])).toEqual([]);
+  });
+});
+
+describe("historyTotals", () => {
+  it("covers finished cycles with income only", () => {
+    const older = range("2026-08-25", "2026-09-24");
+    const noIncome = range("2026-07-25", "2026-08-24");
+    const totals = historyTotals(
+      [CURRENT, PREVIOUS, older, noIncome],
+      "2026-11-16",
+      [
+        expense("2026-10-01", 30800),
+        expense("2026-09-01", 29400),
+        expense("2026-08-01", 5000),
+        expense("2026-11-01", 100), // running cycle
+      ],
+      [
+        income("2026-09-25", 48000),
+        income("2026-08-25", 45500),
+        income("2026-10-25", 46000),
+      ],
+    );
+    expect(totals.cycleCount).toBe(2);
+    expect(totals.savedPaise).toBe(1720000 + 1610000);
+    expect(totals.incomePaise).toBe(4800000 + 4550000);
+    expect(totals.savingsRate).toBeCloseTo((17200 + 16100) / (48000 + 45500));
+  });
+
+  it("weights the rate by income, so a small cycle can't swing it", () => {
+    const small = range("2026-08-25", "2026-09-24");
+    const totals = historyTotals(
+      [PREVIOUS, small],
+      "2026-11-16",
+      [expense("2026-10-01", 30000), expense("2026-09-01", 10000)],
+      [income("2026-09-25", 50000), income("2026-08-25", 2000)],
+    );
+    // 40% and −400% per cycle: their mean would be −180%.
+    expect(totals.savedPaise).toBe(2000000 - 800000);
+    expect(totals.savingsRate).toBeCloseTo(12000 / 52000);
+  });
+
+  it("has no rate with no finished cycles", () => {
+    expect(historyTotals([CURRENT], "2026-11-16", [], [])).toEqual({
+      cycleCount: 0,
+      savedPaise: 0,
+      incomePaise: 0,
+      savingsRate: null,
+    });
+  });
+});
+
+describe("paymentMethodSplit", () => {
+  it("gives each used method's share, largest first", () => {
+    const expenses = [
+      expense("2026-10-26", 9580, "food", "upi"),
+      expense("2026-10-27", 4970, "food", "card"),
+      expense("2026-10-28", 1090, "food", "cash"),
+      expense("2026-10-29", 2760, "food", "bank"),
+      expense("2026-09-29", 5000, "food", "cash"), // previous cycle
+    ];
+    expect(paymentMethodSplit(expenses, CURRENT)).toEqual([
+      { method: "upi", amountPaise: 958000, share: 958000 / 1840000 },
+      { method: "card", amountPaise: 497000, share: 497000 / 1840000 },
+      { method: "bank", amountPaise: 276000, share: 276000 / 1840000 },
+      { method: "cash", amountPaise: 109000, share: 109000 / 1840000 },
+    ]);
+  });
+
+  it("keeps the usual order on ties and leaves out unused methods", () => {
+    const expenses = [
+      expense("2026-10-26", 100, "food", "bank"),
+      expense("2026-10-26", 100, "food", "cash"),
+    ];
+    expect(paymentMethodSplit(expenses, CURRENT)).toEqual([
+      { method: "cash", amountPaise: 10000, share: 0.5 },
+      { method: "bank", amountPaise: 10000, share: 0.5 },
+    ]);
+  });
+
+  it("is empty for an empty cycle", () => {
+    expect(paymentMethodSplit([], CURRENT)).toEqual([]);
+  });
+});
+
+describe("topExpenses", () => {
+  it("gives the five largest in the range, newest first on ties", () => {
+    const rent = expense("2026-10-25", 8000, "rent");
+    const groceries = expense("2026-11-14", 2340);
+    const bill = expense("2026-11-13", 1250);
+    const tshirt = expense("2026-11-13", 760);
+    const dinnerNew = expense("2026-11-06", 720);
+    const dinnerOld = expense("2026-11-01", 720);
+    const chai = expense("2026-11-16", 30);
+    const outside = expense("2026-10-20", 50000);
+    expect(
+      topExpenses(
+        [chai, dinnerOld, rent, outside, tshirt, groceries, dinnerNew, bill],
+        CURRENT,
+      ),
+    ).toEqual([rent, groceries, bill, tshirt, dinnerNew]);
+  });
+
+  it("keeps the extra fields of the rows passed in", () => {
+    const row = { ...expense("2026-11-01", 10), note: "Chai" };
+    expect(topExpenses([row], CURRENT)[0]?.note).toBe("Chai");
+  });
+
+  it("is empty for an empty cycle", () => {
+    expect(topExpenses([], CURRENT)).toEqual([]);
+  });
+});
+
+describe("formatPercent", () => {
+  it("rounds to a whole percent", () => {
+    expect(formatPercent(0.4)).toBe("40%");
+    expect(formatPercent(0.4349)).toBe("43%");
+    expect(formatPercent(1)).toBe("100%");
+    expect(formatPercent(0)).toBe("0%");
+  });
+
+  it("shows small shares as <1%", () => {
+    expect(formatPercent(0.0049)).toBe("<1%");
+    expect(formatPercent(0.005)).toBe("1%");
+  });
+
+  it("keeps the sign of negative rates", () => {
+    expect(formatPercent(-0.12)).toBe("-12%");
+    expect(formatPercent(-0.001)).toBe("0%");
+  });
+});
+
+describe("formatPoints", () => {
+  it("gives whole points, unsigned", () => {
+    expect(formatPoints(0.01)).toBe("1 pt");
+    expect(formatPoints(-0.012)).toBe("1 pt");
+    expect(formatPoints(0.034)).toBe("3 pts");
+    expect(formatPoints(0)).toBe("0 pts");
+  });
+});
