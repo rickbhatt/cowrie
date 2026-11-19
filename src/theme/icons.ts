@@ -16,7 +16,7 @@ export const ICONS = {
   chevronRight: { family: "Ionicons", name: "chevron-forward" },
   close: { family: "Ionicons", name: "close" },
   delete: { family: "Ionicons", name: "trash-outline" },
-  expenses: { family: "Ionicons", name: "list-outline" },
+  expenses: { family: "Ionicons", name: "receipt-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
@@ -24,7 +24,7 @@ export const ICONS = {
   receipt: { family: "Ionicons", name: "receipt-outline" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
   search: { family: "Ionicons", name: "search-outline" },
-  settings: { family: "Ionicons", name: "options-outline" },
+  settings: { family: "Ionicons", name: "settings-outline" },
 } as const satisfies Record<string, IconGlyph>;
 
 export type AppIcon = keyof typeof ICONS;

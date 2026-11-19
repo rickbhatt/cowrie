@@ -60,6 +60,8 @@ export const COLORS = {
     tabBar: "#FFFFFFD1",
     tabBarBorder: "#1112140F",
     tabInactive: "#6A6C72",
+    /** Glow under the centre Add button. */
+    fabGlow: "#4B3FE08C",
 
     /** Search field and the Appearance segmented control (sits on the background). */
     field: "#ECEBE6",
@@ -112,6 +114,7 @@ export const COLORS = {
     tabBar: "#141417CC",
     tabBarBorder: "#FFFFFF12",
     tabInactive: "#8E9099",
+    fabGlow: "#5B50F0B3",
 
     field: "#1B1B20",
     segmentOn: "#2C2C34",

@@ -1,15 +1,12 @@
 import { Link } from "expo-router";
-import { View } from "react-native";
 
+import { PlaceholderScreen } from "@/components/placeholder-screen";
 import { Text } from "@/components/ui/text";
 
-// Placeholder Home route. The real Home (T10) replaces this once the tab
-// shell (T08) is in place.
+// Placeholder Home tab; the real Home is T10.
 export default function Home() {
   return (
-    <View className="flex-1 items-center justify-center gap-2 bg-background px-6">
-      <Text variant="title">WalletTrace</Text>
-      <Text variant="muted">Home is coming soon</Text>
+    <PlaceholderScreen title="WalletTrace">
       {__DEV__ && (
         <>
           <Link href="/dev/theme" className="mt-4">
@@ -20,6 +17,6 @@ export default function Home() {
           </Link>
         </>
       )}
-    </View>
+    </PlaceholderScreen>
   );
 }

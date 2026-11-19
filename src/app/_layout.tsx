@@ -22,7 +22,12 @@ export default function RootLayout() {
           >
             <BottomSheetModalProvider>
               <DatabaseGate>
-                <Stack />
+                <Stack>
+                  <Stack.Screen
+                    name="(tabs)"
+                    options={{ headerShown: false }}
+                  />
+                </Stack>
               </DatabaseGate>
               <SnackbarHost />
               {/* Where reusables' overlays (dialog, popover, select, ...) render. Keep last. */}

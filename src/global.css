@@ -86,6 +86,7 @@
   --color-tab-bar: #ffffffd1;
   --color-tab-bar-border: #1112140f;
   --color-tab-inactive: #6a6c72;
+  --color-fab-glow: #4b3fe08c;
   --color-field: #ecebe6;
   --color-segment-on: #ffffff;
   --color-grabber: #d6d5d0;
@@ -136,6 +137,7 @@
     --color-tab-bar: #141417cc;
     --color-tab-bar-border: #ffffff12;
     --color-tab-inactive: #8e9099;
+    --color-fab-glow: #5b50f0b3;
     --color-field: #1b1b20;
     --color-segment-on: #2c2c34;
     --color-grabber: #3a3a42;
