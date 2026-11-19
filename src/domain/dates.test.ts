@@ -1,0 +1,103 @@
+import {
+  addDays,
+  compareDates,
+  daysBetween,
+  daysInMonth,
+  formatDateRange,
+  formatDayMonth,
+  isCalendarDate,
+  isLeapYear,
+  makeDate,
+  parseDate,
+  toCalendarDate,
+} from "./dates";
+
+describe("isLeapYear / daysInMonth", () => {
+  it.each([
+    [2024, true],
+    [2025, false],
+    [1900, false],
+    [2000, true],
+    [2100, false],
+  ])("%i leap: %s", (year, leap) => {
+    expect(isLeapYear(year)).toBe(leap);
+  });
+
+  it("knows every month length", () => {
+    expect(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => daysInMonth(2025, m)),
+    ).toEqual([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
+    expect(daysInMonth(2024, 2)).toBe(29);
+  });
+});
+
+describe("makeDate / parseDate / isCalendarDate", () => {
+  it("round-trips", () => {
+    expect(makeDate(2026, 3, 7)).toBe("2026-03-07");
+    expect(parseDate("2026-03-07")).toEqual({ year: 2026, month: 3, day: 7 });
+  });
+
+  it("rejects dates that don't exist", () => {
+    expect(() => makeDate(2025, 2, 29)).toThrow(RangeError);
+    expect(() => makeDate(2025, 13, 1)).toThrow(RangeError);
+    expect(() => makeDate(2025, 4, 31)).toThrow(RangeError);
+    expect(() => parseDate("2025-02-30")).toThrow(RangeError);
+  });
+
+  it.each([
+    ["2024-02-29", true],
+    ["2025-02-29", false],
+    ["2025-12-31", true],
+    ["2025-1-01", false],
+    ["2025-00-10", false],
+    ["25-10-2025", false],
+    ["", false],
+  ])("isCalendarDate(%j) is %s", (value, ok) => {
+    expect(isCalendarDate(value)).toBe(ok);
+  });
+});
+
+describe("addDays / daysBetween", () => {
+  it("crosses month, year and leap-day boundaries", () => {
+    expect(addDays("2025-01-31", 1)).toBe("2025-02-01");
+    expect(addDays("2025-12-31", 1)).toBe("2026-01-01");
+    expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
+    expect(addDays("2024-02-28", 1)).toBe("2024-02-29");
+    expect(addDays("2025-02-28", 1)).toBe("2025-03-01");
+    expect(addDays("2025-10-25", 0)).toBe("2025-10-25");
+  });
+
+  it("counts days either way", () => {
+    expect(daysBetween("2025-10-25", "2025-11-24")).toBe(30);
+    expect(daysBetween("2025-11-24", "2025-10-25")).toBe(-30);
+    expect(daysBetween("2024-01-01", "2025-01-01")).toBe(366);
+    expect(daysBetween("2025-03-01", "2025-03-01")).toBe(0);
+  });
+
+  it("isn't thrown off by DST in the device zone (pure UTC maths)", () => {
+    expect(daysBetween("2025-03-01", "2025-04-01")).toBe(31);
+    expect(daysBetween("2025-10-01", "2025-11-01")).toBe(31);
+  });
+
+  it("rejects fractional days", () => {
+    expect(() => addDays("2025-01-01", 0.5)).toThrow(RangeError);
+  });
+});
+
+describe("compareDates / toCalendarDate / formatting", () => {
+  it("compares", () => {
+    expect(compareDates("2025-01-02", "2025-01-10")).toBe(-1);
+    expect(compareDates("2025-01-10", "2025-01-02")).toBe(1);
+    expect(compareDates("2025-01-10", "2025-01-10")).toBe(0);
+  });
+
+  it("takes the local date of a moment", () => {
+    expect(toCalendarDate(new Date(2025, 10, 16, 23, 59))).toBe("2025-11-16");
+    expect(toCalendarDate(new Date(2025, 10, 16, 0, 0))).toBe("2025-11-16");
+  });
+
+  it("formats like the design", () => {
+    expect(formatDayMonth("2025-10-05")).toBe("5 Oct");
+    expect(formatDateRange("2025-10-25", "2025-11-24")).toBe("25 Oct – 24 Nov");
+  });
+});

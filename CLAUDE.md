@@ -12,13 +12,19 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 
 - Not a budget app. **Expenses** are the main data, **income** is the baseline for analysis,
   **budget** is a soft ceiling that only warns.
-- Money is tracked in **cycles** from salary day to the day before the next salary day
-  (e.g. 25 Oct – 24 Nov).
-  - A salary day of 29–31 clamps to the month's last day.
-  - "Start new cycle today" ends the current cycle yesterday and starts a new one today.
-  - Changing the salary day applies to future cycles only, with a short bridge cycle if needed.
+- Money is tracked in **cycles** from the **cycle start day** to the day before the next one
+  (e.g. 25 Oct – 24 Nov). Never assume the income is a salary: say "cycle start day", not
+  "salary day", in code and copy.
+  - A cycle start day of 29–31 clamps to the month's last day.
+  - "Start new cycle today" makes a cycle start today, with no cut-off. If the current cycle
+    already has income before today (income came early), it ends yesterday and a new cycle
+    starts today. If it has none (income came late), the previous cycle extends to
+    yesterday and the current cycle starts today. Later cycles keep the cycle start day.
+  - Changing the cycle start day moves the running cycle's end to the day before the new
+    start date closest to when the next cycle was due (never before today). No bridge
+    cycles; finished cycles change only through a late "Start new cycle today".
   - Cycles are stored as rows. Entries belong to a cycle by **date**, never by foreign key.
-- Income entries are typed `salary` or `additional`; a cycle's income is their sum. With no
+- Income entries are plain credits with no type; a cycle's income is their sum. With no
   income, income-based metrics show an "Add income" prompt and never divide by zero.
 - **Projection** = (spent so far ÷ days elapsed) × days in cycle. Current cycle only, from
   day 4. Before that: "Not enough data yet".
@@ -46,7 +52,7 @@ users(id, name, ...timestamps)
 ledgers(id, name, owner_id, cycle_start_day, currency, ...timestamps)
 ledger_members(ledger_id, user_id, role, joined_at)
 cycles(id, ledger_id, start_date, end_date, budget_paise, ...timestamps)
-incomes(id, ledger_id, amount_paise, date, type, note, created_by, ...timestamps)
+incomes(id, ledger_id, amount_paise, date, note, created_by, ...timestamps)
 expenses(id, ledger_id, amount_paise, date, category_id, payment_method, note, created_by, ...timestamps)
 categories(id, ledger_id, name, icon, color, sort_order, is_hidden, ...timestamps)
 settings(key, value)

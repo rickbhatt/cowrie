@@ -12,8 +12,9 @@ import { id, timestamps } from "./columns";
 import { users } from "./users.models";
 
 /**
- * A book of entries. Phase 1 has one, "Personal". `cycle_start_day` is the salary day
- * (1–31; 29–31 clamp to the month's last day); onboarding sets it.
+ * A book of entries. Phase 1 has one, "Personal". `cycle_start_day` is the day cycles
+ * start, usually when the main income arrives (1–31; 29–31 clamp to the month's last
+ * day); onboarding sets it.
  */
 export const ledgers = sqliteTable(
   "ledgers",
@@ -28,10 +29,7 @@ export const ledgers = sqliteTable(
     ...timestamps,
   },
   (t) => [
-    check(
-      "ledgers_cycle_start_day",
-      sql`${t.cycleStartDay} BETWEEN 1 AND 31`,
-    ),
+    check("ledgers_cycle_start_day", sql`${t.cycleStartDay} BETWEEN 1 AND 31`),
   ],
 );
 

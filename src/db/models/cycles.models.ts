@@ -11,7 +11,7 @@ import { calendarDate, id, isCalendarDate, timestamps } from "./columns";
 import { ledgers } from "./ledgers.models";
 
 /**
- * A money cycle: salary day to the day before the next one, both dates inclusive.
+ * A money cycle: cycle start day to the day before the next one, both dates inclusive.
  * Entries belong to a cycle by date, never by foreign key. `budget_paise` is the soft
  * ceiling; null means no budget.
  */

@@ -1,0 +1,143 @@
+/**
+ * Calendar dates as `YYYY-MM-DD` strings: sortable with plain string comparison and free of
+ * time zones. Arithmetic goes through UTC so DST and the device zone never shift a day.
+ */
+
+/** A calendar date, `YYYY-MM-DD`. */
+export type CalendarDate = string;
+
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const DAY_MS = 86_400_000;
+
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** Days in a month; `month` is 1–12. */
+export function daysInMonth(year: number, month: number): number {
+  if (month === 2) return isLeapYear(year) ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** Builds a date from parts (`month` 1–12). Throws if the date doesn't exist. */
+export function makeDate(
+  year: number,
+  month: number,
+  day: number,
+): CalendarDate {
+  if (
+    !Number.isInteger(year) ||
+    year < 1 ||
+    year > 9999 ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    !Number.isInteger(day) ||
+    day < 1 ||
+    day > daysInMonth(year, month)
+  ) {
+    throw new RangeError(`Invalid date ${year}-${month}-${day}`);
+  }
+  return (
+    String(year).padStart(4, "0") +
+    "-" +
+    String(month).padStart(2, "0") +
+    "-" +
+    String(day).padStart(2, "0")
+  );
+}
+
+/** True for a real `YYYY-MM-DD` date (no 2025-02-30). */
+export function isCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return (
+    year >= 1 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysInMonth(year, month)
+  );
+}
+
+export type DateParts = { year: number; month: number; day: number };
+
+/** Splits a date into parts (`month` 1–12). Throws on anything that isn't a real date. */
+export function parseDate(date: CalendarDate): DateParts {
+  if (!isCalendarDate(date)) throw new RangeError(`Invalid date "${date}"`);
+  return {
+    year: Number(date.slice(0, 4)),
+    month: Number(date.slice(5, 7)),
+    day: Number(date.slice(8, 10)),
+  };
+}
+
+function toUtcMs(date: CalendarDate): number {
+  const { year, month, day } = parseDate(date);
+  const d = new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
+  return d.getTime();
+}
+
+function fromUtcMs(ms: number): CalendarDate {
+  const d = new Date(ms);
+  return makeDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+}
+
+/** Adds (or with a negative `days`, subtracts) whole days. */
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  if (!Number.isInteger(days))
+    throw new RangeError(`Expected whole days, got ${days}`);
+  return fromUtcMs(toUtcMs(date) + days * DAY_MS);
+}
+
+/** Whole days from `from` to `to`: 0 for the same date, negative if `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
+}
+
+export function compareDates(a: CalendarDate, b: CalendarDate): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** The local calendar date of a moment (the device's time zone). Defaults to now. */
+export function toCalendarDate(moment: Date = new Date()): CalendarDate {
+  return makeDate(
+    moment.getFullYear(),
+    moment.getMonth() + 1,
+    moment.getDate(),
+  );
+}
+
+/** "25 Oct". */
+export function formatDayMonth(date: CalendarDate): string {
+  const { month, day } = parseDate(date);
+  return `${day} ${MONTHS_SHORT[month - 1]}`;
+}
+
+/** "25 Oct – 24 Nov", the label the design uses for a cycle. */
+export function formatDateRange(
+  start: CalendarDate,
+  end: CalendarDate,
+): string {
+  return `${formatDayMonth(start)} – ${formatDayMonth(end)}`;
+}
