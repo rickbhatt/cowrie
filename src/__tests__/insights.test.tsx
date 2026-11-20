@@ -136,6 +136,15 @@ describe("Insights", () => {
     });
   });
 
+  it("opens the cycle history from the trend card", async () => {
+    await setup();
+    await renderInsights();
+
+    expect(screen.getByText("Spent vs income")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: "All cycles" }));
+    expect(mockPush).toHaveBeenCalledWith("/cycles");
+  });
+
   it("switches the donut to a share of income", async () => {
     await setup();
     addIncome({ amountPaise: 4_000_000, date: "2026-10-25" });

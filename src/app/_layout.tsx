@@ -41,6 +41,10 @@ export default function RootLayout() {
                     name="category/[id]"
                     options={{ headerShown: false }}
                   />
+                  <Stack.Screen
+                    name="cycles"
+                    options={{ headerShown: false }}
+                  />
                 </Stack>
               </DatabaseGate>
               <AppSnackbarHost />

@@ -44,7 +44,14 @@ export {
   type CycleInsights,
 } from "./cycle-insights";
 export { useCycleKeeper } from "./cycle-keeper";
-export { getCycleList, useCycleList, type CycleListItem } from "./cycle-list";
+export {
+  getCycleHistory,
+  getCycleList,
+  useCycleHistory,
+  useCycleList,
+  type CycleHistory,
+  type CycleListItem,
+} from "./cycle-list";
 export {
   getCycleOverview,
   useCycleOverview,
@@ -100,8 +107,11 @@ export {
 export { getActiveLedger, useActiveLedger, type Ledger } from "./ledgers";
 export {
   addSampleExpenses,
+  addSampleHistory,
   removeSampleExpenses,
+  removeSampleHistory,
   useSampleExpenseCount,
+  useSampleHistoryCount,
 } from "./sample-data";
 export {
   getDefaultBudget,

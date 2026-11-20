@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import {
   addSampleExpenses,
+  addSampleHistory,
   removeSampleExpenses,
+  removeSampleHistory,
   useSampleExpenseCount,
+  useSampleHistoryCount,
   useToday,
 } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
@@ -31,10 +34,14 @@ export default function Settings() {
   );
 }
 
-/** Dev only: fill the app with sample expenses, and take exactly those out again. */
+/**
+ * Dev only: fill the app with sample expenses, or with earlier cycles (income and spending)
+ * for the cycle history, and take exactly those out again.
+ */
 function SampleData() {
   const today = useToday();
   const count = useSampleExpenseCount();
+  const historyCount = useSampleHistoryCount();
   return (
     <View className="mt-4 w-full gap-2">
       <Button
@@ -57,6 +64,28 @@ function SampleData() {
           }}
         >
           {`Remove ${count} sample expenses`}
+        </Button>
+      ) : null}
+      <Button
+        variant="tonal"
+        size="action"
+        onPress={() => {
+          const added = addSampleHistory();
+          showSnackbar({ message: `Added ${added} earlier cycles` });
+        }}
+      >
+        Add sample history
+      </Button>
+      {historyCount > 0 ? (
+        <Button
+          variant="destructiveSoft"
+          size="action"
+          onPress={() => {
+            const removed = removeSampleHistory();
+            showSnackbar({ message: `Removed ${removed} sample cycles` });
+          }}
+        >
+          {`Remove ${historyCount} sample cycles`}
         </Button>
       ) : null}
     </View>

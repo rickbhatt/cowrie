@@ -3,7 +3,12 @@ import * as cycleQueries from "@/db/queries/cycles.queries";
 import { sumExpenses } from "@/db/queries/expenses.queries";
 import { sumIncomes } from "@/db/queries/incomes.queries";
 import type { Executor } from "@/db/types";
-import { cycleStatus, type CycleStatus } from "@/domain/analytics";
+import {
+  cycleStatus,
+  historyTotals,
+  type CycleStatus,
+  type HistoryTotals,
+} from "@/domain/analytics";
 import type { CalendarDate } from "@/domain/dates";
 import type { Paise } from "@/domain/money";
 
@@ -68,5 +73,32 @@ export function useCycleList(
     ["cycles", "expenses", "incomes", "settings"],
     (db) => readCycleList(db, today, limit),
     [today, limit],
+  );
+}
+
+/** The cycle history: every started cycle, newest first, and the savings across them. */
+export type CycleHistory = {
+  cycles: CycleListItem[];
+  /** Over finished cycles with income only. */
+  totals: HistoryTotals;
+};
+
+function readCycleHistory(db: Executor, today: CalendarDate): CycleHistory {
+  const cycles = readCycleList(db, today, undefined);
+  return { cycles, totals: historyTotals(cycles) };
+}
+
+/** Every cycle that has started, newest first, with the savings totals over them. */
+export function getCycleHistory(today: CalendarDate): CycleHistory {
+  assertDate(today);
+  return readCycleHistory(getDatabase(), today);
+}
+
+/** `getCycleHistory`, live. */
+export function useCycleHistory(today: CalendarDate): CycleHistory {
+  return useLiveQuery(
+    ["cycles", "expenses", "incomes", "settings"],
+    (db) => readCycleHistory(db, today),
+    [today],
   );
 }

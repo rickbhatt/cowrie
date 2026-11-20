@@ -120,6 +120,18 @@ export function nextCycleAfter(
   };
 }
 
+/**
+ * The cycle before `next`: ends the day before it starts and begins on the start date on or
+ * before that day. Used to back-fill earlier cycles (dev sample history).
+ */
+export function previousCycleBefore(
+  next: CycleRange,
+  startDay: number,
+): CycleRange {
+  const endDate = addDays(next.startDate, -1);
+  return { startDate: cycleStartDateOnOrBefore(endDate, startDay), endDate };
+}
+
 /** Days in a cycle, counting both ends. */
 export function cycleLength(cycle: CycleRange): number {
   return daysBetween(cycle.startDate, cycle.endDate) + 1;

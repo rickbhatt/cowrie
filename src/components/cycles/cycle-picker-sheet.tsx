@@ -20,7 +20,7 @@ import { ICONS } from "@/theme";
 
 import { cyclePickerSubtitle, cycleSpentCaption } from "./labels";
 
-/** How many cycles the picker lists; "View all cycles" opens the rest. */
+/** How many cycles the picker lists; older ones open from Cycle history. */
 export const CYCLE_PICKER_LIMIT = 6;
 
 function CycleRow({
@@ -89,14 +89,10 @@ function CycleRow({
  * The cycle picker (canvas CyclePicker): the latest cycles, newest first, each with what was
  * spent and its share of the income. Picking one shows it on Home, Expenses and Insights
  * (`useSelectedCycleStore`); picking the current cycle goes back to following today.
- * Driven by `useCyclePickerStore` and mounted once by the tabs layout.
+ * Driven by `useCyclePickerStore` and mounted once by the tabs layout. Only a selector:
+ * the full list lives on the Cycle history screen (no "View all cycles" link here).
  */
-export function CyclePickerSheet({
-  onViewAll,
-}: {
-  /** Opens the cycle history. The link is hidden without it. */
-  onViewAll?: () => void;
-}) {
+export function CyclePickerSheet() {
   const isOpen = useCyclePickerStore((s) => s.open);
   const hide = useCyclePickerStore((s) => s.hide);
   const sheet = useControlledSheet(isOpen, hide);
@@ -138,25 +134,6 @@ export function CyclePickerSheet({
           />
         ))}
       </View>
-      {onViewAll ? (
-        <StyledPressableScale
-          accessibilityRole="link"
-          onPress={() => {
-            hide();
-            onViewAll();
-          }}
-          className="h-12 flex-row items-center justify-center gap-1.5 rounded-[14px]"
-        >
-          <Text className="text-[15px] font-extrabold text-brand-strong">
-            View all cycles
-          </Text>
-          <DynamicIcon
-            {...ICONS.chevronRight}
-            size={16}
-            className="text-brand-strong"
-          />
-        </StyledPressableScale>
-      ) : null}
     </Sheet>
   );
 }

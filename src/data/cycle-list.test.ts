@@ -1,7 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { listCategories } from "./categories";
-import { getCycleList, useCycleList } from "./cycle-list";
+import {
+  getCycleHistory,
+  getCycleList,
+  useCycleHistory,
+  useCycleList,
+} from "./cycle-list";
 import { ensureCycles } from "./cycles";
 import { addExpense, deleteExpense } from "./expenses";
 import { addIncome } from "./incomes";
@@ -91,5 +96,54 @@ describe("useCycleList", () => {
       spend(250_000, "2026-11-10");
     });
     expect(result.current[0]!.spentPaise).toBe(250_000);
+  });
+});
+
+describe("getCycleHistory", () => {
+  it("lists every started cycle and totals the finished ones with income", async () => {
+    await setup();
+    addIncome({ amountPaise: 4_600_000, date: "2026-10-25" }); // running: not counted
+    spend(1_840_000, "2026-11-15");
+    addIncome({ amountPaise: 4_800_000, date: "2026-09-25" });
+    spend(3_072_000, "2026-10-24");
+    spend(500_000, "2026-08-25"); // no income that cycle: not counted
+
+    const history = getCycleHistory(TODAY);
+    expect(history.cycles.map((item) => item.cycle.startDate)).toEqual([
+      "2026-10-25",
+      "2026-09-25",
+      "2026-08-25",
+    ]);
+    expect(history.totals).toEqual({
+      cycleCount: 1,
+      savedPaise: 1_728_000,
+      incomePaise: 4_800_000,
+      savingsRate: 0.36,
+    });
+  });
+
+  it("has no totals when no finished cycle has income", async () => {
+    await setup();
+    spend(500_000, "2026-09-01");
+    expect(getCycleHistory(TODAY).totals).toEqual({
+      cycleCount: 0,
+      savedPaise: 0,
+      incomePaise: 0,
+      savingsRate: null,
+    });
+  });
+});
+
+describe("useCycleHistory", () => {
+  it("refreshes when income is added", async () => {
+    await setup();
+    const { result } = await renderHook(() => useCycleHistory(TODAY));
+    expect(result.current.totals.cycleCount).toBe(0);
+
+    await act(async () => {
+      addIncome({ amountPaise: 1_000_000, date: "2026-10-01" });
+    });
+    expect(result.current.totals.cycleCount).toBe(1);
+    expect(result.current.totals.savedPaise).toBe(1_000_000);
   });
 });

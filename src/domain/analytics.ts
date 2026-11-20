@@ -545,30 +545,30 @@ export type HistoryTotals = {
   savingsRate: number | null;
 };
 
+/** One cycle's status and totals, as the history lists them. */
+export type HistoryCycle = {
+  status: CycleStatus;
+  incomePaise: Paise;
+  spentPaise: Paise;
+};
+
 /**
- * Cycle history's header: "Savings rate" and "Saved, N cycles". Only finished cycles
+ * Cycle history's header: "Avg savings rate" and "Saved, N cycles". Only finished cycles
  * with income count; the running cycle's figures aren't final.
  *
  * The rate is weighted (total saved ÷ total income), not a mean of each cycle's rate, so a
  * cycle with little income can't swing it (₹2,000 in, ₹10,000 out is −400% on its own)
  * and it always agrees with the "Saved" total beside it.
  */
-export function historyTotals(
-  cycles: readonly CycleRange[],
-  today: CalendarDate,
-  expenses: readonly AnalyticsExpense[],
-  incomes: readonly AnalyticsIncome[],
-): HistoryTotals {
+export function historyTotals(cycles: readonly HistoryCycle[]): HistoryTotals {
   let cycleCount = 0;
   let savedPaise = 0;
   let incomePaise = 0;
   for (const cycle of cycles) {
-    if (cycleStatus(cycle, today) !== "finished") continue;
-    const totals = totalsForRange(cycle, expenses, incomes);
-    if (totals.leftPaise === null) continue;
+    if (cycle.status !== "finished" || cycle.incomePaise <= 0) continue;
     cycleCount += 1;
-    savedPaise += totals.leftPaise;
-    incomePaise += totals.incomePaise;
+    savedPaise += cycle.incomePaise - cycle.spentPaise;
+    incomePaise += cycle.incomePaise;
   }
   return {
     cycleCount,

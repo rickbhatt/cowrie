@@ -10,6 +10,7 @@ import {
   naturalCycleFor,
   nextCycleAfter,
   nextCycleStartDate,
+  previousCycleBefore,
   planMissingCycles,
   cycleStartDateIn,
   cycleStartDateOnOrBefore,
@@ -536,5 +537,26 @@ describe("changeCycleStartDay", () => {
     const { current: updated, next } = changeCycleStartDay(current, today, 1);
     const planned = planMissingCycles([updated], 1, next.startDate);
     expect(planned.map((c) => range(c.startDate, c.endDate))).toEqual([next]);
+  });
+});
+
+describe("previousCycleBefore", () => {
+  it("is the regular cycle ending the day before", () => {
+    expect(previousCycleBefore(range("2025-10-25", "2025-11-24"), 25)).toEqual(
+      range("2025-09-25", "2025-10-24"),
+    );
+  });
+
+  it("clamps the start day to short months", () => {
+    expect(previousCycleBefore(range("2025-03-31", "2025-04-29"), 31)).toEqual(
+      range("2025-02-28", "2025-03-30"),
+    );
+  });
+
+  it("is short when `next` starts off a start date", () => {
+    // A cycle started early ("Start new cycle today") on 16 Nov.
+    expect(previousCycleBefore(range("2025-11-16", "2025-12-24"), 25)).toEqual(
+      range("2025-10-25", "2025-11-15"),
+    );
   });
 });

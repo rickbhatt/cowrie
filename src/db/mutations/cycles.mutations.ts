@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { cycles, type NewCycle } from "../models/cycles.models";
 import type { Executor } from "../types";
@@ -26,4 +26,12 @@ export function updateCycle(
   return (
     db.update(cycles).set(changes).where(eq(cycles.id, id)).run().changes > 0
   );
+}
+
+/** Deletes cycle rows outright. Dev sample history only: users never delete cycles. */
+export function purgeCycles(db: Executor, ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  db.delete(cycles)
+    .where(inArray(cycles.id, [...ids]))
+    .run();
 }

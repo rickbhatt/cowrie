@@ -58,10 +58,10 @@ async function setup() {
   return data;
 }
 
-async function renderPicker(props: { onViewAll?: () => void } = {}) {
+async function renderPicker() {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <CyclePickerSheet {...props} />
+      <CyclePickerSheet />
     </SafeAreaProvider>,
   );
 }
@@ -130,18 +130,5 @@ describe("CyclePickerSheet", () => {
 
     await fireEvent.press(screen.getByLabelText(/^25 Oct – 24 Nov/));
     expect(useSelectedCycleStore.getState().cycleId).toBeNull();
-  });
-
-  it("shows View all cycles only with somewhere to go", async () => {
-    await setup();
-    const onViewAll = jest.fn();
-    await renderPicker({ onViewAll });
-
-    await fireEvent.press(screen.getByText("View all cycles"));
-    expect(onViewAll).toHaveBeenCalled();
-
-    screen.unmount();
-    await renderPicker();
-    expect(screen.queryByText("View all cycles")).toBeNull();
   });
 });

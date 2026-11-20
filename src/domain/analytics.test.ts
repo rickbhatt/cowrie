@@ -571,24 +571,20 @@ describe("cycleTrend", () => {
 });
 
 describe("historyTotals", () => {
+  /** Amounts in rupees. */
+  const row = (
+    status: "running" | "finished",
+    income: number,
+    spent: number,
+  ) => ({ status, incomePaise: income * 100, spentPaise: spent * 100 });
+
   it("covers finished cycles with income only", () => {
-    const older = range("2026-08-25", "2026-09-24");
-    const noIncome = range("2026-07-25", "2026-08-24");
-    const totals = historyTotals(
-      [CURRENT, PREVIOUS, older, noIncome],
-      "2026-11-16",
-      [
-        expense("2026-10-01", 30800),
-        expense("2026-09-01", 29400),
-        expense("2026-08-01", 5000),
-        expense("2026-11-01", 100), // running cycle
-      ],
-      [
-        income("2026-09-25", 48000),
-        income("2026-08-25", 45500),
-        income("2026-10-25", 46000),
-      ],
-    );
+    const totals = historyTotals([
+      row("running", 46000, 100),
+      row("finished", 48000, 30800),
+      row("finished", 45500, 29400),
+      row("finished", 0, 5000), // no income
+    ]);
     expect(totals.cycleCount).toBe(2);
     expect(totals.savedPaise).toBe(1720000 + 1610000);
     expect(totals.incomePaise).toBe(4800000 + 4550000);
@@ -596,20 +592,23 @@ describe("historyTotals", () => {
   });
 
   it("weights the rate by income, so a small cycle can't swing it", () => {
-    const small = range("2026-08-25", "2026-09-24");
-    const totals = historyTotals(
-      [PREVIOUS, small],
-      "2026-11-16",
-      [expense("2026-10-01", 30000), expense("2026-09-01", 10000)],
-      [income("2026-09-25", 50000), income("2026-08-25", 2000)],
-    );
+    const totals = historyTotals([
+      row("finished", 50000, 30000),
+      row("finished", 2000, 10000),
+    ]);
     // 40% and −400% per cycle: their mean would be −180%.
     expect(totals.savedPaise).toBe(2000000 - 800000);
     expect(totals.savingsRate).toBeCloseTo(12000 / 52000);
   });
 
+  it("counts an overspent cycle as negative savings", () => {
+    const totals = historyTotals([row("finished", 10000, 12000)]);
+    expect(totals.savedPaise).toBe(-200000);
+    expect(totals.savingsRate).toBeCloseTo(-0.2);
+  });
+
   it("has no rate with no finished cycles", () => {
-    expect(historyTotals([CURRENT], "2026-11-16", [], [])).toEqual({
+    expect(historyTotals([row("running", 46000, 100)])).toEqual({
       cycleCount: 0,
       savedPaise: 0,
       incomePaise: 0,

@@ -87,7 +87,10 @@ export default function Insights() {
         )}
 
         {insights.trend.length > 1 ? (
-          <CycleTrendChart points={insights.trend} />
+          <CycleTrendChart
+            points={insights.trend}
+            onViewAll={() => router.push("/cycles")}
+          />
         ) : null}
 
         {insights.expenseCount > 0 ? (

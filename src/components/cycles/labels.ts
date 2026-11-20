@@ -1,9 +1,9 @@
 /*
- * Copy for the cycle picker (and later the cycle history), as pure functions so every state
+ * Copy for the cycle picker and the cycle history, as pure functions so every state
  * is unit-tested.
  */
-import { money } from "@/components/home/labels";
-import { formatPercent } from "@/domain/analytics";
+import { money, type BadgeTone } from "@/components/home/labels";
+import { formatPercent, type CycleStatus } from "@/domain/analytics";
 import { formatOrdinalDay } from "@/domain/dates";
 import type { Paise } from "@/domain/money";
 
@@ -22,4 +22,44 @@ export function cycleSpentCaption(
       ? "No income"
       : `${formatPercent(spentOfIncome)} of income`;
   return `Spent ${money(spentPaise)} · ${share}`;
+}
+
+/** At or above this savings rate a cycle reads green in the history; below it, amber. */
+export const GOOD_SAVINGS_RATE = 0.3;
+
+/** A savings rate's tone: green from 30%, amber below, red when overspent. */
+export function savingsTone(rate: number): BadgeTone {
+  if (rate < 0) return "destructive";
+  return rate >= GOOD_SAVINGS_RATE ? "success" : "warning";
+}
+
+/**
+ * A history row's pill: "36% saved" for a finished cycle, "60% so far" for the running one,
+ * "Overspent ₹1,200" when spending passed the income. Without income there's no rate:
+ * "No income" (or "No income yet" while the cycle runs).
+ */
+export function historyRateBadge(item: {
+  status: CycleStatus;
+  incomePaise: Paise;
+  spentPaise: Paise;
+}): { label: string; tone: BadgeTone } {
+  const running = item.status !== "finished";
+  if (item.incomePaise <= 0) {
+    return { label: running ? "No income yet" : "No income", tone: "neutral" };
+  }
+  const leftPaise = item.incomePaise - item.spentPaise;
+  if (leftPaise < 0) {
+    return { label: `Overspent ${money(-leftPaise)}`, tone: "destructive" };
+  }
+  const rate = leftPaise / item.incomePaise;
+  return {
+    label: `${formatPercent(rate)} ${running ? "so far" : "saved"}`,
+    tone: savingsTone(rate),
+  };
+}
+
+/** The second stat's label: "Saved, 5 cycles", "Saved, 1 cycle", or "Saved" with none. */
+export function historySavedLabel(cycleCount: number): string {
+  if (cycleCount === 0) return "Saved";
+  return `Saved, ${cycleCount} ${cycleCount === 1 ? "cycle" : "cycles"}`;
 }

@@ -2,12 +2,15 @@ import { useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 
+import { DynamicIcon } from "@/components/dynamic-icon";
+import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import type { Cycle } from "@/data";
 import type { CycleTrendPoint } from "@/domain/analytics";
 import { formatMonthSpan } from "@/domain/dates";
 import { formatINRCompact } from "@/domain/money";
-import { useThemeColors } from "@/theme";
+import { triggerHaptic } from "@/lib/haptics";
+import { ICONS, useThemeColors } from "@/theme";
 
 import { smoothPath, spreadX, type Point } from "./chart-math";
 import { trendIncomeLabel, trendSpentLabel } from "./labels";
@@ -30,8 +33,11 @@ const FONT = "Manrope";
  */
 export function CycleTrendChart({
   points,
+  onViewAll,
 }: {
   points: readonly CycleTrendPoint<Cycle>[];
+  /** Opens Cycle history; the "All cycles ›" link is hidden without it. */
+  onViewAll?: () => void;
 }) {
   const colors = useThemeColors();
   const [width, setWidth] = useState(0);
@@ -85,10 +91,28 @@ export function CycleTrendChart({
   return (
     <InsightsSection
       title={`Last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}`}
+      caption="Spent vs income"
       trailing={
-        <Text className="text-xs font-semibold text-muted-foreground">
-          Spent vs income
-        </Text>
+        onViewAll ? (
+          <StyledPressableScale
+            accessibilityRole="link"
+            accessibilityLabel="All cycles"
+            accessibilityHint="Opens the cycle history"
+            hitSlop={8}
+            onPressIn={() => triggerHaptic("light")}
+            onPress={onViewAll}
+            className="flex-row items-center gap-0.5"
+          >
+            <Text className="text-[13px] font-extrabold text-brand-strong">
+              All cycles
+            </Text>
+            <DynamicIcon
+              {...ICONS.chevronRight}
+              size={14}
+              className="text-brand-strong"
+            />
+          </StyledPressableScale>
+        ) : null
       }
       className="gap-3"
     >
