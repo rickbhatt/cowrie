@@ -6,6 +6,7 @@ import {
   formatDateRange,
   formatDayHeading,
   formatDayMonth,
+  formatMonthSpan,
   formatOrdinalDay,
   formatRelativeDay,
   formatWeekdayDayMonth,
@@ -168,5 +169,16 @@ describe("formatOrdinalDay", () => {
     [31, "31st"],
   ])("%i → %s", (day, label) => {
     expect(formatOrdinalDay(day)).toBe(label);
+  });
+});
+
+describe("formatMonthSpan", () => {
+  it("names the start and end months", () => {
+    expect(formatMonthSpan("2026-09-25", "2026-10-24")).toBe("Sep–Oct");
+    expect(formatMonthSpan("2026-12-25", "2027-01-24")).toBe("Dec–Jan");
+  });
+
+  it("names one month when the cycle stays in it", () => {
+    expect(formatMonthSpan("2026-11-01", "2026-11-30")).toBe("Nov");
   });
 });

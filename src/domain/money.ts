@@ -78,6 +78,33 @@ export function formatINR(
 }
 
 /**
+ * Whole rupees, shortened for chart labels: ₹800, ₹18.4k, ₹46k, ₹1.25L, ₹2.5Cr (thousands,
+ * lakhs, crores, up to two significant decimals and no trailing zeros). Negative amounts
+ * keep their sign.
+ */
+export function formatINRCompact(paise: Paise): string {
+  assertPaise(paise);
+  const rupees = Math.round(Math.abs(paise) / 100);
+  const sign = rupees !== 0 && paise < 0 ? "-" : "";
+  if (rupees < 1_000) return `${sign}${RUPEE}${rupees}`;
+  // Thousands go up to 99.9k and lakhs to 99.99L; rounding past that moves up a unit.
+  const units = [
+    { size: 1_000, suffix: "k", places: 1 },
+    { size: 100_000, suffix: "L", places: 2 },
+    { size: 10_000_000, suffix: "Cr", places: 2 },
+  ];
+  for (const [i, { size, suffix, places }] of units.entries()) {
+    // Rounded in integers: toFixed would turn 1.45 into "1.4".
+    const scale = 10 ** places;
+    const value = Math.round((rupees * scale) / size) / scale;
+    if (value < 100 || i === units.length - 1) {
+      return `${sign}${RUPEE}${value}${suffix}`;
+    }
+  }
+  return `${sign}${RUPEE}${rupees}`; // unreachable: the last unit always returns
+}
+
+/**
  * Parses a rupee amount typed by the user into paise. Accepts grouping commas, spaces and a
  * leading ₹, and up to two decimals: "1,25,000.5" → 12500050. Returns null for anything
  * else (empty, negative, letters, three decimals, too large).

@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { View, type LayoutChangeEvent } from "react-native";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+
+import { Text } from "@/components/ui/text";
+import type { Cycle } from "@/data";
+import type { CycleTrendPoint } from "@/domain/analytics";
+import { formatMonthSpan } from "@/domain/dates";
+import { formatINRCompact } from "@/domain/money";
+import { useThemeColors } from "@/theme";
+
+import { smoothPath, spreadX, type Point } from "./chart-math";
+import { trendIncomeLabel, trendSpentLabel } from "./labels";
+import { InsightsSection } from "./section";
+
+/** Chart height, the baseline and the height values can reach (canvas: 180 / 150 / 140). */
+const HEIGHT = 180;
+const BASELINE = 150;
+const PLOT = 140;
+/** Inset of the first and last points from the sides. */
+const PAD_X = 12;
+/** Keeps the two right-hand labels from overlapping. */
+const LABEL_GAP = 14;
+const FONT = "Manrope";
+
+/**
+ * "Last 6 cycles": income (green) and spending (brand) per cycle, oldest first. The running
+ * cycle's spending point is where it's projected to end (day 4 on), reached by a dashed
+ * line; before day 4 the dashed line goes to what's been spent so far.
+ */
+export function CycleTrendChart({
+  points,
+}: {
+  points: readonly CycleTrendPoint<Cycle>[];
+}) {
+  const colors = useThemeColors();
+  const [width, setWidth] = useState(0);
+
+  const last = points.at(-1);
+  if (!last) return null;
+  const running = last.status === "running";
+  const spentAt = (p: CycleTrendPoint<Cycle>) =>
+    p.status === "running" ? (p.projectedPaise ?? p.spentPaise) : p.spentPaise;
+
+  const top =
+    Math.max(1, ...points.flatMap((p) => [p.incomePaise, spentAt(p)])) * 1.08;
+  const y = (paise: number) => BASELINE - (paise / top) * PLOT;
+  const xs = spreadX(points.length, width, PAD_X);
+
+  const income: Point[] = points.map((p, i) => [xs[i], y(p.incomePaise)]);
+  const spent: Point[] = points.map((p, i) => [xs[i], y(spentAt(p))]);
+  // The running cycle's point is joined by a dashed line, not the solid curve.
+  const solid = running ? spent.slice(0, -1) : spent;
+  const dashed =
+    running && spent.length > 1
+      ? `M${spent.at(-2)![0].toFixed(1)} ${spent.at(-2)![1].toFixed(1)} L${spent.at(-1)![0].toFixed(1)} ${spent.at(-1)![1].toFixed(1)}`
+      : "";
+
+  // Right-hand labels: income above its last point, spending below; pushed apart if close.
+  let incomeLabelY = y(last.incomePaise) - 10;
+  let spentLabelY = y(spentAt(last)) + 22;
+  if (spentAt(last) > last.incomePaise) {
+    incomeLabelY = y(last.incomePaise) + 22;
+    spentLabelY = y(spentAt(last)) - 10;
+  }
+  if (Math.abs(incomeLabelY - spentLabelY) < LABEL_GAP) {
+    const mid = (incomeLabelY + spentLabelY) / 2;
+    const incomeAbove = incomeLabelY <= spentLabelY;
+    incomeLabelY = mid + (incomeAbove ? -LABEL_GAP / 2 : LABEL_GAP / 2);
+    spentLabelY = mid + (incomeAbove ? LABEL_GAP / 2 : -LABEL_GAP / 2);
+  }
+  const clampY = (v: number) => Math.min(BASELINE - 4, Math.max(11, v));
+
+  const spentLabel = trendSpentLabel(
+    last.spentPaise,
+    running ? last.projectedPaise : null,
+  );
+  const chartLabel = `Spent vs income over the last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}: ${points
+    .map(
+      (p) =>
+        `${formatMonthSpan(p.cycle.startDate, p.cycle.endDate)} spent ${formatINRCompact(p.spentPaise)} of ${formatINRCompact(p.incomePaise)} income`,
+    )
+    .join("; ")}`;
+
+  return (
+    <InsightsSection
+      title={`Last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}`}
+      trailing={
+        <Text className="text-xs font-semibold text-muted-foreground">
+          Spent vs income
+        </Text>
+      }
+      className="gap-3"
+    >
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={chartLabel}
+        onLayout={(e: LayoutChangeEvent) =>
+          setWidth(e.nativeEvent.layout.width)
+        }
+        style={{ height: HEIGHT }}
+      >
+        {width > 0 ? (
+          <Svg width={width} height={HEIGHT}>
+            <Line
+              x1={0}
+              y1={BASELINE}
+              x2={width}
+              y2={BASELINE}
+              stroke={colors.border}
+              strokeWidth={1}
+            />
+            <Path
+              d={smoothPath(income)}
+              fill="none"
+              stroke={colors.success}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+            />
+            <Path
+              d={smoothPath(solid)}
+              fill="none"
+              stroke={colors.brand}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+            />
+            {dashed ? (
+              <Path
+                d={dashed}
+                fill="none"
+                stroke={colors.brand}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeDasharray="4 5"
+              />
+            ) : null}
+            {points.map((p, i) => (
+              <Circle
+                key={p.cycle.id}
+                cx={spent[i][0]}
+                cy={spent[i][1]}
+                r={3.5}
+                fill={colors.card}
+                stroke={colors.brand}
+                strokeWidth={2}
+              />
+            ))}
+            {points.map((p, i) => (
+              <SvgText
+                key={`label-${p.cycle.id}`}
+                x={xs[i]}
+                y={172}
+                textAnchor="middle"
+                fontSize={10}
+                fontWeight="700"
+                fontFamily={FONT}
+                fill={colors.mutedForeground}
+              >
+                {formatMonthSpan(p.cycle.startDate, p.cycle.endDate)}
+              </SvgText>
+            ))}
+            <SvgText
+              x={width - 8}
+              y={clampY(incomeLabelY)}
+              textAnchor="end"
+              fontSize={11}
+              fontWeight="800"
+              fontFamily={FONT}
+              fill={colors.success}
+            >
+              {trendIncomeLabel(last.incomePaise)}
+            </SvgText>
+            <SvgText
+              x={width - 8}
+              y={clampY(spentLabelY)}
+              textAnchor="end"
+              fontSize={11}
+              fontWeight="800"
+              fontFamily={FONT}
+              fill={colors.brandStrong}
+            >
+              {spentLabel}
+            </SvgText>
+          </Svg>
+        ) : null}
+      </View>
+    </InsightsSection>
+  );
+}

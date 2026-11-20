@@ -171,6 +171,19 @@ export function formatRelativeDay(
   return formatDayMonth(date);
 }
 
+/**
+ * A cycle's months: "Sep–Oct", or "Nov" when it starts and ends in the same month (cycle
+ * start day 1). The trend chart's x labels.
+ */
+export function formatMonthSpan(
+  start: CalendarDate,
+  end: CalendarDate,
+): string {
+  const from = MONTHS_SHORT[parseDate(start).month - 1];
+  const to = MONTHS_SHORT[parseDate(end).month - 1];
+  return from === to ? from : `${from}–${to}`;
+}
+
 /** "Fri, 14 Nov". */
 export function formatWeekdayDayMonth(date: CalendarDate): string {
   const weekday = WEEKDAYS_SHORT[new Date(toUtcMs(date)).getUTCDay()];

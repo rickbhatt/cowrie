@@ -32,6 +32,12 @@ export {
   useCycleIncomes,
   type CycleIncomes,
 } from "./cycle-incomes";
+export {
+  getCycleInsights,
+  TREND_CYCLES,
+  useCycleInsights,
+  type CycleInsights,
+} from "./cycle-insights";
 export { useCycleKeeper } from "./cycle-keeper";
 export { getCycleList, useCycleList, type CycleListItem } from "./cycle-list";
 export {
