@@ -80,6 +80,11 @@ export {
 } from "./incomes";
 export { getActiveLedger, useActiveLedger, type Ledger } from "./ledgers";
 export {
+  addSampleExpenses,
+  removeSampleExpenses,
+  useSampleExpenseCount,
+} from "./sample-data";
+export {
   getDefaultBudget,
   setDefaultBudget,
   useDefaultBudget,

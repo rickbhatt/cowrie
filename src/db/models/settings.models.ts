@@ -14,6 +14,8 @@ export const SETTING_KEYS = {
   activeLedgerId: "active_ledger_id",
   /** Budget carried into new cycles, in paise; absent = no budget. */
   defaultBudgetPaise: "default_budget_paise",
+  /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
+  devSampleExpenseIds: "dev_sample_expense_ids",
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

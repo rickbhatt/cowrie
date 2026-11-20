@@ -1,7 +1,16 @@
 import { Link } from "expo-router";
+import { View } from "react-native";
 
 import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import {
+  addSampleExpenses,
+  removeSampleExpenses,
+  useSampleExpenseCount,
+  useToday,
+} from "@/data";
+import { showSnackbar } from "@/stores/snackbar.store";
 
 // Placeholder Settings tab; the screen is T18.
 export default function Settings() {
@@ -15,8 +24,41 @@ export default function Settings() {
           <Link href="/dev/ui">
             <Text className="font-bold text-brand-text">UI kit demo</Text>
           </Link>
+          <SampleData />
         </>
       )}
     </PlaceholderScreen>
+  );
+}
+
+/** Dev only: fill the app with sample expenses, and take exactly those out again. */
+function SampleData() {
+  const today = useToday();
+  const count = useSampleExpenseCount();
+  return (
+    <View className="mt-4 w-full gap-2">
+      <Button
+        variant="tonal"
+        size="action"
+        onPress={() => {
+          const added = addSampleExpenses(today);
+          showSnackbar({ message: `Added ${added} sample expenses` });
+        }}
+      >
+        Add sample expenses
+      </Button>
+      {count > 0 ? (
+        <Button
+          variant="destructiveSoft"
+          size="action"
+          onPress={() => {
+            const removed = removeSampleExpenses();
+            showSnackbar({ message: `Removed ${removed} sample expenses` });
+          }}
+        >
+          {`Remove ${count} sample expenses`}
+        </Button>
+      ) : null}
+    </View>
   );
 }
