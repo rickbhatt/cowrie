@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { categoryIcon, useCategoryColor } from "@/theme";
 
 const SIZES = {
+  /** Category drill-down header: 52, r17, 26 px glyph. */
+  lg: { box: "size-[52px] rounded-[17px]", icon: 26 },
   /** List rows: 40, r13, 20 px glyph. */
   md: { box: "size-10 rounded-tile", icon: 20 },
   /** Top categories, chips, menus: 32, r10, 18 px glyph. */

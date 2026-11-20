@@ -32,6 +32,9 @@ jest.mock("pressto", () => {
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+
 // The UI kit's chip row imports gesture-handler, whose UI runtime doesn't exist under Jest.
 jest.mock("react-native-gesture-handler", () => ({
   ScrollView:
@@ -74,6 +77,7 @@ async function renderInsights() {
 }
 
 beforeEach(() => {
+  mockPush.mockClear();
   useEntrySheetStore.setState({ open: null, prefill: null });
   useSelectedCycleStore.setState({ cycleId: null });
   useCyclePickerStore.setState({ open: false });
@@ -117,6 +121,19 @@ describe("Insights", () => {
     expect(screen.getByText("Top 3 expenses")).toBeOnTheScreen();
     expect(screen.getByText("House rent")).toBeOnTheScreen();
     expect(screen.getByText("Big Bazaar groceries")).toBeOnTheScreen();
+  });
+
+  it("opens a category's drill-down from the donut legend", async () => {
+    await setup();
+    spend(30_000, "2026-11-01");
+    spend(10_000, "2026-11-02", travel);
+    await renderInsights();
+
+    await fireEvent.press(screen.getByLabelText(/^Food & Dining: ₹300, 75%/));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/category/[id]",
+      params: { id: food },
+    });
   });
 
   it("switches the donut to a share of income", async () => {

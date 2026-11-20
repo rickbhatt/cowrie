@@ -23,6 +23,11 @@ export {
   type CategoryQuery,
 } from "./categories";
 export {
+  getCategoryDetail,
+  useCategoryDetail,
+  type CategoryDetail,
+} from "./category-detail";
+export {
   getCycleExpenses,
   useCycleExpenses,
   type CycleExpenses,

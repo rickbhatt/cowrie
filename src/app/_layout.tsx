@@ -37,6 +37,10 @@ export default function RootLayout() {
                     name="income"
                     options={{ headerShown: false }}
                   />
+                  <Stack.Screen
+                    name="category/[id]"
+                    options={{ headerShown: false }}
+                  />
                 </Stack>
               </DatabaseGate>
               <AppSnackbarHost />

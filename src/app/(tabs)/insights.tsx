@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,6 +20,7 @@ import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
 export default function Insights() {
+  const router = useRouter();
   const { top } = useSafeAreaInsets();
   const tabBarHeight = useTabBarHeight();
   const today = useToday();
@@ -68,6 +70,9 @@ export default function Insights() {
               spentPaise={summary.spentPaise}
               incomePaise={summary.incomePaise}
               onAddIncome={addIncome}
+              onCategoryPress={(id) =>
+                router.push({ pathname: "/category/[id]", params: { id } })
+              }
             />
           </>
         ) : (

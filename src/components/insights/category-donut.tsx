@@ -2,14 +2,15 @@ import { useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { money } from "@/components/home/labels";
-import { Button } from "@/components/ui/button";
+import { Button, StyledPressableOpacity } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import type { CategorySpending } from "@/data";
 import { formatPercent } from "@/domain/analytics";
 import type { Paise } from "@/domain/money";
-import { categoryColor, useColorScheme, useThemeColors } from "@/theme";
+import { categoryColor, ICONS, useColorScheme, useThemeColors } from "@/theme";
 
 import { donutSegments } from "./chart-math";
 import { InsightsSection } from "./section";
@@ -37,12 +38,15 @@ export function CategoryDonut({
   spentPaise,
   incomePaise,
   onAddIncome,
+  onCategoryPress,
 }: {
   categories: readonly CategorySpending[];
   spentPaise: Paise;
   incomePaise: Paise;
   /** Omit for a finished cycle. */
   onAddIncome?: () => void;
+  /** Opens the category drill-down. */
+  onCategoryPress: (categoryId: string) => void;
 }) {
   const [basis, setBasis] = useState<Basis>("spend");
   const scheme = useColorScheme();
@@ -146,10 +150,12 @@ export function CategoryDonut({
           const pct = ratio === null ? "—" : formatPercent(ratio);
           const amount = money(share.amountPaise);
           return (
-            <View
+            <StyledPressableOpacity
               key={share.categoryId}
-              accessible
+              accessibilityRole="button"
               accessibilityLabel={`${share.category.name}: ${amount}, ${pct} of ${ofIncome ? "income" : "spending"}`}
+              accessibilityHint="Opens the category"
+              onPress={() => onCategoryPress(share.categoryId)}
               className="min-h-[47px] flex-row items-center gap-2.5 px-0.5 py-2"
             >
               <View
@@ -171,7 +177,12 @@ export function CategoryDonut({
               <Text className="w-11 text-right text-sm font-extrabold tabular-nums">
                 {pct}
               </Text>
-            </View>
+              <DynamicIcon
+                {...ICONS.chevronRight}
+                size={14}
+                className="-mr-1 text-faint"
+              />
+            </StyledPressableOpacity>
           );
         })}
       </View>
