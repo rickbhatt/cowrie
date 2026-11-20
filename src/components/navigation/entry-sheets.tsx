@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 
-import { Sheet, useSheet } from "@/components/ui/bottom-sheet";
+import { Sheet, useControlledSheet } from "@/components/ui/bottom-sheet";
 import {
   useEntrySheetStore,
   type EntrySheet,
@@ -13,31 +13,15 @@ const TITLES: Record<EntrySheet, string> = {
 
 /** One entry sheet, presented while the store says it is open. */
 function EntrySheetModal({ sheet }: { sheet: EntrySheet }) {
-  const [ref, controls] = useSheet();
   const isOpen = useEntrySheetStore((s) => s.open === sheet);
+  const onUserClose = useCallback(() => {
+    // Only clear the store if it still names this sheet (not when switching to the other).
+    const store = useEntrySheetStore.getState();
+    if (store.open === sheet) store.hide();
+  }, [sheet]);
+  const sheetProps = useControlledSheet(isOpen, onUserClose);
 
-  // Dismiss only a sheet that was open: gorhom's dismiss() on a never-presented modal
-  // leaves it "dismissing", and it then skips rendering on every later present().
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (isOpen) controls.open();
-    else if (wasOpen.current) controls.close();
-    wasOpen.current = isOpen;
-  }, [isOpen, controls]);
-
-  return (
-    <Sheet
-      ref={ref}
-      title={TITLES[sheet]}
-      onDismiss={() => {
-        // Already gone, so the effect mustn't dismiss it again when the store clears.
-        wasOpen.current = false;
-        // Switching sheets dismisses this one while the store already names the other.
-        const store = useEntrySheetStore.getState();
-        if (store.open === sheet) store.hide();
-      }}
-    />
-  );
+  return <Sheet {...sheetProps} title={TITLES[sheet]} />;
 }
 
 /**

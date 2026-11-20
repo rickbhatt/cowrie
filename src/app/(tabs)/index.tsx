@@ -13,6 +13,7 @@ import { StatCard } from "@/components/ui/card";
 import { useCycleOverview, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
 import { cn } from "@/lib/utils";
+import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
@@ -48,6 +49,7 @@ export default function Home() {
           dates={formatDateRange(cycle.startDate, cycle.endDate)}
           subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
           showIncomeButton={!isEmpty}
+          onCyclePress={openCyclePicker}
         />
 
         <View className="flex-row gap-2">

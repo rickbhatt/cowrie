@@ -151,3 +151,11 @@ export function formatRelativeDay(
   if (date === addDays(today, -1)) return "Yesterday";
   return formatDayMonth(date);
 }
+
+/** A day of the month with its suffix: 1 → "1st", 22 → "22nd", 11 → "11th". */
+export function formatOrdinalDay(day: number): string {
+  const lastTwo = day % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${day}th`;
+  const suffix = ["th", "st", "nd", "rd"][day % 10] ?? "th";
+  return `${day}${suffix}`;
+}

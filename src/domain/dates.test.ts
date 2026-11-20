@@ -5,6 +5,7 @@ import {
   daysInMonth,
   formatDateRange,
   formatDayMonth,
+  formatOrdinalDay,
   formatRelativeDay,
   isCalendarDate,
   isLeapYear,
@@ -117,5 +118,25 @@ describe("formatRelativeDay", () => {
 
   it("shows future dates as dates", () => {
     expect(formatRelativeDay("2026-11-17", "2026-11-16")).toBe("17 Nov");
+  });
+});
+
+describe("formatOrdinalDay", () => {
+  it.each([
+    [1, "1st"],
+    [2, "2nd"],
+    [3, "3rd"],
+    [4, "4th"],
+    [11, "11th"],
+    [12, "12th"],
+    [13, "13th"],
+    [21, "21st"],
+    [22, "22nd"],
+    [23, "23rd"],
+    [25, "25th"],
+    [30, "30th"],
+    [31, "31st"],
+  ])("%i → %s", (day, label) => {
+    expect(formatOrdinalDay(day)).toBe(label);
   });
 });

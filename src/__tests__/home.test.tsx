@@ -12,6 +12,7 @@ import {
   setCycleBudget,
 } from "@/data";
 import { setupData } from "@/data/test-utils";
+import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
@@ -206,6 +207,16 @@ describe("Home", () => {
     expect(screen.getByText("Saved")).toBeOnTheScreen();
     expect(screen.getByText("₹17,200")).toBeOnTheScreen();
     expect(screen.getByText("Cycle finished")).toBeOnTheScreen();
+  });
+
+  it("opens the cycle picker from the header", async () => {
+    await setup();
+    await renderHome();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: /^Switch cycle\. 25 Oct – 24 Nov/ }),
+    );
+    expect(useCyclePickerStore.getState().open).toBe(true);
   });
 });
 

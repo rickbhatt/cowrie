@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router/tabs";
 
+import { CyclePickerSheet } from "@/components/cycles/cycle-picker-sheet";
 import { EntrySheets } from "@/components/navigation/entry-sheets";
 import { TabBar } from "@/components/navigation/tab-bar";
 
@@ -16,6 +17,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="settings" options={{ title: "Settings" }} />
       </Tabs>
       <EntrySheets />
+      <CyclePickerSheet />
     </>
   );
 }
