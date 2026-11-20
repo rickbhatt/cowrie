@@ -14,6 +14,9 @@ const TITLES: Record<EntrySheet, string> = {
 /** One entry sheet, presented while the store says it is open. */
 function EntrySheetModal({ sheet }: { sheet: EntrySheet }) {
   const isOpen = useEntrySheetStore((s) => s.open === sheet);
+  const editing = useEntrySheetStore(
+    (s) => sheet === "expense" && s.editExpenseId !== null,
+  );
   const onUserClose = useCallback(() => {
     // Only clear the store if it still names this sheet (not when switching to the other).
     const store = useEntrySheetStore.getState();
@@ -21,7 +24,9 @@ function EntrySheetModal({ sheet }: { sheet: EntrySheet }) {
   }, [sheet]);
   const sheetProps = useControlledSheet(isOpen, onUserClose);
 
-  return <Sheet {...sheetProps} title={TITLES[sheet]} />;
+  return (
+    <Sheet {...sheetProps} title={editing ? "Edit expense" : TITLES[sheet]} />
+  );
 }
 
 /**

@@ -2,11 +2,15 @@ import "@/global.css";
 
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PortalHost } from "@rn-primitives/portal";
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import { PressablesConfig } from "pressto";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import {
+  TAB_BAR_OVERHANG,
+  useTabBarHeight,
+} from "@/components/navigation/tab-bar-metrics";
 import { SnackbarHost } from "@/components/ui/snackbar";
 import { DatabaseGate } from "@/db/database-gate";
 import { ThemeProvider } from "@/theme";
@@ -29,7 +33,7 @@ export default function RootLayout() {
                   />
                 </Stack>
               </DatabaseGate>
-              <SnackbarHost />
+              <AppSnackbarHost />
               {/* Where reusables' overlays (dialog, popover, select, ...) render. Keep last. */}
               <PortalHost />
             </BottomSheetModalProvider>
@@ -37,5 +41,16 @@ export default function RootLayout() {
         </ThemeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** On the tabs the snackbar sits 12 above the tab bar and its raised "+" (canvas). */
+function AppSnackbarHost() {
+  const inTabs = useSegments()[0] === "(tabs)";
+  const tabBarHeight = useTabBarHeight();
+  return (
+    <SnackbarHost
+      bottom={inTabs ? tabBarHeight + TAB_BAR_OVERHANG + 12 : undefined}
+    />
   );
 }

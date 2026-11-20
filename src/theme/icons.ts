@@ -19,6 +19,7 @@ export const ICONS = {
   expenses: { family: "Ionicons", name: "receipt-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
+  more: { family: "Ionicons", name: "ellipsis-horizontal" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },
   receipt: { family: "Ionicons", name: "receipt-outline" },

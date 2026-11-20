@@ -4,9 +4,11 @@ import {
   daysBetween,
   daysInMonth,
   formatDateRange,
+  formatDayHeading,
   formatDayMonth,
   formatOrdinalDay,
   formatRelativeDay,
+  formatWeekdayDayMonth,
   isCalendarDate,
   isLeapYear,
   makeDate,
@@ -101,6 +103,24 @@ describe("compareDates / toCalendarDate / formatting", () => {
   it("formats like the design", () => {
     expect(formatDayMonth("2025-10-05")).toBe("5 Oct");
     expect(formatDateRange("2025-10-25", "2025-11-24")).toBe("25 Oct – 24 Nov");
+  });
+});
+
+describe("formatWeekdayDayMonth", () => {
+  it("prefixes the weekday", () => {
+    expect(formatWeekdayDayMonth("2025-11-14")).toBe("Fri, 14 Nov");
+    expect(formatWeekdayDayMonth("2026-11-16")).toBe("Mon, 16 Nov");
+    expect(formatWeekdayDayMonth("2024-02-29")).toBe("Thu, 29 Feb");
+    expect(formatWeekdayDayMonth("2027-01-03")).toBe("Sun, 3 Jan");
+  });
+});
+
+describe("formatDayHeading", () => {
+  it("names today and yesterday, then shows the weekday and date", () => {
+    expect(formatDayHeading("2026-11-16", "2026-11-16")).toBe("Today");
+    expect(formatDayHeading("2026-11-15", "2026-11-16")).toBe("Yesterday");
+    expect(formatDayHeading("2026-11-13", "2026-11-16")).toBe("Fri, 13 Nov");
+    expect(formatDayHeading("2026-12-31", "2027-01-01")).toBe("Yesterday");
   });
 });
 

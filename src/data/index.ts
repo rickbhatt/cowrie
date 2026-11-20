@@ -20,12 +20,13 @@ export {
   type CategoryInput,
   type CategoryQuery,
 } from "./categories";
-export { useCycleKeeper } from "./cycle-keeper";
 export {
-  getCycleList,
-  useCycleList,
-  type CycleListItem,
-} from "./cycle-list";
+  getCycleExpenses,
+  useCycleExpenses,
+  type CycleExpenses,
+} from "./cycle-expenses";
+export { useCycleKeeper } from "./cycle-keeper";
+export { getCycleList, useCycleList, type CycleListItem } from "./cycle-list";
 export {
   getCycleOverview,
   useCycleOverview,

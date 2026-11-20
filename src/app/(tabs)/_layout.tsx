@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router/tabs";
 
 import { CyclePickerSheet } from "@/components/cycles/cycle-picker-sheet";
+import { DeleteExpenseDialog } from "@/components/expenses/expense-actions";
 import { EntrySheets } from "@/components/navigation/entry-sheets";
 import { TabBar } from "@/components/navigation/tab-bar";
 
@@ -18,6 +19,7 @@ export default function TabsLayout() {
       </Tabs>
       <EntrySheets />
       <CyclePickerSheet />
+      <DeleteExpenseDialog />
     </>
   );
 }

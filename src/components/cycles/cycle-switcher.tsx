@@ -1,0 +1,37 @@
+import { DynamicIcon } from "@/components/dynamic-icon";
+import { StyledPressableScale } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
+import { triggerHaptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
+import { ICONS } from "@/theme";
+
+/**
+ * The cycle switcher in the Expenses and Insights headers: a 40 pill with the cycle's dates
+ * and a ▾. Opens the cycle picker.
+ */
+export function CycleSwitcher({
+  dates,
+  onPress,
+  className,
+}: {
+  /** "25 Oct – 24 Nov". */
+  dates: string;
+  onPress: () => void;
+  className?: string;
+}) {
+  return (
+    <StyledPressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Switch cycle. ${dates}`}
+      onPressIn={() => triggerHaptic("light")}
+      onPress={onPress}
+      className={cn(
+        "h-10 flex-row items-center gap-1 rounded-full border border-border bg-card pr-3 pl-3.5",
+        className,
+      )}
+    >
+      <Text className="text-[13px] font-bold tabular-nums">{dates}</Text>
+      <DynamicIcon {...ICONS.chevronDown} size={14} />
+    </StyledPressableScale>
+  );
+}

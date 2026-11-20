@@ -21,6 +21,16 @@ const MONTHS_SHORT = [
   "Dec",
 ] as const;
 
+const WEEKDAYS_SHORT = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+] as const;
+
 const DAY_MS = 86_400_000;
 
 export function isLeapYear(year: number): boolean {
@@ -150,6 +160,23 @@ export function formatRelativeDay(
   if (date === today) return "Today";
   if (date === addDays(today, -1)) return "Yesterday";
   return formatDayMonth(date);
+}
+
+/** "Fri, 14 Nov". */
+export function formatWeekdayDayMonth(date: CalendarDate): string {
+  const weekday = WEEKDAYS_SHORT[new Date(toUtcMs(date)).getUTCDay()];
+  return `${weekday}, ${formatDayMonth(date)}`;
+}
+
+/** "Today", "Yesterday" or "Fri, 14 Nov": the day headings of the Expenses list. */
+export function formatDayHeading(
+  date: CalendarDate,
+  today: CalendarDate,
+): string {
+  const relative = formatRelativeDay(date, today);
+  return relative === formatDayMonth(date)
+    ? formatWeekdayDayMonth(date)
+    : relative;
 }
 
 /** A day of the month with its suffix: 1 → "1st", 22 → "22nd", 11 → "11th". */

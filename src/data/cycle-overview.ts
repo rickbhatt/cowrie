@@ -42,7 +42,7 @@ export type CycleOverview = {
 };
 
 /** A live cycle by id, or the one containing today when there's no id (or it's gone). */
-function resolveCycle(
+export function resolveCycle(
   db: Executor,
   ledgerId: string,
   cycleId: string | null | undefined,

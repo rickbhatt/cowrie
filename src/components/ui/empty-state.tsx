@@ -15,6 +15,7 @@ export function EmptyState({
   title,
   description,
   actionLabel,
+  actionIcon = ICONS.add,
   onAction,
   className,
 }: {
@@ -22,6 +23,8 @@ export function EmptyState({
   title: string;
   description?: string;
   actionLabel?: string;
+  /** The action button's icon; null for none. */
+  actionIcon?: Pick<DynamicIconProps, "family" | "name"> | null;
   onAction?: () => void;
   className?: string;
 }) {
@@ -52,7 +55,9 @@ export function EmptyState({
       ) : null}
       {actionLabel && onAction ? (
         <Button size="action" className="mt-2 px-6" onPress={onAction}>
-          <DynamicIcon {...ICONS.add} size={20} />
+          {actionIcon ? (
+            <DynamicIcon {...(actionIcon as DynamicIconProps)} size={20} />
+          ) : null}
           <Text className="font-bold">{actionLabel}</Text>
         </Button>
       ) : null}

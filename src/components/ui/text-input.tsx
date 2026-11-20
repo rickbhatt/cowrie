@@ -3,7 +3,7 @@ import {
   useBottomSheetInternal,
 } from "@gorhom/bottom-sheet";
 import { styled } from "nativewind";
-import type { ComponentProps, ComponentRef, Ref } from "react";
+import type { ComponentProps, ComponentRef, ReactNode, Ref } from "react";
 import { TextInput as RNTextInput, View } from "react-native";
 
 import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
@@ -49,11 +49,14 @@ export function TextField({
   size = "md",
   className,
   inputClassName,
+  trailing,
   ...props
 }: TextInputProps & {
   icon?: Pick<DynamicIconProps, "family" | "name">;
   size?: "md" | "lg";
   inputClassName?: string;
+  /** After the input, e.g. a clear button. */
+  trailing?: ReactNode;
 }) {
   const lg = size === "lg";
   return (
@@ -79,6 +82,7 @@ export function TextField({
         )}
         {...props}
       />
+      {trailing}
     </View>
   );
 }
