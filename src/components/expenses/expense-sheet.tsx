@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button, StyledPressableScale } from "@/components/ui/button";
 import { CategoryChip, SelectChip } from "@/components/ui/chip";
+import { DateButton } from "@/components/ui/date-button";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
 import { Text } from "@/components/ui/text";
 import { TextField, type TextInputRef } from "@/components/ui/text-input";
@@ -101,28 +102,6 @@ function formFromExpense(expense: ExpenseWithCategory): ExpenseForm {
     paymentMethod: toPaymentMethod(expense.paymentMethod),
     note: expense.note ?? "",
   };
-}
-
-/** The outlined date button before the payment chips: calendar icon + "Today". */
-function DateButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <StyledPressableScale
-      accessibilityRole="button"
-      accessibilityLabel={`Date: ${label}`}
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
-      className="h-9 shrink-0 flex-row items-center gap-[5px] rounded-chip border border-border px-2.5"
-    >
-      <DynamicIcon {...ICONS.calendar} size={15} className="text-foreground" />
-      <Text className="text-[13px] font-bold">{label}</Text>
-    </StyledPressableScale>
-  );
 }
 
 /** The quick row's last chip: opens every category. */

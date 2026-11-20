@@ -6,11 +6,13 @@ import { Stack, useSegments } from "expo-router";
 import { PressablesConfig } from "pressto";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   TAB_BAR_OVERHANG,
   useTabBarHeight,
 } from "@/components/navigation/tab-bar-metrics";
+import { ADD_INCOME_BAR_HEIGHT } from "@/components/income/income-list";
 import { SnackbarHost } from "@/components/ui/snackbar";
 import { DatabaseGate } from "@/db/database-gate";
 import { ThemeProvider } from "@/theme";
@@ -31,6 +33,10 @@ export default function RootLayout() {
                     name="(tabs)"
                     options={{ headerShown: false }}
                   />
+                  <Stack.Screen
+                    name="income"
+                    options={{ headerShown: false }}
+                  />
                 </Stack>
               </DatabaseGate>
               <AppSnackbarHost />
@@ -48,13 +54,19 @@ export default function RootLayout() {
   );
 }
 
-/** On the tabs the snackbar sits 12 above the tab bar and its raised "+" (canvas). */
+/**
+ * On the tabs the snackbar sits 12 above the tab bar and its raised "+" (canvas); on Income,
+ * 12 above the pinned Add income bar.
+ */
 function AppSnackbarHost() {
-  const inTabs = useSegments()[0] === "(tabs)";
+  const screen = useSegments()[0];
   const tabBarHeight = useTabBarHeight();
-  return (
-    <SnackbarHost
-      bottom={inTabs ? tabBarHeight + TAB_BAR_OVERHANG + 12 : undefined}
-    />
-  );
+  const insets = useSafeAreaInsets();
+  const bottom =
+    screen === "(tabs)"
+      ? tabBarHeight + TAB_BAR_OVERHANG + 12
+      : screen === "income"
+        ? insets.bottom + ADD_INCOME_BAR_HEIGHT + 12
+        : undefined;
+  return <SnackbarHost bottom={bottom} />;
 }

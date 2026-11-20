@@ -21,8 +21,9 @@ const TODAY = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
 
 const mockNavigate = jest.fn();
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ navigate: mockNavigate }),
+  useRouter: () => ({ navigate: mockNavigate, push: mockPush }),
 }));
 
 // pressto's worklets don't run under reanimated's Jest mock; render its pressables plainly.
@@ -81,6 +82,7 @@ async function renderHome() {
 
 beforeEach(() => {
   mockNavigate.mockClear();
+  mockPush.mockClear();
   useEntrySheetStore.setState({ open: null, prefill: null });
   useSelectedCycleStore.setState({ cycleId: null });
 });
@@ -139,6 +141,17 @@ describe("Home", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/expenses");
     await fireEvent.press(screen.getByText("Insights"));
     expect(mockNavigate).toHaveBeenCalledWith("/insights");
+  });
+
+  it("opens the Income list from the header button and the Income card", async () => {
+    await setup();
+    addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
+    await renderHome();
+
+    await fireEvent.press(screen.getByLabelText("Income"));
+    await fireEvent.press(screen.getByLabelText("Income ₹46,000"));
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenCalledWith("/income");
   });
 
   it("lists the top three categories, largest first", async () => {

@@ -33,6 +33,7 @@ export default function Home() {
   const hasIncome = summary.incomePaise > 0;
   const hasExpenses = expenses.length > 0;
   const isEmpty = !hasIncome && !hasExpenses;
+  const openIncome = () => router.push("/income");
 
   return (
     <View className="flex-1 bg-background">
@@ -50,6 +51,7 @@ export default function Home() {
           subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
           showIncomeButton={!isEmpty}
           onCyclePress={openCyclePicker}
+          onIncomePress={openIncome}
         />
 
         <View className="flex-row gap-2">
@@ -57,6 +59,7 @@ export default function Home() {
             label="Income"
             value={money(summary.incomePaise)}
             valueClassName={hasIncome ? undefined : "text-subtle"}
+            onPress={openIncome}
             className={cn(
               running && !hasIncome && "border-dashed border-border-strong",
             )}

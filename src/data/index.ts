@@ -27,6 +27,11 @@ export {
   useCycleExpenses,
   type CycleExpenses,
 } from "./cycle-expenses";
+export {
+  getCycleIncomes,
+  useCycleIncomes,
+  type CycleIncomes,
+} from "./cycle-incomes";
 export { useCycleKeeper } from "./cycle-keeper";
 export { getCycleList, useCycleList, type CycleListItem } from "./cycle-list";
 export {
