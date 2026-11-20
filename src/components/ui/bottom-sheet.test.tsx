@@ -1,5 +1,6 @@
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
+import { BackHandler } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Sheet, useControlledSheet } from "./bottom-sheet";
@@ -122,5 +123,66 @@ describe("useControlledSheet", () => {
     expect(props.closing).toBe(true);
     await rerender(true); // re-opened mid-close: the backdrop catches taps again
     expect(props.closing).toBe(false);
+  });
+});
+
+describe("Sheet: Android back", () => {
+  /** Captures the sheet's back listener; returns a press of the back button. */
+  function spyOnBack() {
+    type Listener = Parameters<typeof BackHandler.addEventListener>[1];
+    const listeners: Listener[] = [];
+    const remove = jest.fn();
+    jest
+      .spyOn(BackHandler, "addEventListener")
+      .mockImplementation((_event, listener) => {
+        listeners.push(listener);
+        return { remove };
+      });
+    // Android calls the newest listener first and stops at one that returns true.
+    const pressBack = () =>
+      act(async () => {
+        const event = {} as Parameters<Listener>[0];
+        [...listeners].reverse().some((listener) => listener(event) === true);
+      });
+    return { pressBack, remove, listeners };
+  }
+
+  it("closes the sheet like its close button, and doesn't reach the screen", async () => {
+    const { pressBack, listeners } = spyOnBack();
+    const screenBack = jest.fn(() => true);
+    listeners.push(screenBack); // the navigator's, registered first
+    const { close, onUserClose } = await setup(true);
+
+    await pressBack();
+    expect(onUserClose).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(screenBack).not.toHaveBeenCalled();
+  });
+
+  it("steps back out of a second step instead of closing", async () => {
+    const { pressBack } = spyOnBack();
+    const close = jest.spyOn(BottomSheetModal.prototype, "close");
+    const onBack = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet ref={{ current: null }} title="All categories" onBack={onBack} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByLabelText("Back")).toBeTruthy();
+
+    await pressBack();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("stops listening once the sheet's content unmounts", async () => {
+    const { remove } = spyOnBack();
+    const view = await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet ref={{ current: null }} title="Test" />
+      </SafeAreaProvider>,
+    );
+    await view.unmount();
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

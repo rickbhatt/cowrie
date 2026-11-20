@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -139,6 +139,30 @@ function Backdrop({
 }
 
 /**
+ * Android's back button/gesture while a sheet is up: steps the sheet back, or closes it, and
+ * never reaches the screen behind. Rendered inside the sheet's content, so it's only listening
+ * while the sheet is presented. Android calls the newest listener first, so a sheet over a
+ * sheet, or a dialog/menu over a sheet (they listen when they open), handles back first.
+ */
+function SheetBackHandler({ onBack }: { onBack: () => void }) {
+  const onBackRef = useRef(onBack);
+  useEffect(() => {
+    onBackRef.current = onBack;
+  });
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        onBackRef.current();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, []);
+  return null;
+}
+
+/**
  * The app's bottom sheet (canvas Add expense / Add income / Set budget): a card-coloured sheet
  * with r28 top corners, a 40 × 5 grabber, a title row with a close button, then `children`,
  * then the `actions` row.
@@ -199,6 +223,10 @@ export function Sheet({
   useEffect(() => {
     onCloseStartRef.current = onCloseStart;
   });
+  const close = () => {
+    onCloseStart?.();
+    ref.current?.close();
+  };
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <Backdrop
@@ -278,15 +306,14 @@ export function Sheet({
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
               hitSlop={4}
-              onPress={() => {
-                onCloseStart?.();
-                ref.current?.close();
-              }}
+              onPress={close}
               className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
             >
               <DynamicIcon {...ICONS.close} size={18} />
             </Pressable>
           </View>
+          {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
+          <SheetBackHandler onBack={onBack ?? close} />
           {children}
           {actions}
         </View>
