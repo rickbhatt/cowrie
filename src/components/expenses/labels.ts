@@ -85,3 +85,31 @@ export function showResultsLabel(count: number): string {
   if (count === 0) return "No matches";
   return `Show ${count} ${count === 1 ? "expense" : "expenses"}`;
 }
+
+/** The steps of the Add / Edit expense sheet. */
+export type ExpenseSheetPane = "entry" | "categories" | "newCategory" | "date";
+
+/** The expense sheet's title for a step: "Add expense", "Edit expense", "All categories"… */
+export function expenseSheetTitle(
+  pane: ExpenseSheetPane,
+  editing: boolean,
+): string {
+  switch (pane) {
+    case "categories":
+      return "All categories";
+    case "newCategory":
+      return "New category";
+    case "date":
+      return "Pick a date";
+    default:
+      return editing ? "Edit expense" : "Add expense";
+  }
+}
+
+/** The line under the title after "Save & add another": "Added ₹420 · Food & Dining". */
+export function addedExpenseLabel(
+  amountPaise: Paise,
+  categoryName: string,
+): string {
+  return `Added ${formatINR(amountPaise)} · ${categoryName}`;
+}

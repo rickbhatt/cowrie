@@ -1,22 +1,16 @@
 import { useCallback } from "react";
 
+import { ExpenseSheet } from "@/components/expenses/expense-sheet";
 import { Sheet, useControlledSheet } from "@/components/ui/bottom-sheet";
 import {
   useEntrySheetStore,
   type EntrySheet,
 } from "@/stores/entry-sheet.store";
 
-const TITLES: Record<EntrySheet, string> = {
-  expense: "Add expense",
-  income: "Add income",
-};
-
-/** One entry sheet, presented while the store says it is open. */
-function EntrySheetModal({ sheet }: { sheet: EntrySheet }) {
+/** The Add income sheet, presented while the store says it is open (form: T14). */
+function IncomeSheet() {
+  const sheet: EntrySheet = "income";
   const isOpen = useEntrySheetStore((s) => s.open === sheet);
-  const editing = useEntrySheetStore(
-    (s) => sheet === "expense" && s.editExpenseId !== null,
-  );
   const onUserClose = useCallback(() => {
     // Only clear the store if it still names this sheet (not when switching to the other).
     const store = useEntrySheetStore.getState();
@@ -24,21 +18,19 @@ function EntrySheetModal({ sheet }: { sheet: EntrySheet }) {
   }, [sheet]);
   const sheetProps = useControlledSheet(isOpen, onUserClose);
 
-  return (
-    <Sheet {...sheetProps} title={editing ? "Edit expense" : TITLES[sheet]} />
-  );
+  return <Sheet {...sheetProps} title="Add income" />;
 }
 
 /**
  * The Add expense and Add income sheets, driven by `useEntrySheetStore` so the tab bar's
  * centre "+" (and later deep links) can open them from any tab. Mounted once by the tabs
- * layout. The forms come with the Add expense (T13) and Add income (T14) sheets.
+ * layout. The Add income form comes with T14.
  */
 export function EntrySheets() {
   return (
     <>
-      <EntrySheetModal sheet="expense" />
-      <EntrySheetModal sheet="income" />
+      <ExpenseSheet />
+      <IncomeSheet />
     </>
   );
 }

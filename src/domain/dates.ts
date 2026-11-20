@@ -138,6 +138,15 @@ export function toCalendarDate(moment: Date = new Date()): CalendarDate {
   );
 }
 
+/**
+ * A local `Date` on that calendar day (at noon, clear of DST shifts), for native date
+ * pickers. `toCalendarDate` turns the picked moment back into a date.
+ */
+export function fromCalendarDate(date: CalendarDate): Date {
+  const { year, month, day } = parseDate(date);
+  return new Date(year, month - 1, day, 12);
+}
+
 /** "25 Oct". */
 export function formatDayMonth(date: CalendarDate): string {
   const { month, day } = parseDate(date);

@@ -1,6 +1,7 @@
 import type { ListedExpense } from "@/domain/expense-list";
 
 import {
+  addedExpenseLabel,
   amountChipLabel,
   categoryChipLabel,
   deleteExpenseDescription,
@@ -8,6 +9,7 @@ import {
   expenseCountLabel,
   expenseMenuLabel,
   expenseRowText,
+  expenseSheetTitle,
   paymentChipLabel,
   showResultsLabel,
 } from "./labels";
@@ -106,5 +108,24 @@ describe("showResultsLabel", () => {
     expect(showResultsLabel(23)).toBe("Show 23 expenses");
     expect(showResultsLabel(1)).toBe("Show 1 expense");
     expect(showResultsLabel(0)).toBe("No matches");
+  });
+});
+
+describe("expense sheet labels", () => {
+  it("titles each step, Add or Edit on the entry step", () => {
+    expect(expenseSheetTitle("entry", false)).toBe("Add expense");
+    expect(expenseSheetTitle("entry", true)).toBe("Edit expense");
+    expect(expenseSheetTitle("categories", true)).toBe("All categories");
+    expect(expenseSheetTitle("newCategory", false)).toBe("New category");
+    expect(expenseSheetTitle("date", false)).toBe("Pick a date");
+  });
+
+  it("confirms an expense saved with Save & add another", () => {
+    expect(addedExpenseLabel(42_000, "Food & Dining")).toBe(
+      "Added ₹420 · Food & Dining",
+    );
+    expect(addedExpenseLabel(12_500_050, "Rent")).toBe(
+      "Added ₹1,25,000.50 · Rent",
+    );
   });
 });

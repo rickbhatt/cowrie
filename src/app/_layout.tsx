@@ -34,9 +34,13 @@ export default function RootLayout() {
                 </Stack>
               </DatabaseGate>
               <AppSnackbarHost />
-              {/* Where reusables' overlays (dialog, popover, select, ...) render. Keep last. */}
-              <PortalHost />
             </BottomSheetModalProvider>
+            {/*
+              Where reusables' overlays (dialog, popover, select, ...) render. Outside the
+              sheet provider, whose sheets draw after its children: a dialog opened from a
+              sheet (Delete in Edit expense) must sit above it. Keep last.
+            */}
+            <PortalHost />
           </PressablesConfig>
         </ThemeProvider>
       </KeyboardProvider>

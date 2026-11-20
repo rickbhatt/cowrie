@@ -79,6 +79,26 @@ export function getExpense(db: Executor, id: string) {
     .get();
 }
 
+/**
+ * Category ids by when an expense was last added in them, most recent first (the Add
+ * expense sheet's quick row). Deleted expenses don't count.
+ */
+export function recentCategoryIds(
+  db: Executor,
+  ledgerId: string,
+  limit: number,
+): string[] {
+  return db
+    .select({ categoryId: expenses.categoryId })
+    .from(expenses)
+    .where(and(eq(expenses.ledgerId, ledgerId), isNull(expenses.deletedAt)))
+    .groupBy(expenses.categoryId)
+    .orderBy(desc(sql`max(${expenses.createdAt})`))
+    .limit(limit)
+    .all()
+    .map((row) => row.categoryId);
+}
+
 /** Total spent in a date range, in paise (0 when there's nothing). */
 export function sumExpenses(
   db: Executor,

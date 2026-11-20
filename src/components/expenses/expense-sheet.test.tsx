@@ -1,0 +1,332 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { PortalHost } from "@rn-primitives/portal";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import {
+  addExpense,
+  getExpense,
+  listCategories,
+  listExpenses,
+  updateCategory,
+} from "@/data";
+import { setupData } from "@/data/test-utils";
+import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
+import {
+  openAddExpense,
+  openEditExpense,
+  useEntrySheetStore,
+} from "@/stores/entry-sheet.store";
+import { useSnackbarStore } from "@/stores/snackbar.store";
+
+import { DeleteExpenseDialog } from "./expense-actions";
+import { ExpenseSheet } from "./expense-sheet";
+
+jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
+
+jest.mock("@gorhom/bottom-sheet", () =>
+  jest.requireActual("@gorhom/bottom-sheet/mock"),
+);
+
+jest.mock("react-native-keyboard-controller", () => ({
+  useKeyboardState: () => false,
+}));
+
+jest.mock("pressto", () => {
+  const { Pressable } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  const Plain = (props: Record<string, unknown>) => <Pressable {...props} />;
+  return {
+    PressableScale: Plain,
+    PressableOpacity: Plain,
+    createAnimatedPressable: () => Plain,
+  };
+});
+
+jest.mock("react-native-gesture-handler", () => ({
+  ScrollView:
+    jest.requireActual<typeof import("react-native")>("react-native")
+      .ScrollView,
+}));
+
+jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
+
+// The native picker: a button that picks 10 Nov, standing in for the dialog.
+jest.mock("@expo/ui/community/datetime-picker", () => {
+  const { Pressable, Text } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    DateTimePicker: ({
+      onValueChange,
+    }: {
+      onValueChange: (event: unknown, date: Date) => void;
+    }) => (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onValueChange({}, new Date(2026, 10, 10, 12))}
+      >
+        <Text>Pick 10 Nov</Text>
+      </Pressable>
+    ),
+  };
+});
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+async function renderSheet() {
+  await render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <ExpenseSheet />
+      <DeleteExpenseDialog />
+      <PortalHost />
+    </SafeAreaProvider>,
+  );
+}
+
+const quickChips = () =>
+  screen
+    .getAllByRole("radio")
+    .map((chip) => chip.props.accessibilityLabel as string);
+
+beforeEach(() => {
+  useEntrySheetStore.setState({ open: null, editExpenseId: null });
+  useDeleteExpenseStore.setState({ expense: null, onDeleted: null });
+  useSnackbarStore.setState({ current: null });
+});
+
+describe("ExpenseSheet: add", () => {
+  it("saves amount → category → Save in three taps, and closes", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    expect(screen.getByText("Add expense")).toBeTruthy();
+    // No history yet: the first two categories, then More.
+    expect(quickChips()).toEqual(["Food & Dining", "Groceries"]);
+    expect(screen.getByText("Today")).toBeTruthy();
+
+    const save = screen.getByText("Save");
+    await fireEvent.press(save);
+    expect(listExpenses()).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "42050.5");
+    await fireEvent.press(screen.getByLabelText("Groceries"));
+    await fireEvent.press(screen.getByText("Save"));
+
+    const [saved] = listExpenses();
+    expect(saved).toMatchObject({
+      amountPaise: 4_205_050,
+      date: "2026-11-16",
+      paymentMethod: "upi",
+      note: null,
+      category: { name: "Groceries" },
+    });
+    expect(useEntrySheetStore.getState().open).toBeNull();
+    expect(useSnackbarStore.getState().current?.message).toBe("Expense added");
+  });
+
+  it("Save & add another keeps the sheet, date and payment, and clears the rest", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "420");
+    await fireEvent.press(screen.getByLabelText("Food & Dining"));
+    await fireEvent.press(screen.getByText("Cash"));
+    await fireEvent.press(screen.getByLabelText("Date: Today"));
+    await fireEvent.press(screen.getByText("Pick 10 Nov"));
+    await fireEvent.changeText(screen.getByLabelText("Note"), " Swiggy ");
+    await fireEvent.press(screen.getByText("Save & add another"));
+
+    expect(listExpenses()).toEqual([
+      expect.objectContaining({
+        amountPaise: 42_000,
+        date: "2026-11-10",
+        paymentMethod: "cash",
+        note: "Swiggy",
+      }),
+    ]);
+    expect(useEntrySheetStore.getState().open).toBe("expense");
+    expect(screen.getByText("Added ₹420 · Food & Dining")).toBeTruthy();
+    // The amount is cleared: Save does nothing until a new one is typed.
+    await fireEvent.press(screen.getByText("Save"));
+    expect(listExpenses()).toHaveLength(1);
+    expect(screen.getByLabelText("Note").props.value).toBe("");
+    expect(screen.getByLabelText("Date: 10 Nov")).toBeTruthy();
+    expect(
+      screen.getByRole("radio", { name: "Cash" }).props.accessibilityState,
+    ).toEqual({ checked: true });
+    // No category is picked for the next one.
+    expect(
+      screen.getByLabelText("Food & Dining").props.accessibilityState,
+    ).toEqual({ checked: false });
+  });
+
+  it("shows the two most recently used categories first", async () => {
+    await setupData();
+    const byName = new Map(listCategories().map((c) => [c.name, c.id]));
+    const add = (name: string) =>
+      addExpense({
+        amountPaise: 10_000,
+        date: "2026-11-15",
+        categoryId: byName.get(name)!,
+        paymentMethod: "upi",
+      });
+    add("Rent");
+    await new Promise((r) => setTimeout(r, 2));
+    add("Health");
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    expect(quickChips()).toEqual(["Health", "Rent"]);
+  });
+
+  it("picks from All categories and returns to the entry", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    await fireEvent.press(screen.getByLabelText("More categories"));
+    expect(screen.getByText("All categories")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Subscriptions"));
+
+    expect(screen.getByText("Add expense")).toBeTruthy();
+    // The pick takes the row's last slot so it stays visible.
+    expect(quickChips()).toEqual(["Food & Dining", "Subscriptions"]);
+    expect(
+      screen.getByLabelText("Subscriptions").props.accessibilityState,
+    ).toEqual({ checked: true });
+  });
+
+  it("quick-creates a category with the next colour and a tag icon", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    await fireEvent.press(screen.getByLabelText("More categories"));
+    await fireEvent.press(screen.getByText("New category"));
+    expect(screen.getByText("Add category")).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByLabelText("Category name"),
+      " Pets ",
+    );
+    await fireEvent.press(screen.getByText("Add category"));
+
+    const pets = listCategories().find((c) => c.name === "Pets");
+    // Every hue is taken once by the defaults, so the first one comes round again.
+    expect(pets).toMatchObject({ icon: "tag", color: "orange" });
+    expect(screen.getByText("Add expense")).toBeTruthy();
+    expect(screen.getByLabelText("Pets").props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+
+  it("picks an existing category instead of adding a duplicate name", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+    const before = listCategories().length;
+
+    await fireEvent.press(screen.getByLabelText("More categories"));
+    await fireEvent.press(screen.getByText("New category"));
+    await fireEvent.changeText(screen.getByLabelText("Category name"), "rent");
+    await fireEvent.press(screen.getByText("Add category"));
+
+    expect(listCategories()).toHaveLength(before);
+    expect(screen.getByLabelText("Rent").props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+});
+
+describe("ExpenseSheet: edit", () => {
+  async function setupExpense() {
+    await setupData();
+    const categories = listCategories();
+    const groceries = categories.find((c) => c.name === "Groceries")!;
+    const id = addExpense({
+      amountPaise: 234_000,
+      date: "2026-11-14",
+      categoryId: groceries.id,
+      paymentMethod: "card",
+      note: "Big Bazaar groceries",
+    });
+    return { id, groceries, categories };
+  }
+
+  it("opens on the expense and saves changes", async () => {
+    const { id } = await setupExpense();
+    await renderSheet();
+    await act(async () => openEditExpense(id));
+
+    expect(screen.getByText("Edit expense")).toBeTruthy();
+    expect(screen.getByLabelText("Note").props.value).toBe(
+      "Big Bazaar groceries",
+    );
+    expect(screen.getByLabelText("Date: 14 Nov")).toBeTruthy();
+    expect(screen.getByLabelText("Groceries").props.accessibilityState).toEqual(
+      { checked: true },
+    );
+    expect(screen.queryByText("Save & add another")).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "2,500");
+    await fireEvent.press(screen.getByLabelText("Food & Dining"));
+    await fireEvent.press(screen.getByText("Save changes"));
+
+    expect(getExpense(id)).toMatchObject({
+      amountPaise: 250_000,
+      date: "2026-11-14",
+      paymentMethod: "card",
+      category: { name: "Food & Dining" },
+    });
+    expect(useEntrySheetStore.getState().open).toBeNull();
+    expect(useSnackbarStore.getState().current?.message).toBe("Changes saved");
+  });
+
+  it("keeps the loaded amount when only the note changes", async () => {
+    const { id } = await setupExpense();
+    await renderSheet();
+    await act(async () => openEditExpense(id));
+
+    await fireEvent.changeText(screen.getByLabelText("Note"), "Weekly shop");
+    await fireEvent.press(screen.getByText("Save changes"));
+    expect(getExpense(id)).toMatchObject({
+      amountPaise: 234_000,
+      note: "Weekly shop",
+    });
+  });
+
+  it("keeps a category hidden since, and can still save", async () => {
+    const { id, groceries } = await setupExpense();
+    updateCategory(groceries.id, { isHidden: true });
+    await renderSheet();
+    await act(async () => openEditExpense(id));
+
+    expect(screen.getByLabelText("Groceries").props.accessibilityState).toEqual(
+      { checked: true },
+    );
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "100");
+    await fireEvent.press(screen.getByText("Save changes"));
+    expect(getExpense(id)).toMatchObject({
+      amountPaise: 10_000,
+      categoryId: groceries.id,
+    });
+  });
+
+  it("deletes after confirming, then closes", async () => {
+    const { id } = await setupExpense();
+    await renderSheet();
+    await act(async () => openEditExpense(id));
+
+    await fireEvent.press(screen.getByLabelText("Delete expense"));
+    expect(useDeleteExpenseStore.getState().expense?.id).toBe(id);
+    expect(screen.getByText("Delete this expense?")).toBeTruthy();
+    expect(getExpense(id)?.deletedAt).toBeNull();
+
+    await fireEvent.press(screen.getByText("Delete"));
+    expect(getExpense(id)?.deletedAt).not.toBeNull();
+    expect(useEntrySheetStore.getState().open).toBeNull();
+  });
+});

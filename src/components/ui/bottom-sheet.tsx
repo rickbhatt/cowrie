@@ -159,10 +159,15 @@ export function Sheet({
   onCloseStart,
   onDismiss,
   closeLabel = "Close",
+  onBack,
+  backLabel = "Back",
   className,
 }: {
   ref: RefObject<BottomSheetModal | null>;
   title: string;
+  /** Shows a back button before the title, for a sheet that swaps in a second step. */
+  onBack?: () => void;
+  backLabel?: string;
   /** A muted line under the title ("Starts on the 25th · newest first"). */
   subtitle?: string;
   children?: ReactNode;
@@ -247,7 +252,18 @@ export function Sheet({
         }}
       >
         <View className={cn("gap-3 px-5", className)}>
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center justify-between gap-2">
+            {onBack ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={backLabel}
+                hitSlop={4}
+                onPress={onBack}
+                className="-ml-2 size-9 items-center justify-center rounded-chip active:opacity-60"
+              >
+                <DynamicIcon {...ICONS.back} size={22} />
+              </Pressable>
+            ) : null}
             <View className="flex-1 gap-0.5">
               <Text role="heading" className="text-lg font-extrabold">
                 {title}

@@ -143,6 +143,7 @@ export function CategoryChip({
   selected,
   multiple = false,
   onPress,
+  className,
 }: {
   label: string;
   /** Hue key from `categories.color`. */
@@ -153,6 +154,8 @@ export function CategoryChip({
   /** A checkbox (one of several choices, e.g. a filter) instead of a radio. */
   multiple?: boolean;
   onPress?: () => void;
+  /** e.g. `shrink` in a fixed row, where a long name ends in "…". */
+  className?: string;
 }) {
   const { fg, soft } = useCategoryColor(color);
   const scheme = useColorScheme();
@@ -166,21 +169,25 @@ export function CategoryChip({
       accessibilityLabel={label}
       onPressIn={() => triggerHaptic("selection")}
       onPress={onPress}
-      className="h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5"
+      className={cn(
+        "h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5",
+        className,
+      )}
       style={{
         backgroundColor: selected ? selectedBg : colors.raised,
         borderColor: selected ? fg : "transparent",
       }}
     >
       <View
-        className="size-8 items-center justify-center rounded-[10px]"
+        className="size-8 shrink-0 items-center justify-center rounded-[10px]"
         style={{ backgroundColor: selected ? colors.card : soft }}
       >
         <DynamicIcon {...categoryIcon(icon)} size={18} color={fg} />
       </View>
       <Text
+        numberOfLines={1}
         className={cn(
-          "text-[13px]",
+          "shrink text-[13px]",
           selected
             ? "font-extrabold text-foreground"
             : "font-bold text-muted-foreground",

@@ -87,11 +87,12 @@ export function ExpenseMenu({ expense }: { expense: ExpenseToDelete }) {
 
 /**
  * "Delete this expense?" with Cancel · Delete, for the expense in `useDeleteExpenseStore`.
- * Delete soft-deletes it (medium haptic, "Expense deleted"); there's no Undo. Mounted once
- * by the tabs layout.
+ * Delete soft-deletes it (medium haptic, "Expense deleted") and runs the request's
+ * `onDeleted`; there's no Undo. Mounted once by the tabs layout.
  */
 export function DeleteExpenseDialog() {
   const expense = useDeleteExpenseStore((s) => s.expense);
+  const onDeleted = useDeleteExpenseStore((s) => s.onDeleted);
   const dismiss = useDeleteExpenseStore((s) => s.dismiss);
 
   const confirm = () => {
@@ -99,6 +100,7 @@ export function DeleteExpenseDialog() {
     dismiss();
     triggerHaptic("medium");
     deleteExpense(expense.id);
+    onDeleted?.();
     showSnackbar({ message: "Expense deleted", icon: "delete" });
   };
 

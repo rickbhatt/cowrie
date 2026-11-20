@@ -9,6 +9,7 @@ import {
   formatOrdinalDay,
   formatRelativeDay,
   formatWeekdayDayMonth,
+  fromCalendarDate,
   isCalendarDate,
   isLeapYear,
   makeDate,
@@ -98,6 +99,15 @@ describe("compareDates / toCalendarDate / formatting", () => {
   it("takes the local date of a moment", () => {
     expect(toCalendarDate(new Date(2025, 10, 16, 23, 59))).toBe("2025-11-16");
     expect(toCalendarDate(new Date(2025, 10, 16, 0, 0))).toBe("2025-11-16");
+  });
+
+  it("turns a date into a local moment on that day, and back", () => {
+    const moment = fromCalendarDate("2024-02-29");
+    expect([moment.getFullYear(), moment.getMonth(), moment.getDate()]).toEqual(
+      [2024, 1, 29],
+    );
+    expect(toCalendarDate(fromCalendarDate("2025-12-31"))).toBe("2025-12-31");
+    expect(() => fromCalendarDate("2025-02-30")).toThrow(RangeError);
   });
 
   it("formats like the design", () => {

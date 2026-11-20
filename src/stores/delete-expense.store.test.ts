@@ -25,6 +25,16 @@ describe("useDeleteExpenseStore", () => {
     useDeleteExpenseStore.getState().dismiss();
     expect(useDeleteExpenseStore.getState().expense).toBeNull();
   });
+
+  it("keeps the onDeleted callback with the request and drops it on dismiss", () => {
+    const onDeleted = jest.fn();
+    requestDeleteExpense(expense, onDeleted);
+    expect(useDeleteExpenseStore.getState().onDeleted).toBe(onDeleted);
+    useDeleteExpenseStore.getState().dismiss();
+    expect(useDeleteExpenseStore.getState().onDeleted).toBeNull();
+    requestDeleteExpense(expense);
+    expect(useDeleteExpenseStore.getState().onDeleted).toBeNull();
+  });
 });
 
 describe("openEditExpense", () => {
