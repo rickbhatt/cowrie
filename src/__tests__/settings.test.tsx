@@ -87,6 +87,10 @@ jest.mock("@gorhom/bottom-sheet", () =>
 
 jest.mock("react-native-keyboard-controller", () => ({
   useKeyboardState: () => false,
+  KeyboardController: {
+    isVisible: () => false,
+    dismiss: () => Promise.resolve(),
+  },
 }));
 
 const METRICS = {

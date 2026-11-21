@@ -4,6 +4,7 @@ import { BackHandler } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Sheet, useControlledSheet } from "./bottom-sheet";
+import { useSheetState } from "./sheet-state";
 
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
@@ -11,7 +12,15 @@ jest.mock("@gorhom/bottom-sheet", () =>
 
 jest.mock("react-native-keyboard-controller", () => ({
   useKeyboardState: () => false,
+  KeyboardController: {
+    isVisible: () => false,
+    dismiss: () => Promise.resolve(),
+  },
 }));
+
+const { KeyboardController } = jest.requireMock<{
+  KeyboardController: { isVisible(): boolean; dismiss(): Promise<void> };
+}>("react-native-keyboard-controller");
 
 const { BottomSheetModal } = jest.requireMock<{
   BottomSheetModal: { prototype: { present(): void; close(): void } };
@@ -94,6 +103,46 @@ describe("useControlledSheet", () => {
     expect(present).toHaveBeenCalledTimes(2);
   });
 
+  describe("reopened once the sheet is sliding out", () => {
+    it("waits until it's gone, then opens a fresh one", async () => {
+      const { present, onUserClose, rerender } = await setup(true);
+      await act(async () => props.onCloseStart());
+      await rerender(false);
+      await act(async () => props.onSlideOut());
+      await rerender(true);
+      expect(present).toHaveBeenCalledTimes(1); // not turned back mid-close
+      expect(props.closing).toBe(true); // its old content stays closing
+
+      await act(async () => props.onDismiss());
+      expect(present).toHaveBeenCalledTimes(2);
+      expect(props.closing).toBe(false);
+      expect(onUserClose).toHaveBeenCalledTimes(1); // only the user's close
+    });
+
+    it("opens even when the slide out outlasts the retry window", async () => {
+      const now = jest.spyOn(Date, "now").mockReturnValue(1_000);
+      const { present, rerender } = await setup(true);
+      await act(async () => props.onCloseStart());
+      await rerender(false);
+      await act(async () => props.onSlideOut());
+      await rerender(true);
+      now.mockReturnValue(2_000);
+      await act(async () => props.onDismiss());
+      expect(present).toHaveBeenCalledTimes(2);
+    });
+
+    it("stays closed if closed again before it's gone", async () => {
+      const { present, rerender } = await setup(true);
+      await act(async () => props.onCloseStart());
+      await rerender(false);
+      await act(async () => props.onSlideOut());
+      await rerender(true);
+      await rerender(false);
+      await act(async () => props.onDismiss());
+      expect(present).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("retries an open that landed just as the sheet went", async () => {
     const { present, onUserClose, rerender } = await setup(true);
     await act(async () => props.onCloseStart());
@@ -114,6 +163,98 @@ describe("useControlledSheet", () => {
     await act(async () => props.onDismiss());
     expect(present).toHaveBeenCalledTimes(2);
     expect(onUserClose).toHaveBeenCalledTimes(2); // store brought back to closed
+  });
+
+  describe("with the keyboard up", () => {
+    /** The keyboard is up; returns a function that lets it finish hiding. */
+    function keyboardUp() {
+      let hidden = () => {};
+      jest.spyOn(KeyboardController, "isVisible").mockReturnValue(true);
+      const dismiss = jest
+        .spyOn(KeyboardController, "dismiss")
+        .mockImplementation(
+          () => new Promise<void>((resolve) => (hidden = resolve)),
+        );
+      return { dismiss, hide: () => act(async () => hidden()) };
+    }
+
+    it("closes the keyboard first, then the sheet", async () => {
+      const { close, rerender } = await setup(true);
+      const { dismiss, hide } = keyboardUp();
+
+      await rerender(false);
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      expect(close).not.toHaveBeenCalled();
+      await hide();
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    // The backdrop calls the same close (gorhom's mock doesn't render backdrops).
+    it("does the same from the close button", async () => {
+      const { close, onUserClose } = await setup(true);
+      const { hide } = keyboardUp();
+
+      await fireEvent.press(screen.getByLabelText("Close"));
+      expect(onUserClose).toHaveBeenCalledTimes(1); // the store hears at once
+      expect(close).not.toHaveBeenCalled();
+      await hide();
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays open when reopened before the keyboard has gone", async () => {
+      const { close, rerender } = await setup(true);
+      const { hide } = keyboardUp();
+
+      await rerender(false);
+      await rerender(true);
+      await hide();
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    it("closes anyway if the keyboard never reports hiding", async () => {
+      jest.useFakeTimers();
+      try {
+        const { close, rerender } = await setup(true);
+        keyboardUp();
+
+        await rerender(false);
+        expect(close).not.toHaveBeenCalled();
+        await act(async () => jest.advanceTimersByTime(600));
+        expect(close).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  it("counts a new presentation when reopened, including mid-close", async () => {
+    const seen: number[] = [];
+    function Probe() {
+      const state = useSheetState();
+      useEffect(() => {
+        if (state) seen.push(state.presentation);
+      });
+      return null;
+    }
+    function ProbeHarness({ isOpen }: { isOpen: boolean }) {
+      const sheet = useControlledSheet(isOpen, () => {});
+      return (
+        <Sheet {...sheet} title="Test">
+          <Probe />
+        </Sheet>
+      );
+    }
+    const wrap = (open: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ProbeHarness isOpen={open} />
+      </SafeAreaProvider>
+    );
+    const view = await render(wrap(true));
+    const first = seen.at(-1)!;
+    await view.rerender(wrap(false)); // closing; content still mounted
+    expect(seen.at(-1)).toBe(first);
+    await view.rerender(wrap(true)); // reopened before it was gone
+    expect(seen.at(-1)).toBe(first + 1);
   });
 
   it("lets backdrop taps through whenever the store says closed", async () => {

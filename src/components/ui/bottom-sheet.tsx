@@ -14,10 +14,14 @@ import {
   type RefObject,
 } from "react";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
-import { useKeyboardState } from "react-native-keyboard-controller";
+import {
+  KeyboardController,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
+import { SheetStateContext } from "@/components/ui/sheet-state";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -28,6 +32,49 @@ const SPRING = { damping: 22, stiffness: 220, mass: 1 } as const;
 
 export type SheetRef = BottomSheetModal;
 
+type SheetRefObject = RefObject<BottomSheetModal | null>;
+
+/** The longest a close waits for the keyboard to go. */
+const KEYBOARD_WAIT_MS = 600;
+
+/**
+ * Bumped by every open and close of a sheet, so a close waiting on the keyboard can tell
+ * it's stale.
+ */
+const sheetMoves = new WeakMap<SheetRefObject, number>();
+
+function nextMove(ref: SheetRefObject): number {
+  const move = (sheetMoves.get(ref) ?? 0) + 1;
+  sheetMoves.set(ref, move);
+  return move;
+}
+
+function presentSheet(ref: SheetRefObject) {
+  nextMove(ref);
+  ref.current?.present();
+}
+
+/**
+ * Closes a sheet, keyboard first: with the keyboard up, the sheet waits until it has gone
+ * (riding down on top of it, as it sits on the keyboard) and only then slides away. Closing
+ * both at once left the keyboard covering the screen until the sheet was gone. A close that
+ * is still waiting when the sheet is opened again is dropped.
+ */
+function closeSheet(ref: SheetRefObject) {
+  const move = nextMove(ref);
+  if (!KeyboardController.isVisible()) {
+    ref.current?.close();
+    return;
+  }
+  // If the keyboard's hide event never arrives, close anyway rather than leave the sheet up.
+  const timeout = new Promise<void>((resolve) =>
+    setTimeout(resolve, KEYBOARD_WAIT_MS),
+  );
+  void Promise.race([KeyboardController.dismiss(), timeout]).then(() => {
+    if (sheetMoves.get(ref) === move) ref.current?.close();
+  });
+}
+
 /**
  * A ref for a `Sheet` plus its open/close helpers, kept apart so render code never reads the
  * ref: `const [addRef, add] = useSheet(); <Sheet ref={addRef} …/>; add.open()`.
@@ -36,10 +83,10 @@ export function useSheet() {
   const ref = useRef<BottomSheetModal>(null);
   const controls = useMemo(
     () => ({
-      open: () => ref.current?.present(),
+      open: () => presentSheet(ref),
       // close(), not dismiss(): both animate the sheet away and unmount it, but dismiss() is a
       // forced close that gorhom won't let present() interrupt, so a quick re-open was lost.
-      close: () => ref.current?.close(),
+      close: () => closeSheet(ref),
     }),
     [],
   );
@@ -54,10 +101,15 @@ const RETRY_OPEN_MS = 400;
  * it (close button, backdrop, swipe) `onUserClose` runs as the sheet starts to leave, so the
  * store is already closed and the next tap can open it again.
  *
- * Opening it again while it's still closing turns it straight back up. A tap that lands just
- * as the close finishes (gorhom is unmounting, so the open doesn't take) is retried once the
- * sheet is gone, but only within `RETRY_OPEN_MS` of the tap: nothing ever opens long after
- * the user stopped tapping.
+ * Opening it again while the keyboard is still going down (before the sheet moves) keeps it
+ * up. Once the sheet has started sliding out, an open waits until it's gone and then opens a
+ * fresh one: gorhom can't reliably turn a closing sheet back up (a keyboard event during its
+ * close makes it carry on closing, and the autofocused input raises the keyboard). While an
+ * open waits, the sheet still counts as closing, so its old content doesn't take focus.
+ *
+ * A tap that lands just as the close finishes (gorhom is unmounting, so the open doesn't
+ * take) is retried once the sheet is gone, but only within `RETRY_OPEN_MS` of the tap:
+ * nothing ever opens long after the user stopped tapping.
  */
 export function useControlledSheet(isOpen: boolean, onUserClose: () => void) {
   const [ref, controls] = useSheet();
@@ -65,6 +117,11 @@ export function useControlledSheet(isOpen: boolean, onUserClose: () => void) {
   const shown = useRef(false);
   /** When the last open was asked for (ms), to retry one that landed as a close finished. */
   const openedAt = useRef(0);
+  /** The sheet has started sliding out (gorhom is closing it); cleared once it's gone. */
+  const [slidingOut, setSlidingOut] = useState(false);
+  const slidingOutRef = useRef(false);
+  /** An open asked for while the sheet slid out, waiting for it to be gone. */
+  const held = useRef(false);
   const latest = useRef({ isOpen, onUserClose });
   useEffect(() => {
     latest.current = { isOpen, onUserClose };
@@ -74,9 +131,11 @@ export function useControlledSheet(isOpen: boolean, onUserClose: () => void) {
     if (isOpen && !shown.current) {
       shown.current = true;
       openedAt.current = Date.now();
-      controls.open();
+      if (slidingOutRef.current) held.current = true;
+      else controls.open();
     } else if (!isOpen && shown.current) {
       shown.current = false;
+      held.current = false;
       controls.close();
     }
   }, [isOpen, controls]);
@@ -85,14 +144,30 @@ export function useControlledSheet(isOpen: boolean, onUserClose: () => void) {
     () => ({
       ref,
       // While the store says closed the sheet is gone or on its way out, so the backdrop lets
-      // taps through to the screen (a quick tap on the button can re-open it).
-      closing: !isOpen,
+      // taps through to the screen (a quick tap on the button can re-open it). It also stays
+      // closing while a reopen waits for it to finish sliding out.
+      closing: !isOpen || slidingOut,
+      onSlideOut: () => {
+        slidingOutRef.current = true;
+        setSlidingOut(true);
+      },
       onCloseStart: () => {
         if (!shown.current) return; // a close the store asked for
         shown.current = false;
         latest.current.onUserClose();
       },
       onDismiss: () => {
+        slidingOutRef.current = false;
+        setSlidingOut(false);
+        if (held.current) {
+          // Reopened while it slid out: now it's gone, bring up a fresh one.
+          held.current = false;
+          if (latest.current.isOpen) {
+            openedAt.current = Date.now();
+            controls.open();
+            return;
+          }
+        }
         shown.current = false;
         if (!latest.current.isOpen) return;
         // An open that didn't take. Just tapped: open it now. Otherwise the user has moved on,
@@ -106,14 +181,15 @@ export function useControlledSheet(isOpen: boolean, onUserClose: () => void) {
         }
       },
     }),
-    [ref, controls, isOpen],
+    [ref, controls, isOpen, slidingOut],
   );
 }
 
 /**
- * The scrim behind a sheet; tapping it closes the sheet. While the sheet is closing
- * (`passThrough`) it still fades out but lets taps through to the screen, so a quick tap on
- * the button that opened it works (gorhom's own backdrop only does once the sheet is gone).
+ * The scrim behind a sheet; tapping it closes the sheet (`onPress`, which closes it keyboard
+ * first, so gorhom's own close-on-press is off). While the sheet is closing (`passThrough`) it
+ * still fades out but lets taps through to the screen, so a quick tap on the button that
+ * opened it works (gorhom's own backdrop only does once the sheet is gone).
  */
 function Backdrop({
   passThrough,
@@ -131,10 +207,16 @@ function Backdrop({
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         opacity={1}
-        pressBehavior="close"
-        onPress={onPress}
+        pressBehavior="none"
         style={[props.style, { backgroundColor: colors.scrim }]}
-      />
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close sheet"
+          onPress={onPress}
+          style={StyleSheet.absoluteFill}
+        />
+      </BottomSheetBackdrop>
     </View>
   );
 }
@@ -192,6 +274,7 @@ export function Sheet({
   actions,
   closing: closingProp,
   onCloseStart,
+  onSlideOut,
   onDismiss,
   closeLabel = "Close",
   onBack,
@@ -220,6 +303,8 @@ export function Sheet({
    * animation has fully settled.
    */
   onCloseStart?: () => void;
+  /** gorhom has started sliding the sheet out (any close). */
+  onSlideOut?: () => void;
   /** The sheet is gone. */
   onDismiss?: () => void;
   closeLabel?: string;
@@ -230,6 +315,25 @@ export function Sheet({
   const keyboardVisible = useKeyboardState((s) => s.isVisible);
   const [animatingOut, setClosing] = useState(false);
   const closing = closingProp ?? animatingOut;
+  /** How far it has opened, for inputs that focus once it's up (see `TextInput`). */
+  const [shown, setShown] = useState<"no" | "opening" | "open">("no");
+  // A new presentation each time the sheet stops closing: opened again while it was still
+  // sliding away (its content stays mounted), or opened afresh.
+  const [presentation, setPresentation] = useState(0);
+  const [wasClosing, setWasClosing] = useState(closing);
+  if (closing !== wasClosing) {
+    setWasClosing(closing);
+    if (!closing) setPresentation((n) => n + 1);
+  }
+  const sheetState = useMemo(
+    () => ({
+      opening: shown !== "no",
+      open: shown === "open",
+      closing,
+      presentation,
+    }),
+    [shown, closing, presentation],
+  );
   const onCloseStartRef = useRef(onCloseStart);
   useEffect(() => {
     onCloseStartRef.current = onCloseStart;
@@ -237,14 +341,18 @@ export function Sheet({
   const close = () => {
     setClosing(true);
     onCloseStart?.();
-    ref.current?.close();
+    closeSheet(ref);
   };
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <Backdrop
         {...props}
         passThrough={closing}
-        onPress={() => onCloseStartRef.current?.()}
+        onPress={() => closeRef.current()}
       />
     ),
     [closing],
@@ -264,10 +372,17 @@ export function Sheet({
       onAnimate={(_from, to) => {
         const leaving = to === -1;
         setClosing(leaving);
-        if (leaving) onCloseStart?.();
+        if (leaving) {
+          onSlideOut?.();
+          onCloseStart?.();
+        } else setShown((s) => (s === "no" ? "opening" : s));
+      }}
+      onChange={(index) => {
+        if (index >= 0) setShown("open");
       }}
       onDismiss={() => {
         setClosing(false);
+        setShown("no");
         onDismiss?.();
       }}
       topInset={insets.top}
@@ -291,46 +406,48 @@ export function Sheet({
           paddingBottom: keyboardVisible ? 12 : Math.max(insets.bottom, 12),
         }}
       >
-        <View className={cn("gap-3 px-5", className)}>
-          <View className="flex-row items-center justify-between gap-2">
-            {onBack ? (
+        <SheetStateContext value={sheetState}>
+          <View className={cn("gap-3 px-5", className)}>
+            <View className="flex-row items-center justify-between gap-2">
+              {onBack ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={backLabel}
+                  hitSlop={4}
+                  onPressIn={() => triggerHaptic("light")}
+                  onPress={onBack}
+                  className="-ml-2 size-9 items-center justify-center rounded-chip active:opacity-60"
+                >
+                  <DynamicIcon {...ICONS.back} size={22} />
+                </Pressable>
+              ) : null}
+              <View className="flex-1 gap-0.5">
+                <Text role="heading" className="text-lg font-extrabold">
+                  {title}
+                </Text>
+                {subtitle ? (
+                  <Text className="text-xs font-semibold text-muted-foreground">
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={backLabel}
+                accessibilityLabel={closeLabel}
                 hitSlop={4}
                 onPressIn={() => triggerHaptic("light")}
-                onPress={onBack}
-                className="-ml-2 size-9 items-center justify-center rounded-chip active:opacity-60"
+                onPress={close}
+                className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
               >
-                <DynamicIcon {...ICONS.back} size={22} />
+                <DynamicIcon {...ICONS.close} size={18} />
               </Pressable>
-            ) : null}
-            <View className="flex-1 gap-0.5">
-              <Text role="heading" className="text-lg font-extrabold">
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text className="text-xs font-semibold text-muted-foreground">
-                  {subtitle}
-                </Text>
-              ) : null}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={closeLabel}
-              hitSlop={4}
-              onPressIn={() => triggerHaptic("light")}
-              onPress={close}
-              className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
-            >
-              <DynamicIcon {...ICONS.close} size={18} />
-            </Pressable>
+            {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
+            <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
+            {children}
+            {actions}
           </View>
-          {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
-          <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
-          {children}
-          {actions}
-        </View>
+        </SheetStateContext>
       </BottomSheetView>
     </BottomSheetModal>
   );

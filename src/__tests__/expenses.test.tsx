@@ -38,6 +38,10 @@ jest.mock("@gorhom/bottom-sheet", () =>
 
 jest.mock("react-native-keyboard-controller", () => ({
   useKeyboardState: () => false,
+  KeyboardController: {
+    isVisible: () => false,
+    dismiss: () => Promise.resolve(),
+  },
 }));
 
 // pressto's worklets don't run under reanimated's Jest mock; render its pressables plainly.
