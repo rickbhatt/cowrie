@@ -1,4 +1,5 @@
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,6 +13,7 @@ import { TopExpenses } from "@/components/insights/top-expenses";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useScrollReveal } from "@/components/ui/scroll-reveal";
 import { Text } from "@/components/ui/text";
 import { useCycleInsights, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
@@ -26,6 +28,21 @@ export default function Insights() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const insights = useCycleInsights(selectedCycleId, today);
+  // The donut and trend sit below the fold: they sweep / draw when scrolled into view (the
+  // tab bar covers the bottom), again on each visit to the tab and for each cycle.
+  const focused = useIsFocused();
+  const [visits, setVisits] = useState(0);
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (focused !== wasFocused) {
+    setWasFocused(focused);
+    if (!focused) setVisits((n) => n + 1);
+  }
+  const playKey = `${visits}:${insights?.cycle.id ?? ""}`;
+  const reveal = useScrollReveal({
+    bottomInset: tabBarHeight,
+    active: focused,
+    resetKey: playKey,
+  });
 
   // Only for a moment on a new day, until the cycle keeper adds the new cycle.
   if (!insights) return <View className="flex-1 bg-background" />;
@@ -37,6 +54,7 @@ export default function Insights() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        {...reveal.scrollProps}
         className="flex-1"
         contentContainerClassName="gap-3.5 px-screen"
         contentContainerStyle={{
@@ -65,15 +83,19 @@ export default function Insights() {
               daily={insights.daily}
               projection={summary.projection}
             />
-            <CategoryDonut
-              categories={insights.categories}
-              spentPaise={summary.spentPaise}
-              incomePaise={summary.incomePaise}
-              onAddIncome={addIncome}
-              onCategoryPress={(id) =>
-                router.push({ pathname: "/category/[id]", params: { id } })
-              }
-            />
+            <View onLayout={reveal.track("donut")}>
+              <CategoryDonut
+                play={reveal.seen("donut")}
+                playKey={playKey}
+                categories={insights.categories}
+                spentPaise={summary.spentPaise}
+                incomePaise={summary.incomePaise}
+                onAddIncome={addIncome}
+                onCategoryPress={(id) =>
+                  router.push({ pathname: "/category/[id]", params: { id } })
+                }
+              />
+            </View>
           </>
         ) : (
           <Card className="py-8">
@@ -87,10 +109,14 @@ export default function Insights() {
         )}
 
         {insights.trend.length > 1 ? (
-          <CycleTrendChart
-            points={insights.trend}
-            onViewAll={() => router.push("/cycles")}
-          />
+          <View onLayout={reveal.track("trend")}>
+            <CycleTrendChart
+              play={reveal.seen("trend")}
+              playKey={playKey}
+              points={insights.trend}
+              onViewAll={() => router.push("/cycles")}
+            />
+          </View>
         ) : null}
 
         {insights.expenseCount > 0 ? (

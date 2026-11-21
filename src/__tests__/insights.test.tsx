@@ -33,7 +33,10 @@ jest.mock("pressto", () => {
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush }),
+  useIsFocused: () => true,
+}));
 
 // The UI kit's chip row imports gesture-handler, whose UI runtime doesn't exist under Jest.
 jest.mock("react-native-gesture-handler", () => ({

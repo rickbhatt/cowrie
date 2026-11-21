@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -127,7 +133,13 @@ describe("ExpenseSheet: add", () => {
       note: null,
       category: { name: "Groceries" },
     });
-    expect(useEntrySheetStore.getState().open).toBeNull();
+    // The button turns into a check first, then the sheet closes.
+    expect(screen.getByLabelText("Saved")).toBeTruthy();
+    // A second tap while the check shows saves nothing more.
+    await fireEvent.press(screen.getByLabelText("Saved"));
+    expect(listExpenses()).toHaveLength(1);
+    expect(useEntrySheetStore.getState().open).not.toBeNull();
+    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
     expect(useSnackbarStore.getState().current?.message).toBe("Expense added");
   });
 
@@ -285,7 +297,10 @@ describe("ExpenseSheet: edit", () => {
       paymentMethod: "card",
       category: { name: "Food & Dining" },
     });
-    expect(useEntrySheetStore.getState().open).toBeNull();
+    // The button turns into a check first, then the sheet closes.
+    expect(screen.getByLabelText("Saved")).toBeTruthy();
+    expect(useEntrySheetStore.getState().open).not.toBeNull();
+    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
     expect(useSnackbarStore.getState().current?.message).toBe("Changes saved");
   });
 

@@ -10,9 +10,10 @@ import { Text } from "@/components/ui/text";
 import type { CategorySpending } from "@/data";
 import { formatPercent } from "@/domain/analytics";
 import type { Paise } from "@/domain/money";
+import { useTween } from "@/lib/use-tween";
 import { categoryColor, ICONS, useColorScheme, useThemeColors } from "@/theme";
 
-import { donutSegments } from "./chart-math";
+import { donutSegments, mixSegments, sweptLength } from "./chart-math";
 import { InsightsSection } from "./section";
 
 type Basis = "spend" | "income";
@@ -27,6 +28,9 @@ const RADIUS = 86;
 const STROKE = 22;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const CENTER = SIZE / 2;
+/** The first sweep round the ring, and the switch between the two bases. */
+const SWEEP_MS = 700;
+const SWITCH_MS = 400;
 
 /**
  * "By category": a donut of the cycle's spending per category with a legend, as a share of
@@ -39,6 +43,8 @@ export function CategoryDonut({
   incomePaise,
   onAddIncome,
   onCategoryPress,
+  play = true,
+  playKey,
 }: {
   categories: readonly CategorySpending[];
   spentPaise: Paise;
@@ -47,6 +53,10 @@ export function CategoryDonut({
   onAddIncome?: () => void;
   /** Opens the category drill-down. */
   onCategoryPress: (categoryId: string) => void;
+  /** Starts the first sweep; until then the ring is empty (pass false while off screen). */
+  play?: boolean;
+  /** A new value empties the ring at once, ready to sweep again. */
+  playKey?: string;
 }) {
   const [basis, setBasis] = useState<Basis>("spend");
   const scheme = useColorScheme();
@@ -54,15 +64,19 @@ export function CategoryDonut({
   const ofIncome = basis === "income";
   const hasIncome = incomePaise > 0;
 
-  const base = ofIncome ? incomePaise : spentPaise;
-  const segments =
-    ofIncome && !hasIncome
-      ? []
-      : donutSegments(
-          categories.map((c) => c.amountPaise),
-          base,
-          CIRCUMFERENCE,
-        );
+  // Canvas: the donut sweeps clockwise when it appears, and the % toggle animates the arc
+  // lengths, so both bases are worked out and blended (0 = spending, 1 = income).
+  const amounts = categories.map((c) => c.amountPaise);
+  const bySpending = donutSegments(amounts, spentPaise, CIRCUMFERENCE);
+  const byIncome = hasIncome
+    ? donutSegments(amounts, incomePaise, CIRCUMFERENCE)
+    : [];
+  const sweep = useTween(play ? 1 : 0, {
+    duration: SWEEP_MS,
+    resetKey: playKey,
+  });
+  const mix = useTween(ofIncome ? 1 : 0, { duration: SWITCH_MS });
+  const segments = mixSegments(bySpending, byIncome, mix, amounts.length);
 
   const center = !ofIncome
     ? { big: money(spentPaise), small: "spent" }
@@ -103,19 +117,24 @@ export function CategoryDonut({
             strokeWidth={STROKE}
           />
           <G transform={`rotate(-90 ${CENTER} ${CENTER})`}>
-            {segments.map((segment, i) => (
-              <Circle
-                key={categories[i].categoryId}
-                cx={CENTER}
-                cy={CENTER}
-                r={RADIUS}
-                fill="none"
-                stroke={categoryColor(categories[i].category.color, scheme).fg}
-                strokeWidth={STROKE}
-                strokeDasharray={`${segment.length} ${CIRCUMFERENCE}`}
-                strokeDashoffset={-segment.start}
-              />
-            ))}
+            {segments.map((segment, i) => {
+              const length = sweptLength(segment, sweep * CIRCUMFERENCE);
+              return length > 0 ? (
+                <Circle
+                  key={categories[i].categoryId}
+                  cx={CENTER}
+                  cy={CENTER}
+                  r={RADIUS}
+                  fill="none"
+                  stroke={
+                    categoryColor(categories[i].category.color, scheme).fg
+                  }
+                  strokeWidth={STROKE}
+                  strokeDasharray={`${length} ${CIRCUMFERENCE}`}
+                  strokeDashoffset={-segment.start}
+                />
+              ) : null;
+            })}
           </G>
         </Svg>
         <View className="absolute inset-0 items-center justify-center gap-0.5 px-10">

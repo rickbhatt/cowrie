@@ -9,6 +9,7 @@ module.exports = {
   // Reanimated 4 / worklets: resolve their web builds under Jest (no native runtime).
   resolver: "react-native-reanimated/jest/resolver",
   setupFiles: ["react-native-gesture-handler/jestSetup"],
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   // src/app holds routes only; tests live next to the code they test.
   testPathIgnorePatterns: ["/node_modules/", "/android/", "/ios/"],
 };

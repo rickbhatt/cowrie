@@ -4,8 +4,10 @@ import {
   dailyAxisLabels,
   dailyScaleTop,
   donutSegments,
+  mixSegments,
   smoothPath,
   spreadX,
+  sweptLength,
 } from "./chart-math";
 
 describe("donutSegments", () => {
@@ -100,5 +102,53 @@ describe("smoothPath / spreadX", () => {
     expect(spreadX(3, 100, 10)).toEqual([10, 50, 90]);
     expect(spreadX(1, 100, 10)).toEqual([50]);
     expect(spreadX(0, 100, 10)).toEqual([]);
+  });
+});
+
+describe("mixSegments", () => {
+  const spending = [
+    { start: 0, length: 60 },
+    { start: 62.5, length: 30 },
+  ];
+  const income = [
+    { start: 0, length: 30 },
+    { start: 32.5, length: 15 },
+  ];
+
+  it("is the first basis at 0 and the second at 1", () => {
+    expect(mixSegments(spending, income, 0, 2)).toEqual(spending);
+    expect(mixSegments(spending, income, 1, 2)).toEqual(income);
+  });
+
+  it("blends starts and lengths part-way", () => {
+    expect(mixSegments(spending, income, 0.5, 2)).toEqual([
+      { start: 0, length: 45 },
+      { start: 47.5, length: 22.5 },
+    ]);
+  });
+
+  it("shrinks segments to nothing when one side has none (no income)", () => {
+    expect(mixSegments(spending, [], 1, 2)).toEqual([
+      { start: 0, length: 0 },
+      { start: 0, length: 0 },
+    ]);
+    expect(mixSegments([], [], 0.5, 1)).toEqual([{ start: 0, length: 0 }]);
+  });
+});
+
+describe("sweptLength", () => {
+  const segment = { start: 100, length: 50 };
+
+  it("hides a segment the sweep hasn't reached", () => {
+    expect(sweptLength(segment, 0)).toBe(0);
+    expect(sweptLength(segment, 100)).toBe(0);
+  });
+
+  it("shows the part already swept", () => {
+    expect(sweptLength(segment, 120)).toBe(20);
+  });
+
+  it("never shows more than the segment", () => {
+    expect(sweptLength(segment, 500)).toBe(50);
   });
 });

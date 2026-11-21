@@ -13,6 +13,7 @@ import { Button, StyledPressableScale } from "@/components/ui/button";
 import { CategoryChip, SelectChip } from "@/components/ui/chip";
 import { DateButton } from "@/components/ui/date-button";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
+import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
 import { TextField, type TextInputRef } from "@/components/ui/text-input";
 import {
@@ -160,7 +161,9 @@ export function ExpenseSheet() {
   const isOpen = useEntrySheetStore((s) => s.open === "expense");
   const editId = useEntrySheetStore((s) => s.editExpenseId);
   const hide = useEntrySheetStore((s) => s.hide);
+  const saveConfirm = useSaveConfirm();
   const sheet = useControlledSheet(isOpen, () => {
+    saveConfirm.cancel();
     // Only clear the store if it still names this sheet (not when switching to income).
     if (useEntrySheetStore.getState().open === "expense") hide();
   });
@@ -191,6 +194,7 @@ export function ExpenseSheet() {
       setPane("entry");
       setFocusAmount(true);
       setPickingDate(false);
+      saveConfirm.reset();
       setNewName("");
       setLastAdded(null);
     }
@@ -255,6 +259,7 @@ export function ExpenseSheet() {
   };
 
   const save = (another: boolean) => {
+    if (saveConfirm.saved) return;
     if (!canSave || form.amountPaise === null || form.categoryId === null) {
       return;
     }
@@ -285,15 +290,20 @@ export function ExpenseSheet() {
       amountRef.current?.focus();
       return;
     }
-    Keyboard.dismiss();
-    hide();
-    showSnackbar({
-      message: editing ? "Changes saved" : "Expense added",
-      icon: "check",
+    // The button turns into a check, then the sheet closes.
+    saveConfirm.confirm(() => {
+      if (useEntrySheetStore.getState().open !== "expense") return;
+      Keyboard.dismiss();
+      hide();
+      showSnackbar({
+        message: editing ? "Changes saved" : "Expense added",
+        icon: "check",
+      });
     });
   };
 
   const confirmDelete = () => {
+    if (saveConfirm.saved) return;
     if (!editId || !expense) return;
     Keyboard.dismiss();
     requestDeleteExpense({ ...expense, id: editId }, hide);
@@ -470,14 +480,15 @@ export function ExpenseSheet() {
           >
             <DynamicIcon {...ICONS.delete} size={20} />
           </Button>
-          <Button
+          <SaveButton
+            saved={saveConfirm.saved}
             size="action"
             className="flex-1"
             disabled={!canSave}
             onPress={() => save(false)}
           >
             Save changes
-          </Button>
+          </SaveButton>
         </SheetActions>
       ) : (
         <SheetActions>
@@ -490,14 +501,15 @@ export function ExpenseSheet() {
           >
             Save & add another
           </Button>
-          <Button
+          <SaveButton
+            saved={saveConfirm.saved}
             size="action"
             className="flex-1"
             disabled={!canSave}
             onPress={() => save(false)}
           >
             Save
-          </Button>
+          </SaveButton>
         </SheetActions>
       );
   }

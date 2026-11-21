@@ -14,6 +14,7 @@ import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { StatCard } from "@/components/ui/card";
 import { useCycleOverview, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
+import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
@@ -27,6 +28,17 @@ export default function Home() {
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const overview = useCycleOverview(selectedCycleId, today);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  // Canvas: the amounts count up on first load and when switching cycles.
+  const countKey = overview?.cycle.id;
+  const income = useTween(overview?.summary.incomePaise ?? 0, {
+    resetKey: countKey,
+  });
+  const spent = useTween(overview?.summary.spentPaise ?? 0, {
+    resetKey: countKey,
+  });
+  const left = useTween(overview?.summary.leftPaise ?? 0, {
+    resetKey: countKey,
+  });
 
   // Only for a moment on a new day, until the cycle keeper adds the new cycle.
   if (!overview) return <View className="flex-1 bg-background" />;
@@ -60,7 +72,7 @@ export default function Home() {
         <View className="flex-row gap-2">
           <StatCard
             label="Income"
-            value={money(summary.incomePaise)}
+            value={money(Math.round(income))}
             valueClassName={hasIncome ? undefined : "text-subtle"}
             onPress={openIncome}
             className={cn(
@@ -69,12 +81,12 @@ export default function Home() {
           />
           <StatCard
             label="Spent"
-            value={money(summary.spentPaise)}
+            value={money(Math.round(spent))}
             valueClassName={hasExpenses ? undefined : "text-subtle"}
           />
           <StatCard
             label={leftLabel(summary.status)}
-            value={summary.leftPaise === null ? "—" : money(summary.leftPaise)}
+            value={summary.leftPaise === null ? "—" : money(Math.round(left))}
             valueClassName={
               summary.leftPaise === null
                 ? "text-subtle"

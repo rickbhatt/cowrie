@@ -1,4 +1,11 @@
+import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
 
 import { money } from "@/components/home/labels";
@@ -6,6 +13,7 @@ import { Badge } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
 import type { DailySpending, Projection } from "@/domain/analytics";
 import { formatINRCompact } from "@/domain/money";
+import { BAR_STAGGER_MS, CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useThemeColors } from "@/theme";
 
@@ -92,27 +100,29 @@ export function DailySpendingChart({
         {days.map((day, i) => {
           if (day.isFuture) {
             return projecting && average > 0 ? (
-              <View
+              <GrowingBar
                 key={day.date}
-                className="flex-1 rounded-t rounded-b-[2px] border-[1.5px] border-dashed border-brand bg-brand-soft opacity-60"
-                style={{ height: px(average) }}
+                index={i}
+                height={px(average)}
+                className="rounded-t rounded-b-[2px] border-[1.5px] border-dashed border-brand bg-brand-soft opacity-60"
               />
             ) : (
               <View key={day.date} className="flex-1" />
             );
           }
           return (
-            <View
+            <GrowingBar
               key={day.date}
+              index={i}
+              height={px(day.amountPaise)}
               className={cn(
-                "flex-1 rounded-t rounded-b-[2px]",
+                "rounded-t rounded-b-[2px]",
                 day.amountPaise === 0
                   ? "bg-faint opacity-50"
                   : day.isToday && !finished
                     ? "bg-brand opacity-55"
                     : "bg-brand",
               )}
-              style={{ height: px(day.amountPaise) }}
             >
               {i === peakIndex ? (
                 <Text
@@ -125,7 +135,7 @@ export function DailySpendingChart({
                   {formatINRCompact(day.amountPaise)}
                 </Text>
               ) : null}
-            </View>
+            </GrowingBar>
           );
         })}
         {average > 0 ? (
@@ -150,6 +160,35 @@ export function DailySpendingChart({
       </View>
       <AxisLabels days={days} />
     </InsightsSection>
+  );
+}
+
+/**
+ * A bar that grows up from the baseline to `height` (canvas: staggered 15 ms per bar), and
+ * springs to a new height when the amount changes.
+ */
+function GrowingBar({
+  index,
+  height,
+  className,
+  children,
+}: {
+  index: number;
+  height: number;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const grown = useSharedValue(0);
+  useEffect(() => {
+    grown.set(
+      withDelay(index * BAR_STAGGER_MS, withSpring(height, CLAMPED_SPRING)),
+    );
+  }, [grown, index, height]);
+  const style = useAnimatedStyle(() => ({ height: grown.get() }));
+  return (
+    <Animated.View className={cn("flex-1", className)} style={style}>
+      {children}
+    </Animated.View>
   );
 }
 

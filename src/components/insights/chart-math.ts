@@ -35,6 +35,34 @@ export function donutSegments(
 }
 
 /**
+ * Donut segments part-way (`mix`, 0–1) from one basis to the other, for the % toggle. A side
+ * without segments (no income) counts as every segment shrunk to nothing at the top.
+ */
+export function mixSegments(
+  from: readonly DonutSegment[],
+  to: readonly DonutSegment[],
+  mix: number,
+  count: number,
+): DonutSegment[] {
+  const none: DonutSegment = { start: 0, length: 0 };
+  const result: DonutSegment[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = from[i] ?? none;
+    const b = to[i] ?? none;
+    result.push({
+      start: a.start + (b.start - a.start) * mix,
+      length: a.length + (b.length - a.length) * mix,
+    });
+  }
+  return result;
+}
+
+/** How much of a segment shows once the sweep has reached `reach` round the ring. */
+export function sweptLength(segment: DonutSegment, reach: number): number {
+  return Math.min(segment.length, Math.max(0, reach - segment.start));
+}
+
+/**
  * The top of the daily bar chart's scale. One day far above the rest (rent day) would
  * flatten every other bar, so when the largest day is more than twice the next one the
  * scale stops 10% above that next day: the other days stay in proportion to each other and

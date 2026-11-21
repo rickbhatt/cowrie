@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DateButton } from "@/components/ui/date-button";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
+import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { TextField } from "@/components/ui/text-input";
 import {
   addIncome,
@@ -82,7 +83,9 @@ export function IncomeSheet() {
   const editId = useEntrySheetStore((s) => s.editIncomeId);
   const prefill = useEntrySheetStore((s) => s.prefill);
   const hide = useEntrySheetStore((s) => s.hide);
+  const saveConfirm = useSaveConfirm();
   const sheet = useControlledSheet(isOpen, () => {
+    saveConfirm.cancel();
     // Only clear the store if it still names this sheet (not when switching to expense).
     if (useEntrySheetStore.getState().open === "income") hide();
   });
@@ -110,6 +113,7 @@ export function IncomeSheet() {
       setPane("entry");
       setFocusAmount(true);
       setPickingDate(false);
+      saveConfirm.reset();
     }
   }
 
@@ -124,6 +128,7 @@ export function IncomeSheet() {
     setForm((f) => ({ ...f, ...changes }));
 
   const save = () => {
+    if (saveConfirm.saved) return;
     if (!canSave || form.amountPaise === null) return;
     const input: IncomeInput = {
       amountPaise: form.amountPaise,
@@ -137,15 +142,20 @@ export function IncomeSheet() {
       showSnackbar({ message: "Couldn't save this income" });
       return;
     }
-    Keyboard.dismiss();
-    hide();
-    showSnackbar({
-      message: editing ? "Changes saved" : "Income added",
-      icon: "check",
+    // The button turns into a check, then the sheet closes.
+    saveConfirm.confirm(() => {
+      if (useEntrySheetStore.getState().open !== "income") return;
+      Keyboard.dismiss();
+      hide();
+      showSnackbar({
+        message: editing ? "Changes saved" : "Income added",
+        icon: "check",
+      });
     });
   };
 
   const confirmDelete = () => {
+    if (saveConfirm.saved) return;
     if (!editId || !income) return;
     Keyboard.dismiss();
     requestDeleteIncome(income, hide);
@@ -227,18 +237,20 @@ export function IncomeSheet() {
         >
           <DynamicIcon {...ICONS.delete} size={20} />
         </Button>
-        <Button
+        <SaveButton
+          saved={saveConfirm.saved}
           size="action"
           className="flex-1"
           disabled={!canSave}
           onPress={save}
         >
           Save changes
-        </Button>
+        </SaveButton>
       </SheetActions>
     ) : (
       <SheetActions>
-        <Button
+        <SaveButton
+          saved={saveConfirm.saved}
           size="action"
           className="flex-1"
           labelClassName="font-extrabold"
@@ -246,7 +258,7 @@ export function IncomeSheet() {
           onPress={save}
         >
           Save income
-        </Button>
+        </SaveButton>
       </SheetActions>
     );
   }

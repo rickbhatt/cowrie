@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -111,7 +117,10 @@ describe("IncomeSheet: add", () => {
         note: "Freelance logo design",
       }),
     ]);
-    expect(useEntrySheetStore.getState().open).toBeNull();
+    // The button turns into a check first, then the sheet closes.
+    expect(screen.getByLabelText("Saved")).toBeTruthy();
+    expect(useEntrySheetStore.getState().open).not.toBeNull();
+    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
     expect(useSnackbarStore.getState().current?.message).toBe("Income added");
   });
 
@@ -158,7 +167,10 @@ describe("IncomeSheet: edit", () => {
     await fireEvent.press(screen.getByText("Save changes"));
 
     expect(getIncome(id)).toMatchObject({ amountPaise: 4_200_000, note: null });
-    expect(useEntrySheetStore.getState().open).toBeNull();
+    // The button turns into a check first, then the sheet closes.
+    expect(screen.getByLabelText("Saved")).toBeTruthy();
+    expect(useEntrySheetStore.getState().open).not.toBeNull();
+    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
     expect(useSnackbarStore.getState().current?.message).toBe("Changes saved");
   });
 

@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import type { CycleOverview } from "@/data";
 import { formatPercent } from "@/domain/analytics";
 import { triggerHaptic } from "@/lib/haptics";
+import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
 
 import { budgetBadge, money, type BadgeTone } from "./labels";
@@ -20,8 +21,12 @@ const DOT: Record<BadgeTone, string> = {
   neutral: "bg-faint",
 };
 
-/** "40%" with a smaller "%", as on the canvas. */
-function Hero({ ratio }: { ratio: number | null }) {
+/**
+ * "40%" with a smaller "%", as on the canvas. It counts up on first load and when the cycle
+ * (`countKey`) changes; the screen reader hears the final value.
+ */
+function Hero({ ratio, countKey }: { ratio: number | null; countKey: string }) {
+  const shown = useTween(ratio ?? 0, { resetKey: countKey });
   if (ratio === null) {
     return (
       <Text variant="hero" className="text-border-strong">
@@ -29,9 +34,12 @@ function Hero({ ratio }: { ratio: number | null }) {
       </Text>
     );
   }
-  const label = formatPercent(ratio);
+  const label = formatPercent(shown);
   return (
-    <Text variant="hero" accessibilityLabel={`${label} of income spent`}>
+    <Text
+      variant="hero"
+      accessibilityLabel={`${formatPercent(ratio)} of income spent`}
+    >
       {label.slice(0, -1)}
       <Text className="text-[30px] font-extrabold tracking-[-1px]">%</Text>
     </Text>
@@ -170,7 +178,7 @@ export function SummaryCard({
           <Text className="text-[13px] font-bold text-muted-foreground">
             Spent of income
           </Text>
-          <Hero ratio={ratio} />
+          <Hero ratio={ratio} countKey={overview.cycle.id} />
         </View>
         {ratio !== null ? (
           <Text className="pb-1.5 text-[13px] font-semibold text-muted-foreground">

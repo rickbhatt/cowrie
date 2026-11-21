@@ -1,5 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
@@ -25,6 +31,8 @@ const PAD_X = 12;
 /** Keeps the two right-hand labels from overlapping. */
 const LABEL_GAP = 14;
 const FONT = "Manrope";
+/** How long the lines take to draw across (canvas: left → right). */
+const DRAW_MS = 800;
 
 /**
  * "Last 6 cycles": income (green) and spending (brand) per cycle, oldest first. The running
@@ -34,13 +42,35 @@ const FONT = "Manrope";
 export function CycleTrendChart({
   points,
   onViewAll,
+  play = true,
+  playKey,
 }: {
   points: readonly CycleTrendPoint<Cycle>[];
   /** Opens Cycle history; the "All cycles ›" link is hidden without it. */
   onViewAll?: () => void;
+  /** Starts drawing the lines; until then only the axis shows (pass false while off screen). */
+  play?: boolean;
+  /** A new value clears the lines at once, ready to draw again. */
+  playKey?: string;
 }) {
   const colors = useThemeColors();
   const [width, setWidth] = useState(0);
+  // The lines, points and their labels are revealed left → right once the width is known and
+  // `play` is on; the baseline and the cycle labels under it are there from the start.
+  const drawn = useSharedValue(0);
+  const measured = width > 0;
+  useEffect(() => {
+    if (measured && play) {
+      drawn.set(
+        withTiming(1, { duration: DRAW_MS, easing: Easing.out(Easing.cubic) }),
+      );
+    } else {
+      drawn.set(0);
+    }
+  }, [drawn, measured, play, playKey]);
+  const revealStyle = useAnimatedStyle(() => ({
+    width: drawn.get() * width,
+  }));
 
   const last = points.at(-1);
   if (!last) return null;
@@ -125,7 +155,7 @@ export function CycleTrendChart({
         }
         style={{ height: HEIGHT }}
       >
-        {width > 0 ? (
+        {measured ? (
           <Svg width={width} height={HEIGHT}>
             <Line
               x1={0}
@@ -135,41 +165,6 @@ export function CycleTrendChart({
               stroke={colors.border}
               strokeWidth={1}
             />
-            <Path
-              d={smoothPath(income)}
-              fill="none"
-              stroke={colors.success}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
-            <Path
-              d={smoothPath(solid)}
-              fill="none"
-              stroke={colors.brand}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
-            {dashed ? (
-              <Path
-                d={dashed}
-                fill="none"
-                stroke={colors.brand}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeDasharray="4 5"
-              />
-            ) : null}
-            {points.map((p, i) => (
-              <Circle
-                key={p.cycle.id}
-                cx={spent[i][0]}
-                cy={spent[i][1]}
-                r={3.5}
-                fill={colors.card}
-                stroke={colors.brand}
-                strokeWidth={2}
-              />
-            ))}
             {points.map((p, i) => (
               <SvgText
                 key={`label-${p.cycle.id}`}
@@ -184,29 +179,73 @@ export function CycleTrendChart({
                 {formatMonthSpan(p.cycle.startDate, p.cycle.endDate)}
               </SvgText>
             ))}
-            <SvgText
-              x={width - 8}
-              y={clampY(incomeLabelY)}
-              textAnchor="end"
-              fontSize={11}
-              fontWeight="800"
-              fontFamily={FONT}
-              fill={colors.success}
-            >
-              {trendIncomeLabel(last.incomePaise)}
-            </SvgText>
-            <SvgText
-              x={width - 8}
-              y={clampY(spentLabelY)}
-              textAnchor="end"
-              fontSize={11}
-              fontWeight="800"
-              fontFamily={FONT}
-              fill={colors.brandStrong}
-            >
-              {spentLabel}
-            </SvgText>
           </Svg>
+        ) : null}
+        {measured ? (
+          <Animated.View
+            className="absolute top-0 left-0 overflow-hidden"
+            style={[{ height: HEIGHT }, revealStyle]}
+          >
+            <Svg width={width} height={HEIGHT}>
+              <Path
+                d={smoothPath(income)}
+                fill="none"
+                stroke={colors.success}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+              <Path
+                d={smoothPath(solid)}
+                fill="none"
+                stroke={colors.brand}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+              {dashed ? (
+                <Path
+                  d={dashed}
+                  fill="none"
+                  stroke={colors.brand}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeDasharray="4 5"
+                />
+              ) : null}
+              {points.map((p, i) => (
+                <Circle
+                  key={p.cycle.id}
+                  cx={spent[i][0]}
+                  cy={spent[i][1]}
+                  r={3.5}
+                  fill={colors.card}
+                  stroke={colors.brand}
+                  strokeWidth={2}
+                />
+              ))}
+              <SvgText
+                x={width - 8}
+                y={clampY(incomeLabelY)}
+                textAnchor="end"
+                fontSize={11}
+                fontWeight="800"
+                fontFamily={FONT}
+                fill={colors.success}
+              >
+                {trendIncomeLabel(last.incomePaise)}
+              </SvgText>
+              <SvgText
+                x={width - 8}
+                y={clampY(spentLabelY)}
+                textAnchor="end"
+                fontSize={11}
+                fontWeight="800"
+                fontFamily={FONT}
+                fill={colors.brandStrong}
+              >
+                {spentLabel}
+              </SvgText>
+            </Svg>
+          </Animated.View>
         ) : null}
       </View>
     </InsightsSection>
