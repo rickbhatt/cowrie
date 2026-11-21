@@ -12,18 +12,32 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 
 - Not a budget app. **Expenses** are the main data, **income** is the baseline for analysis,
   **budget** is a soft ceiling that only warns.
-- Money is tracked in **cycles** from the **cycle start day** to the day before the next one
-  (e.g. 25 Oct – 24 Nov). Never assume the income is a salary: say "cycle start day", not
-  "salary day", in code and copy.
-  - A cycle start day of 29–31 clamps to the month's last day.
-  - "Start new cycle today" makes a cycle start today, with no cut-off. If the current cycle
-    already has income before today (income came early), it ends yesterday and a new cycle
-    starts today. If it has none (income came late), the previous cycle extends to
-    yesterday and the current cycle starts today. Later cycles keep the cycle start day.
-  - Changing the cycle start day moves the running cycle's end to the day before the new
-    start date closest to when the next cycle was due (never before today). No bridge
-    cycles; finished cycles change only through a late "Start new cycle today".
-  - Cycles are stored as rows. Entries belong to a cycle by **date**, never by foreign key.
+- Money is tracked in **cycles**: date ranges with both ends included (e.g. 14 Nov – 13 Dec).
+  Never assume the income is a salary: no "salary day" in code or copy. (Decided 2026-11-21.)
+  - **First cycle:** the user picks its start and end dates in onboarding. Until onboarding
+    exists, the first cycle is the calendar month from the 1st that contains today.
+  - **Each new cycle repeats the range of the cycle before it**, edited or not, and starts
+    the day after it ends:
+    - A range of exactly one calendar month repeats as a calendar month: 14 Nov – 13 Dec,
+      then 14 Dec – 13 Jan. A start on the 29th–31st clamps to the month's last day in
+      shorter months and comes back afterwards (31 Jan – 27 Feb, 28 Feb – 30 Mar,
+      31 Mar – 29 Apr). The ledger's `cycle_start_day` keeps that day of the month; it is
+      set automatically from the ranges and never shown or edited as a setting.
+    - Any other range repeats with the same number of days: a 50-day cycle is followed by
+      a 50-day cycle.
+  - **Changing a cycle = moving the current cycle's end date** (trim or extend). The new
+    range carries on: the next cycle repeats it, until the user changes an end again. The
+    earliest allowed end is yesterday, so today always has a cycle. There's no separate
+    "Start new cycle today" action.
+  - **Ending a cycle early** (end moved to yesterday, e.g. income came early): the new cycle
+    starts today and repeats the range the cycle had **before** it was ended early, not the
+    shortened one. Ending 14 Nov – 13 Dec on 20 Nov gives 21 Nov – 20 Dec (monthly, now
+    from the 21st); a 45-day cycle gives a new 45-day cycle from today.
+  - **Finished cycles are locked:** once a cycle's end date is before today, its dates never
+    change. Its income, budget and expenses stay editable.
+  - No bridge cycles and no gaps: every cycle starts the day after the previous one ends.
+  - Cycles are stored as rows, created on demand. Entries belong to a cycle by **date**,
+    never by foreign key.
 - Income entries are plain credits with no type; a cycle's income is their sum. With no
   income, income-based metrics show an "Add income" prompt and never divide by zero.
 - **Projection** = (spent so far ÷ days elapsed) × days in cycle. Current cycle only, from
