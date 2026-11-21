@@ -9,6 +9,7 @@ import {
   getCycleForDate,
   listCategories,
   listCycles,
+  getDefaultBudget,
   setCycleBudget,
 } from "@/data";
 import { setupData } from "@/data/test-utils";
@@ -37,6 +38,18 @@ jest.mock("pressto", () => {
     createAnimatedPressable: () => Plain,
   };
 });
+
+jest.mock("@gorhom/bottom-sheet", () =>
+  jest.requireActual("@gorhom/bottom-sheet/mock"),
+);
+
+jest.mock("react-native-keyboard-controller", () => ({
+  useKeyboardState: () => false,
+  KeyboardController: {
+    isVisible: () => false,
+    dismiss: () => Promise.resolve(),
+  },
+}));
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
@@ -92,13 +105,14 @@ describe("Home", () => {
     await setup();
     await renderHome();
 
-    expect(screen.getByText("25 Oct – 24 Nov")).toBeOnTheScreen();
+    // The header; the bottom-sheet mock also renders the (closed) budget sheet's subtitle.
+    expect(screen.getAllByText("25 Oct – 24 Nov")[0]).toBeOnTheScreen();
     expect(screen.getByText("9 days left")).toBeOnTheScreen();
     expect(screen.getByText("Left so far")).toBeOnTheScreen();
     expect(screen.getByText("—")).toBeOnTheScreen();
     expect(screen.getByText("Add income")).toBeOnTheScreen();
     expect(screen.getByText("No expenses yet")).toBeOnTheScreen();
-    expect(screen.queryByText(/budget/)).toBeNull();
+    expect(screen.queryByLabelText(/^Budget:/)).toBeNull();
     expect(screen.queryByLabelText("Income")).toBeNull();
 
     await fireEvent.press(screen.getByText("Add expense"));
@@ -215,7 +229,8 @@ describe("Home", () => {
     useSelectedCycleStore.setState({ cycleId: previous.id });
     await renderHome();
 
-    expect(screen.getByText("25 Sep – 24 Oct")).toBeOnTheScreen();
+    // The header; the bottom-sheet mock also renders the (closed) budget sheet's subtitle.
+    expect(screen.getAllByText("25 Sep – 24 Oct")[0]).toBeOnTheScreen();
     expect(screen.getByText("Finished")).toBeOnTheScreen();
     expect(screen.getByText("Saved")).toBeOnTheScreen();
     expect(screen.getByText("₹17,200")).toBeOnTheScreen();
@@ -230,6 +245,53 @@ describe("Home", () => {
       screen.getByRole("button", { name: /^Switch cycle\. 25 Oct – 24 Nov/ }),
     );
     expect(useCyclePickerStore.getState().open).toBe(true);
+  });
+
+  it("sets a budget from the budget row and shows its status", async () => {
+    await setup();
+    addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
+    spend(1_840_000, TODAY);
+    await renderHome();
+
+    await fireEvent.press(screen.getByText("Set budget"));
+    expect(screen.getByText("₹18,400 spent")).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "20000");
+    // 18,400 over 23 of 31 days ≈ ₹24,800, past ₹20,000.
+    expect(
+      screen.getByText("₹18,400 spent · heading to ₹24,800"),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Save budget"));
+
+    expect(getCycleForDate(TODAY)!.budgetPaise).toBe(2_000_000);
+    expect(getDefaultBudget()).toBe(2_000_000);
+    expect(screen.getByText("Heading to ₹24,800")).toBeOnTheScreen();
+    expect(screen.queryByText("Set budget")).toBeNull();
+  });
+
+  it("edits a finished cycle's budget", async () => {
+    await setup();
+    const finished = listCycles().at(-1)!;
+    setCycleBudget(finished.id, 1_000_000);
+    spend(800_000, "2026-10-01");
+    useSelectedCycleStore.setState({ cycleId: finished.id });
+    await renderHome();
+
+    await fireEvent.press(screen.getByText("Under by ₹2,000"));
+    // The header and the sheet's subtitle.
+    expect(screen.getAllByText("25 Sep – 24 Oct")).toHaveLength(2);
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "7000");
+    await fireEvent.press(
+      screen.getByRole("switch", { name: "Use as default for future cycles" }),
+    );
+    await fireEvent.press(screen.getByText("Save budget"));
+
+    expect(getCycleForDate("2026-10-01")).toMatchObject({
+      startDate: "2026-09-25",
+      endDate: "2026-10-24",
+      budgetPaise: 700_000,
+    });
+    expect(getDefaultBudget()).toBeNull();
+    expect(screen.getByText("Over by ₹1,000")).toBeOnTheScreen();
   });
 });
 

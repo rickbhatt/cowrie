@@ -1,5 +1,10 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 
+import {
+  BudgetSheet,
+  type BudgetTarget,
+} from "@/components/budget/budget-sheet";
 import { money } from "@/components/home/labels";
 import { budgetValue, thisCycleLabel } from "@/components/settings/labels";
 import {
@@ -12,7 +17,12 @@ import {
   ListRow,
   ListSectionLabel,
 } from "@/components/ui/list-row";
-import { useCycleIncomes, useDefaultBudget, useToday } from "@/data";
+import {
+  useCycleIncomes,
+  useCycleOverview,
+  useDefaultBudget,
+  useToday,
+} from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
 /**
@@ -24,7 +34,22 @@ export default function IncomeBudgetSettings() {
   const today = useToday();
   const thisCycle = useCycleIncomes(null, today);
   const defaultBudget = useDefaultBudget();
+  const overview = useCycleOverview(null, today);
   const selectCycle = useSelectedCycleStore((s) => s.select);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  /** Which budget the sheet sets; kept while it slides away. */
+  const [budgetKind, setBudgetKind] = useState<BudgetTarget["kind"]>("cycle");
+  const budgetTarget: BudgetTarget | null =
+    budgetKind === "default"
+      ? { kind: "default" }
+      : overview
+        ? { kind: "cycle", overview }
+        : null;
+
+  const openBudget = (kind: BudgetTarget["kind"]) => {
+    setBudgetKind(kind);
+    setBudgetOpen(true);
+  };
 
   const openIncome = () => {
     selectCycle(null);
@@ -48,6 +73,7 @@ export default function IncomeBudgetSettings() {
               title="Budget"
               value={budgetValue(thisCycle.cycle.budgetPaise)}
               chevron
+              onPress={overview ? () => openBudget("cycle") : undefined}
             />
           </Card>
         </>
@@ -59,12 +85,21 @@ export default function IncomeBudgetSettings() {
           title="Default budget"
           value={budgetValue(defaultBudget)}
           chevron
+          onPress={() => openBudget("default")}
         />
       </Card>
       <SettingsFootnote>
         Each new cycle starts with this budget. A budget only warns you; it
         never changes your analysis.
       </SettingsFootnote>
+
+      {budgetTarget ? (
+        <BudgetSheet
+          open={budgetOpen}
+          target={budgetTarget}
+          onClose={() => setBudgetOpen(false)}
+        />
+      ) : null}
     </SettingsPage>
   );
 }

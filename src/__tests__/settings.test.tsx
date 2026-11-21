@@ -12,6 +12,7 @@ import {
   changeCycleEnd,
   addIncome,
   ensureCycles,
+  getDefaultBudget,
   getThemePreference,
   listCategories,
   listCycles,
@@ -59,6 +60,13 @@ jest.mock("pressto", () => {
 });
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
+
+// The UI kit's chip row imports gesture-handler, whose UI runtime doesn't exist under Jest.
+jest.mock("react-native-gesture-handler", () => ({
+  ScrollView:
+    jest.requireActual<typeof import("react-native")>("react-native")
+      .ScrollView,
+}));
 
 // The native picker: a button that picks `mockPickDate`, standing in for the system picker.
 let mockPickDate = new Date(2026, 10, 27, 12);
@@ -300,6 +308,96 @@ describe("Income & budget settings", () => {
     await fireEvent.press(screen.getByLabelText("Income, ₹0"));
     expect(useSelectedCycleStore.getState().cycleId).toBeNull();
     expect(mockPush).toHaveBeenCalledWith("/income");
+  });
+});
+
+describe("Set budget sheet", () => {
+  const thisCycle = () => getCycleForDate(mockToday)!;
+
+  it("sets this cycle's budget and makes it the default", async () => {
+    await setup();
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Budget, Not set"));
+    expect(screen.getByText("25 Oct – 24 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("₹0 spent")).toBeOnTheScreen();
+    expect(screen.getByText(/soft ceiling/)).toBeOnTheScreen();
+    const asDefault = screen.getByRole("switch", {
+      name: "Use as default for future cycles",
+    });
+    expect(asDefault).toBeChecked();
+    expect(screen.getByText("Save budget")).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "30000");
+    expect(screen.getByText(/^₹0 spent · on track/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Save budget"));
+
+    expect(thisCycle().budgetPaise).toBe(3_000_000);
+    expect(getDefaultBudget()).toBe(3_000_000);
+    expect(useSnackbarStore.getState().current?.message).toBe("Budget saved");
+    expect(screen.getAllByText("₹30,000")).toHaveLength(2);
+  });
+
+  it("leaves the default alone with the toggle off", async () => {
+    await setup();
+    setDefaultBudget(3_000_000);
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Budget, Not set"));
+    // A cycle without a budget starts from the default.
+    expect(screen.getByLabelText("Budget amount")).toHaveDisplayValue("30,000");
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "25000");
+    await fireEvent.press(
+      screen.getByRole("switch", { name: "Use as default for future cycles" }),
+    );
+    await fireEvent.press(screen.getByText("Save budget"));
+
+    expect(thisCycle().budgetPaise).toBe(2_500_000);
+    expect(getDefaultBudget()).toBe(3_000_000);
+  });
+
+  it("removes the budget when the amount is cleared", async () => {
+    await setup();
+    setDefaultBudget(3_000_000);
+    setCycleBudget(thisCycle().id, 2_500_000);
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Budget, ₹25,000"));
+    expect(
+      screen.getByRole("switch", { name: "Use as default for future cycles" }),
+    ).not.toBeChecked();
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "");
+    await fireEvent.press(screen.getByText("Remove budget"));
+
+    expect(thisCycle().budgetPaise).toBeNull();
+    expect(getDefaultBudget()).toBe(3_000_000);
+    expect(useSnackbarStore.getState().current?.message).toBe("Budget removed");
+  });
+
+  it("sets the default budget on its own", async () => {
+    await setup();
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Default budget, Not set"));
+    expect(screen.getByText("For new cycles")).toBeOnTheScreen();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText(/spent/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Budget amount"), "40000");
+    await fireEvent.press(screen.getByText("Save budget"));
+
+    expect(getDefaultBudget()).toBe(4_000_000);
+    expect(thisCycle().budgetPaise).toBeNull();
+  });
+
+  it("saves nothing when nothing changed", async () => {
+    await setup();
+    setDefaultBudget(3_000_000);
+    setCycleBudget(thisCycle().id, 3_000_000);
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Budget, ₹30,000"));
+    await fireEvent.press(screen.getByText("Save budget"));
+    expect(useSnackbarStore.getState().current).toBeNull();
   });
 });
 

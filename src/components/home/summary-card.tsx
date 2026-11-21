@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
 import type { CycleOverview } from "@/data";
 import { formatPercent } from "@/domain/analytics";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 import { budgetBadge, money, type BadgeTone } from "./labels";
@@ -37,8 +38,14 @@ function Hero({ ratio }: { ratio: number | null }) {
   );
 }
 
-/** The budget line: dot, "₹18,400 of ₹30,000 budget", status pill. */
-function BudgetRow({ overview }: { overview: CycleOverview }) {
+/** The budget line: dot, "₹18,400 of ₹30,000 budget", status pill. Opens Set budget. */
+function BudgetRow({
+  overview,
+  onPress,
+}: {
+  overview: CycleOverview;
+  onPress?: () => void;
+}) {
   const { budget, summary, cycle } = overview;
   const badge = budgetBadge(budget);
   const spent = money(summary.spentPaise);
@@ -47,10 +54,16 @@ function BudgetRow({ overview }: { overview: CycleOverview }) {
       ? "spent · no budget"
       : `of ${money(cycle.budgetPaise)} budget`;
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={`Budget: ${spent} ${detail}. ${badge.label}`}
-      className="min-h-8 flex-row items-center gap-2.5"
+      accessibilityHint={
+        cycle.budgetPaise === null ? "Sets a budget" : "Edits the budget"
+      }
+      disabled={!onPress}
+      onPressIn={() => triggerHaptic("light")}
+      onPress={onPress}
+      className="min-h-8 flex-row items-center gap-2.5 active:opacity-60"
     >
       <View className={cn("size-2 shrink-0 rounded-full", DOT[badge.tone])} />
       {/* The pill keeps its full label; the amounts take what's left and shrink to fit. */}
@@ -68,7 +81,7 @@ function BudgetRow({ overview }: { overview: CycleOverview }) {
       <Badge tone={badge.tone} className="shrink-0 self-center">
         {badge.label}
       </Badge>
-    </View>
+    </Pressable>
   );
 }
 
@@ -136,11 +149,14 @@ function IncomePrompt({
 export function SummaryCard({
   overview,
   onAddIncome,
+  onBudgetPress,
   showBudget = true,
 }: {
   overview: CycleOverview;
   /** Opens Add income, pre-filled with `amountPaise` when given. */
   onAddIncome: (amountPaise?: number) => void;
+  /** Opens Set budget for this cycle. */
+  onBudgetPress?: () => void;
   showBudget?: boolean;
 }) {
   const { summary, progress } = overview;
@@ -198,7 +214,7 @@ export function SummaryCard({
       {showBudget ? (
         <>
           <View className="h-px bg-border" />
-          <BudgetRow overview={overview} />
+          <BudgetRow overview={overview} onPress={onBudgetPress} />
         </>
       ) : null}
     </Card>

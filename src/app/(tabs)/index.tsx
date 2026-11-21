@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { HomeHeader } from "@/components/home/home-header";
 import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
 import { NoExpensesCard } from "@/components/home/no-expenses-card";
@@ -24,6 +26,7 @@ export default function Home() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const overview = useCycleOverview(selectedCycleId, today);
+  const [budgetOpen, setBudgetOpen] = useState(false);
 
   // Only for a moment on a new day, until the cycle keeper adds the new cycle.
   if (!overview) return <View className="flex-1 bg-background" />;
@@ -89,6 +92,7 @@ export default function Home() {
               amountPaise === undefined ? undefined : { amountPaise },
             )
           }
+          onBudgetPress={() => setBudgetOpen(true)}
           showBudget={!isEmpty}
         />
 
@@ -112,6 +116,11 @@ export default function Home() {
       <View
         className="absolute inset-x-0 top-0 bg-background"
         style={{ height: top }}
+      />
+      <BudgetSheet
+        open={budgetOpen}
+        target={{ kind: "cycle", overview }}
+        onClose={() => setBudgetOpen(false)}
       />
     </View>
   );
