@@ -1,0 +1,73 @@
+/*
+ * Copy and choices for Settings › Categories (the list and the category sheet), as pure
+ * functions so every state is unit-tested.
+ */
+import { findCategoryByName } from "@/domain/categories";
+import {
+  CATEGORY_ICON_KEYS,
+  DEFAULT_CATEGORY_ICON,
+  type CategoryIcon,
+} from "@/domain/entries";
+
+/** The line over the list. The Add expense row leads with the most recently used. */
+export const CATEGORY_LIST_HINT =
+  "Drag to reorder. The add sheet shows your most recent first.";
+
+/** "food" → "Food": accessibility names for icon and colour swatches. */
+export function swatchLabel(key: string): string {
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+/**
+ * The icon grid: the canvas's 14 glyphs (two rows of seven). The tag that quick create
+ * (Add expense → New category) gives is offered only to a category that has it, so its
+ * current icon is always shown.
+ */
+export function categoryIconChoices(
+  savedIcon: string | null,
+): readonly CategoryIcon[] {
+  const designed = CATEGORY_ICON_KEYS.filter(
+    (key) => key !== DEFAULT_CATEGORY_ICON,
+  );
+  return savedIcon === DEFAULT_CATEGORY_ICON
+    ? [...designed, DEFAULT_CATEGORY_ICON]
+    : designed;
+}
+
+/** Splits `items` into rows of `size` (the icon grid's rows of seven). */
+export function chunk<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+}
+
+/**
+ * Why the name can't be saved, shown under the field: blank, or the name of another live
+ * category (any case). Null when it's fine. A blank name gets no message, Save just stays off.
+ */
+export function categoryNameProblem(
+  name: string,
+  categories: readonly { id: string; name: string; color: string }[],
+  editingId: string | null,
+): { message: string | null } | null {
+  if (!name.trim()) return { message: null };
+  const clash = findCategoryByName(categories, name, editingId ?? undefined);
+  return clash ? { message: `You already have ${clash.name}` } : null;
+}
+
+/** The list row's caption for a hidden category. */
+export function categoryRowCaption(isHidden: boolean): string | undefined {
+  return isHidden ? "Hidden from the add sheet" : undefined;
+}
+
+/** The snackbar after adding one: "Pets added". */
+export function categoryAddedMessage(name: string): string {
+  return `${name.trim()} added`;
+}
+
+/** The snackbar after deleting one: "Pets deleted". */
+export function categoryDeletedMessage(name: string): string {
+  return `${name} deleted`;
+}

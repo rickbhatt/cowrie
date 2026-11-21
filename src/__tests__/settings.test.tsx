@@ -61,11 +61,14 @@ jest.mock("pressto", () => {
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
-// The UI kit's chip row imports gesture-handler, whose UI runtime doesn't exist under Jest.
+// The UI kit's chip row and the category list import gesture-handler, whose UI runtime
+// doesn't exist under Jest.
 jest.mock("react-native-gesture-handler", () => ({
   ScrollView:
     jest.requireActual<typeof import("react-native")>("react-native")
       .ScrollView,
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  usePanGesture: () => ({}),
 }));
 
 // The native picker: a button that picks `mockPickDate`, standing in for the system picker.
@@ -411,7 +414,7 @@ describe("Category settings", () => {
     for (const category of listCategories()) {
       expect(screen.getByText(category.name)).toBeOnTheScreen();
     }
-    expect(screen.getAllByText("Hidden")).toHaveLength(1);
+    expect(screen.getAllByText("Hidden from the add sheet")).toHaveLength(1);
   });
 });
 

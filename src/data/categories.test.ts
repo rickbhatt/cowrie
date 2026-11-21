@@ -11,7 +11,12 @@ import {
   updateCategory,
 } from "./categories";
 import { NotFoundError } from "./errors";
-import { addExpense, deleteExpense } from "./expenses";
+import {
+  addExpense,
+  deleteExpense,
+  getExpense,
+  updateExpense,
+} from "./expenses";
 import { countRows, setupData } from "./test-utils";
 
 const names = (query?: Parameters<typeof listCategories>[0]) =>
@@ -107,6 +112,27 @@ describe("categories repository", () => {
     restoreCategory(first.id);
     expect(names()[0]).toBe(first.name);
     expect(() => restoreCategory(first.id)).toThrow(NotFoundError);
+  });
+
+  it("deletes a category in use, keeping its expenses until they're moved", async () => {
+    await setupData();
+    const [food, groceries] = listCategories();
+    const id = addExpense({
+      amountPaise: 10_000,
+      date: "2026-11-02",
+      categoryId: food.id,
+      paymentMethod: "upi",
+    });
+    deleteCategory(food.id);
+    expect(names()).not.toContain(food.name);
+    expect(getExpense(id)).toMatchObject({
+      deletedAt: null,
+      category: { name: food.name },
+    });
+
+    // Moved to another category later, from Edit expense.
+    updateExpense(id, { categoryId: groceries.id });
+    expect(getExpense(id)?.category.name).toBe(groceries.name);
   });
 
   it("puts a new category after the live ones, ignoring deleted ones", async () => {

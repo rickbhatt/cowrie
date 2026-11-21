@@ -5,7 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { BackButton } from "@/components/income/income-list";
-import { StyledPressableOpacity } from "@/components/ui/button";
+import {
+  StyledPressableOpacity,
+  StyledPressableScale,
+} from "@/components/ui/button";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
@@ -64,17 +67,23 @@ export function SettingsFootnote({ children }: { children: string }) {
 }
 
 /**
- * A Settings sub-screen: Back, the centred title (as on Income and Cycle history), and a
- * scrolling column of sections.
+ * A Settings sub-screen: Back, the centred title (as on Income and Cycle history), an
+ * optional 44 px action on the right (Categories' Add), and a scrolling column of sections.
  */
 export function SettingsPage({
   title,
   children,
   className,
+  action,
+  scrollEnabled = true,
 }: {
   title: string;
   children: ReactNode;
   className?: string;
+  /** A 44 px button opposite Back. */
+  action?: ReactNode;
+  /** Off while a row is being dragged. */
+  scrollEnabled?: boolean;
 }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -92,13 +101,14 @@ export function SettingsPage({
           paddingBottom: bottom + 32,
         }}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={scrollEnabled}
       >
         <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
           <BackButton onPress={goBack} />
           <Text role="heading" className="text-[17px] font-extrabold">
             {title}
           </Text>
-          <View className="w-11" />
+          {action ?? <View className="w-11" />}
         </View>
         {children}
       </ScrollView>
@@ -108,6 +118,33 @@ export function SettingsPage({
         style={{ height: top }}
       />
     </View>
+  );
+}
+
+/** The brand-filled 44 px square in a sub-screen's header (canvas: Categories' Add). */
+export function HeaderActionButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: AppIcon;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <StyledPressableScale
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPressIn={() => triggerHaptic("light")}
+      onPress={onPress}
+      className="size-11 items-center justify-center rounded-icon-button bg-primary"
+    >
+      <DynamicIcon
+        {...ICONS[icon]}
+        size={22}
+        className="text-primary-foreground"
+      />
+    </StyledPressableScale>
   );
 }
 

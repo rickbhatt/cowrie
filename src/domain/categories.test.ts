@@ -1,6 +1,8 @@
 import {
   findCategoryByName,
+  moveItem,
   nextCategoryColor,
+  nextCategoryIcon,
   quickCategories,
 } from "./categories";
 
@@ -103,5 +105,56 @@ describe("findCategoryByName", () => {
   it("finds nothing for a new or blank name", () => {
     expect(findCategoryByName(list, "Fuel")).toBeUndefined();
     expect(findCategoryByName(list, "   ")).toBeUndefined();
+  });
+});
+
+describe("findCategoryByName with exceptId", () => {
+  it("skips the category being renamed", () => {
+    const list = [{ id: "a", name: "Food", color: "teal" }];
+    expect(findCategoryByName(list, "food", "a")).toBeUndefined();
+    expect(findCategoryByName(list, " FOOD ", "b")?.id).toBe("a");
+  });
+});
+
+describe("nextCategoryIcon", () => {
+  const ICONS = ["basket", "cutlery", "car"] as const;
+
+  it("picks the first icon no category uses", () => {
+    expect(nextCategoryIcon([{ icon: "basket" }], ICONS)).toBe("cutlery");
+  });
+
+  it("picks the least used one when all are taken", () => {
+    const used = ["basket", "cutlery", "car", "basket", "car"].map((icon) => ({
+      icon,
+    }));
+    expect(nextCategoryIcon(used, ICONS)).toBe("cutlery");
+  });
+
+  it("ignores icons outside the list", () => {
+    expect(nextCategoryIcon([{ icon: "tag" }], ICONS)).toBe("basket");
+  });
+});
+
+describe("moveItem", () => {
+  const LIST = ["a", "b", "c", "d"];
+
+  it("moves an item down", () => {
+    expect(moveItem(LIST, 0, 2)).toEqual(["b", "c", "a", "d"]);
+  });
+
+  it("moves an item up", () => {
+    expect(moveItem(LIST, 3, 1)).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("keeps the list when from and to match, without changing the input", () => {
+    const result = moveItem(LIST, 2, 2);
+    expect(result).toEqual(LIST);
+    expect(result).not.toBe(LIST);
+  });
+
+  it("clamps indexes out of range", () => {
+    expect(moveItem(LIST, 1, 9)).toEqual(["a", "c", "d", "b"]);
+    expect(moveItem(LIST, -3, 1)).toEqual(["b", "a", "c", "d"]);
+    expect(moveItem([], 0, 1)).toEqual([]);
   });
 });

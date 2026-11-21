@@ -20,6 +20,8 @@ export const ICONS = {
   close: { family: "Ionicons", name: "close" },
   cycle: { family: "Ionicons", name: "sync-outline" },
   delete: { family: "Ionicons", name: "trash-outline" },
+  /** Six-dot grip on rows that drag to reorder. */
+  drag: { family: "MaterialIcons", name: "drag-indicator" },
   expenses: { family: "Ionicons", name: "receipt-outline" },
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },

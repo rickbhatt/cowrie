@@ -1,6 +1,7 @@
 /*
- * Category picking for the Add / Edit expense sheet: which categories the quick row shows,
- * and the colour a quick-created category gets. Pure functions, no React or DB.
+ * Category picking for the Add / Edit expense sheet (which categories the quick row shows,
+ * the colour a quick-created category gets) and Manage categories (a new category's icon,
+ * reordering). Pure functions, no React or DB.
  */
 
 /** The fields these helpers need from a category row. */
@@ -40,6 +41,24 @@ export function quickCategories<T extends PickableCategory>(
 }
 
 /**
+ * The value in `palette` the fewest `used` values match: the first unused one, or, when every
+ * one is taken, the least used (earliest in the palette on a tie).
+ */
+function leastUsed<V extends string>(
+  used: readonly string[],
+  palette: readonly V[],
+): V {
+  if (palette.length === 0) throw new RangeError("The palette is empty");
+  const uses = new Map<string, number>();
+  for (const value of used) uses.set(value, (uses.get(value) ?? 0) + 1);
+  let best = palette[0];
+  for (const value of palette) {
+    if ((uses.get(value) ?? 0) < (uses.get(best) ?? 0)) best = value;
+  }
+  return best;
+}
+
+/**
  * The colour for a new category: the first hue in `palette` no category uses yet, or, when
  * every hue is taken, the least used one (earliest in the palette on a tie).
  */
@@ -47,16 +66,21 @@ export function nextCategoryColor<C extends string>(
   categories: readonly { color: string }[],
   palette: readonly C[],
 ): C {
-  if (palette.length === 0) throw new RangeError("The palette is empty");
-  const uses = new Map<string, number>();
-  for (const { color } of categories) {
-    uses.set(color, (uses.get(color) ?? 0) + 1);
-  }
-  let best = palette[0];
-  for (const color of palette) {
-    if ((uses.get(color) ?? 0) < (uses.get(best) ?? 0)) best = color;
-  }
-  return best;
+  return leastUsed(
+    categories.map((category) => category.color),
+    palette,
+  );
+}
+
+/** The icon for a new category (Manage categories → +), picked like its colour. */
+export function nextCategoryIcon<I extends string>(
+  categories: readonly { icon: string }[],
+  icons: readonly I[],
+): I {
+  return leastUsed(
+    categories.map((category) => category.icon),
+    icons,
+  );
 }
 
 /**
@@ -66,10 +90,29 @@ export function nextCategoryColor<C extends string>(
 export function findCategoryByName<T extends PickableCategory>(
   categories: readonly T[],
   name: string,
+  /** Skip this category (the one being renamed). */
+  exceptId?: string,
 ): T | undefined {
   const wanted = name.trim().toLocaleLowerCase();
   if (!wanted) return undefined;
   return categories.find(
-    (category) => category.name.trim().toLocaleLowerCase() === wanted,
+    (category) =>
+      category.id !== exceptId &&
+      category.name.trim().toLocaleLowerCase() === wanted,
   );
+}
+
+/**
+ * `list` with the item at `from` moved to `to` (drag to reorder). Indexes out of range are
+ * clamped; the input is never changed.
+ */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list];
+  if (next.length === 0) return next;
+  const last = next.length - 1;
+  const source = Math.min(Math.max(from, 0), last);
+  const target = Math.min(Math.max(to, 0), last);
+  const [item] = next.splice(source, 1);
+  next.splice(target, 0, item);
+  return next;
 }
