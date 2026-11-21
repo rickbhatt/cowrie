@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import type { ComponentRef, ReactNode, Ref } from "react";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
@@ -45,6 +45,7 @@ export function FilterChip({
       accessibilityState={{ selected: active }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 flex-row items-center gap-1 rounded-full pl-3.5",
         active
@@ -114,6 +115,7 @@ export function SelectChip({
       accessibilityState={{ checked: selected }}
       onPressIn={() => triggerHaptic("selection")}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 items-center justify-center rounded-chip border px-3",
         selected ? "border-brand bg-brand-soft" : "border-border",
@@ -209,13 +211,20 @@ export function ChipRow({
   children,
   accessibilityLabel,
   className,
+  ref,
+  onLayout,
 }: {
   children: ReactNode;
   accessibilityLabel?: string;
   className?: string;
+  /** To scroll a chip into view. */
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   return (
     <ScrollView
+      ref={ref}
+      onLayout={onLayout}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="always"

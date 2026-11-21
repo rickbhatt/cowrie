@@ -104,6 +104,9 @@ export function formatINRCompact(paise: Paise): string {
   return `${sign}${RUPEE}${rupees}`; // unreachable: the last unit always returns
 }
 
+/** Whole-rupee digits an amount field takes: up to ₹99,99,99,999 (just under 100 crore). */
+export const MAX_AMOUNT_DIGITS = 9;
+
 /**
  * Parses a rupee amount typed by the user into paise. Accepts grouping commas, spaces and a
  * leading ₹, and up to two decimals: "1,25,000.5" → 12500050. Returns null for anything
@@ -123,15 +126,15 @@ export function parseRupees(input: string): Paise | null {
 /**
  * Re-formats an amount field as the user types, with Indian grouping and no symbol:
  * "125000.5" → "1,25,000.5". Drops anything that isn't a digit or the first ".", keeps at
- * most two decimals and strips leading zeros. Returns "" for an empty field.
+ * most two decimals and strips leading zeros. Returns "" for an empty field. Keeps at most
+ * `MAX_AMOUNT_DIGITS` whole digits, so a field can't grow past ₹99,99,99,999.99.
  */
 export function formatAmountInput(raw: string): string {
   const cleaned = raw.replace(/[^\d.]/g, "");
   const dot = cleaned.indexOf(".");
-  const whole = (dot === -1 ? cleaned : cleaned.slice(0, dot)).replace(
-    /^0+(?=\d)/,
-    "",
-  );
+  const whole = (dot === -1 ? cleaned : cleaned.slice(0, dot))
+    .replace(/^0+(?=\d)/, "")
+    .slice(0, MAX_AMOUNT_DIGITS);
   if (dot === -1) return groupIndian(whole);
 
   const fraction = cleaned

@@ -9,6 +9,7 @@ import {
   cycleTrend,
   dailySpending,
   formatPercent,
+  formatSpentOfIncome,
   formatPoints,
   historyTotals,
   moneyDelta,
@@ -694,6 +695,23 @@ describe("formatPercent", () => {
   it("keeps the sign of negative rates", () => {
     expect(formatPercent(-0.12)).toBe("-12%");
     expect(formatPercent(-0.001)).toBe("0%");
+  });
+});
+
+describe("formatSpentOfIncome", () => {
+  it("rounds like formatPercent away from 100%", () => {
+    expect(formatSpentOfIncome(0)).toBe("0%");
+    expect(formatSpentOfIncome(0.004)).toBe("<1%");
+    expect(formatSpentOfIncome(0.4349)).toBe("43%");
+    expect(formatSpentOfIncome(1.46)).toBe("146%");
+  });
+
+  it("shows 100% only when spending equals income", () => {
+    expect(formatSpentOfIncome(1)).toBe("100%");
+    expect(formatSpentOfIncome(1.004)).toBe("101%");
+    expect(formatSpentOfIncome(1.0049)).toBe("101%");
+    expect(formatSpentOfIncome(0.996)).toBe("99%");
+    expect(formatSpentOfIncome(0.9951)).toBe("99%");
   });
 });
 

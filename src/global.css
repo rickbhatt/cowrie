@@ -65,6 +65,7 @@
   --color-accent: #f2f1ed;
   --color-accent-foreground: #111214;
   --color-destructive: #c93636;
+  --color-destructive-foreground: #ffffff;
   --color-border: #e7e6e1;
   --color-input: #e7e6e1;
   --color-ring: #4b3fe0;
@@ -119,6 +120,7 @@
     --color-accent: #1f1f25;
     --color-accent-foreground: #f4f4f6;
     --color-destructive: #ff7a7a;
+    --color-destructive-foreground: #0b0b0d;
     --color-border: #24242a;
     --color-input: #24242a;
     --color-ring: #8b83ff;

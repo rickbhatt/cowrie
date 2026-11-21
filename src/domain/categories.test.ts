@@ -12,24 +12,34 @@ const ids = (list: readonly { id: string }[]) => list.map((c) => c.id);
 
 describe("quickCategories", () => {
   it("falls back to the display order with no history", () => {
-    expect(ids(quickCategories(ALL, [], null))).toEqual(["food", "groc"]);
+    expect(ids(quickCategories(ALL, [], null))).toEqual([
+      "food",
+      "groc",
+      "trans",
+    ]);
   });
 
   it("puts the most recently used first", () => {
     expect(ids(quickCategories(ALL, ["rent", "trans"], null))).toEqual([
       "rent",
       "trans",
+      "food",
     ]);
   });
 
   it("tops up one recent with the display order, skipping repeats", () => {
-    expect(ids(quickCategories(ALL, ["groc"], null))).toEqual(["groc", "food"]);
+    expect(ids(quickCategories(ALL, ["groc"], null))).toEqual([
+      "groc",
+      "food",
+      "trans",
+    ]);
   });
 
   it("skips recent ids that aren't pickable (hidden or deleted)", () => {
     expect(ids(quickCategories(ALL, ["gone", "trans"], null))).toEqual([
       "trans",
       "food",
+      "groc",
     ]);
   });
 
@@ -37,25 +47,27 @@ describe("quickCategories", () => {
     expect(ids(quickCategories(ALL, ["food", "groc"], "groc"))).toEqual([
       "food",
       "groc",
+      "trans",
     ]);
     expect(ids(quickCategories(ALL, ["food", "groc"], "rent"))).toEqual([
       "food",
+      "groc",
       "rent",
     ]);
   });
 
   it("ignores a selected id that isn't pickable", () => {
-    expect(ids(quickCategories(ALL, [], "gone"))).toEqual(["food", "groc"]);
+    expect(ids(quickCategories(ALL, [], "gone"))).toEqual([
+      "food",
+      "groc",
+      "trans",
+    ]);
   });
 
   it("handles fewer categories than slots, and other counts", () => {
     expect(ids(quickCategories([cat("solo")], [], "solo"))).toEqual(["solo"]);
     expect(quickCategories([], ["x"], "x")).toEqual([]);
-    expect(ids(quickCategories(ALL, [], null, 3))).toEqual([
-      "food",
-      "groc",
-      "trans",
-    ]);
+    expect(ids(quickCategories(ALL, [], null, 2))).toEqual(["food", "groc"]);
     expect(quickCategories(ALL, [], "rent", 0)).toEqual([]);
   });
 });

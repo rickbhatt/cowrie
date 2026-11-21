@@ -7,8 +7,11 @@
 /** The fields these helpers need from a category row. */
 export type PickableCategory = { id: string; name: string; color: string };
 
-/** How many categories the Add expense row shows before "More". */
-export const QUICK_CATEGORY_COUNT = 2;
+/**
+ * How many categories the Add expense row shows before "More": the canvas row's recent group.
+ * The row scrolls sideways, so names show in full.
+ */
+export const QUICK_CATEGORY_COUNT = 3;
 
 /**
  * The categories in the sheet's quick row: the most recently used first, topped up from the

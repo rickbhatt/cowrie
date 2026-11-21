@@ -23,6 +23,14 @@ import { IncomeSheet } from "./income-sheet";
 
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
 
+// Sheet scrolls its content with gesture-handler's ScrollView, whose UI runtime doesn't exist
+// under Jest.
+jest.mock("react-native-gesture-handler", () => ({
+  ScrollView:
+    jest.requireActual<typeof import("react-native")>("react-native")
+      .ScrollView,
+}));
+
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
 );

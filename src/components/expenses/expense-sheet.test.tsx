@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -95,8 +96,9 @@ async function renderSheet() {
   );
 }
 
+/** The category row's chips, in order (not the payment methods, which are radios too). */
 const quickChips = () =>
-  screen
+  within(screen.getByLabelText("Category"))
     .getAllByRole("radio")
     .map((chip) => chip.props.accessibilityLabel as string);
 
@@ -113,8 +115,8 @@ describe("ExpenseSheet: add", () => {
     await act(async () => openAddExpense());
 
     expect(screen.getByText("Add expense")).toBeTruthy();
-    // No history yet: the first two categories, then More.
-    expect(quickChips()).toEqual(["Food & Dining", "Groceries"]);
+    // No history yet: the first three categories, then More.
+    expect(quickChips()).toEqual(["Food & Dining", "Groceries", "Transport"]);
     expect(screen.getByText("Today")).toBeTruthy();
 
     const save = screen.getByText("Save");
@@ -180,7 +182,7 @@ describe("ExpenseSheet: add", () => {
     ).toEqual({ checked: false });
   });
 
-  it("shows the two most recently used categories first", async () => {
+  it("shows the most recently used categories first", async () => {
     await setupData();
     const byName = new Map(listCategories().map((c) => [c.name, c.id]));
     const add = (name: string) =>
@@ -196,7 +198,7 @@ describe("ExpenseSheet: add", () => {
     await renderSheet();
     await act(async () => openAddExpense());
 
-    expect(quickChips()).toEqual(["Health", "Rent"]);
+    expect(quickChips()).toEqual(["Health", "Rent", "Food & Dining"]);
   });
 
   it("picks from All categories and returns to the entry", async () => {
@@ -210,7 +212,11 @@ describe("ExpenseSheet: add", () => {
 
     expect(screen.getByText("Add expense")).toBeTruthy();
     // The pick takes the row's last slot so it stays visible.
-    expect(quickChips()).toEqual(["Food & Dining", "Subscriptions"]);
+    expect(quickChips()).toEqual([
+      "Food & Dining",
+      "Groceries",
+      "Subscriptions",
+    ]);
     expect(
       screen.getByLabelText("Subscriptions").props.accessibilityState,
     ).toEqual({ checked: true });

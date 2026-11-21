@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
 import type { CycleOverview } from "@/data";
-import { formatPercent } from "@/domain/analytics";
+import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
 import { triggerHaptic } from "@/lib/haptics";
 import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
@@ -34,11 +34,11 @@ function Hero({ ratio, countKey }: { ratio: number | null; countKey: string }) {
       </Text>
     );
   }
-  const label = formatPercent(shown);
+  const label = formatSpentOfIncome(shown);
   return (
     <Text
       variant="hero"
-      accessibilityLabel={`${formatPercent(ratio)} of income spent`}
+      accessibilityLabel={`${formatSpentOfIncome(ratio)} of income spent`}
     >
       {label.slice(0, -1)}
       <Text className="text-[30px] font-extrabold tracking-[-1px]">%</Text>
@@ -71,16 +71,16 @@ function BudgetRow({
       disabled={!onPress}
       onPressIn={() => triggerHaptic("light")}
       onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
       className="min-h-8 flex-row items-center gap-2.5 active:opacity-60"
     >
       <View className={cn("size-2 shrink-0 rounded-full", DOT[badge.tone])} />
-      {/* The pill keeps its full label; the amounts take what's left and shrink to fit. */}
-      <Text
-        className="min-w-0 flex-1 text-sm font-bold"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-      >
+      {/*
+       * The pill keeps its full label; the amounts take what's left and wrap to a second line
+       * on narrow screens. Not shrink-to-fit: Android ignores minimumFontScale, so a long pill
+       * ("Not enough data yet") shrank the amounts until they were unreadable.
+       */}
+      <Text className="min-w-0 flex-1 text-sm font-bold" numberOfLines={2}>
         {spent}{" "}
         <Text className="text-sm font-semibold text-muted-foreground">
           {detail}

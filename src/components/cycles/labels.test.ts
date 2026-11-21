@@ -44,6 +44,15 @@ describe("cycleSpentCaption", () => {
     );
   });
 
+  it("never reads as 100% when a little over or under", () => {
+    expect(cycleSpentCaption(6_526_800, 6_526_800 / 6_499_100)).toBe(
+      "Spent ₹65,268 · 101% of income",
+    );
+    expect(cycleSpentCaption(4_980_000, 0.996)).toBe(
+      "Spent ₹49,800 · 99% of income",
+    );
+  });
+
   it("never divides by zero without income", () => {
     expect(cycleSpentCaption(500_000, null)).toBe("Spent ₹5,000 · No income");
     expect(cycleSpentCaption(0, null)).toBe("Spent ₹0 · No income");

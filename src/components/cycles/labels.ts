@@ -3,7 +3,11 @@
  * is unit-tested.
  */
 import { money, type BadgeTone } from "@/components/home/labels";
-import { formatPercent, type CycleStatus } from "@/domain/analytics";
+import {
+  formatPercent,
+  formatSpentOfIncome,
+  type CycleStatus,
+} from "@/domain/analytics";
 import type { CycleRepeat } from "@/domain/cycles";
 import type { Paise } from "@/domain/money";
 
@@ -27,7 +31,7 @@ export function cycleSpentCaption(
   const share =
     spentOfIncome === null
       ? "No income"
-      : `${formatPercent(spentOfIncome)} of income`;
+      : `${formatSpentOfIncome(spentOfIncome)} of income`;
   return `Spent ${money(spentPaise)} · ${share}`;
 }
 

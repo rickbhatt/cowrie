@@ -6,6 +6,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Sheet, useControlledSheet } from "./bottom-sheet";
 import { useSheetState } from "./sheet-state";
 
+// Sheet scrolls its content with gesture-handler's ScrollView, whose UI runtime doesn't exist
+// under Jest.
+jest.mock("react-native-gesture-handler", () => ({
+  ScrollView:
+    jest.requireActual<typeof import("react-native")>("react-native")
+      .ScrollView,
+}));
+
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
 );

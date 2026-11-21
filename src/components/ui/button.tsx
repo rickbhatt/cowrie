@@ -49,7 +49,7 @@ const buttonLabelVariants = cva("font-semibold", {
   variants: {
     variant: {
       default: "text-primary-foreground",
-      destructive: "text-white",
+      destructive: "text-destructive-foreground",
       secondary: "text-secondary-foreground",
       outline: "text-foreground",
       ghost: "text-foreground",

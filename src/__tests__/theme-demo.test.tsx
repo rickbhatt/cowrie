@@ -50,7 +50,8 @@ describe("Theme demo", () => {
     mockScheme = "dark";
     await renderDemo();
     expect(screen.getByText("Scheme · dark")).toBeOnTheScreen();
-    expect(screen.getByText("#0B0B0D")).toBeOnTheScreen();
+    // background (destructive-foreground shares the value)
+    expect(screen.getAllByText("#0B0B0D").length).toBeGreaterThan(0);
     expect(screen.getByText("#FF9A62 / #FF9A6224")).toBeOnTheScreen();
   });
 });

@@ -18,7 +18,11 @@ import {
   KeyboardController,
   useKeyboardState,
 } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView } from "react-native-gesture-handler";
+import {
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { SheetStateContext } from "@/components/ui/sheet-state";
@@ -26,6 +30,9 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
+
+/** The grab handle's height: 8 above the 5 pt bar, 4 below (see `handleStyle`). */
+const HANDLE_HEIGHT = 17;
 
 /** Canvas motion note: sheets spring up with damping 22. */
 const SPRING = { damping: 22, stiffness: 220, mass: 1 } as const;
@@ -260,7 +267,10 @@ function SheetBackHandler({
  * with r28 top corners, a 40 × 5 grabber, a title row with a close button, then `children`,
  * then the `actions` row.
  *
- * Sized to its content. When an input inside it is focused (use `TextInput`/`AmountInput`
+ * Sized to its content, up to the space between the status bar and the keyboard (or the
+ * bottom of the screen). Past that, `children` scroll while the title row and `actions` stay
+ * put, so on a short screen the action row still sits above the keyboard. When an input inside
+ * it is focused (use `TextInput`/`AmountInput`
  * from the UI kit, which switch to the sheet-aware input) the sheet rides on top of the
  * system keyboard, so the action row sits directly above it.
  *
@@ -312,7 +322,20 @@ export function Sheet({
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
   const keyboardVisible = useKeyboardState((s) => s.isVisible);
+  const keyboardHeight = useKeyboardState((s) => s.height);
+  const bottomPadding = keyboardVisible ? 12 : Math.max(insets.bottom, 12);
+  // The tallest the sheet's content can be: it rides on the keyboard and stops at the top inset.
+  const maxContentHeight =
+    frame.height -
+    insets.top -
+    HANDLE_HEIGHT -
+    (keyboardVisible ? keyboardHeight : 0);
+  // Scroll only when the content doesn't fit, so a sheet that fits drags exactly as before.
+  const [bodyHeight, setBodyHeight] = useState(0);
+  const [bodyContentHeight, setBodyContentHeight] = useState(0);
+  const bodyScrolls = bodyContentHeight > bodyHeight + 1;
   const [animatingOut, setClosing] = useState(false);
   const closing = closingProp ?? animatingOut;
   /** How far it has opened, for inputs that focus once it's up (see `TextInput`). */
@@ -402,12 +425,10 @@ export function Sheet({
     >
       <BottomSheetView
         // Above the keyboard the action row sits 12 from it; otherwise clear the home bar.
-        style={{
-          paddingBottom: keyboardVisible ? 12 : Math.max(insets.bottom, 12),
-        }}
+        style={{ paddingBottom: bottomPadding, maxHeight: maxContentHeight }}
       >
         <SheetStateContext value={sheetState}>
-          <View className={cn("gap-3 px-5", className)}>
+          <View className={cn("shrink gap-3 px-5", className)}>
             <View className="flex-row items-center justify-between gap-2">
               {onBack ? (
                 <Pressable
@@ -444,7 +465,18 @@ export function Sheet({
             </View>
             {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
             <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
-            {children}
+            <ScrollView
+              scrollEnabled={bodyScrolls}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={bodyScrolls}
+              // Bleed to the sheet's edges so a focus ring or chip shadow isn't clipped.
+              style={{ marginHorizontal: -20, flexGrow: 0, flexShrink: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+              onLayout={(e) => setBodyHeight(e.nativeEvent.layout.height)}
+              onContentSizeChange={(_w, h) => setBodyContentHeight(h)}
+            >
+              {children}
+            </ScrollView>
             {actions}
           </View>
         </SheetStateContext>

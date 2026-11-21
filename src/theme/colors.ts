@@ -31,6 +31,8 @@ export const COLORS = {
     accent: "#F2F1ED",
     accentForeground: "#111214",
     destructive: "#C93636",
+    /** Label on a solid destructive button (not on the canvas; dark mode needs dark text for contrast). */
+    destructiveForeground: "#FFFFFF",
     border: "#E7E6E1",
     input: "#E7E6E1",
     ring: "#4B3FE0",
@@ -101,6 +103,7 @@ export const COLORS = {
     accent: "#1F1F25",
     accentForeground: "#F4F4F6",
     destructive: "#FF7A7A",
+    destructiveForeground: "#0B0B0D",
     border: "#24242A",
     input: "#24242A",
     ring: "#8B83FF",

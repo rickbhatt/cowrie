@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -11,7 +11,7 @@ import {
   useControlledSheet,
 } from "@/components/ui/bottom-sheet";
 import { Button, StyledPressableScale } from "@/components/ui/button";
-import { CategoryChip, SelectChip } from "@/components/ui/chip";
+import { CategoryChip, ChipRow, SelectChip } from "@/components/ui/chip";
 import { DateButton } from "@/components/ui/date-button";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
@@ -212,6 +212,23 @@ export function ExpenseSheet() {
       ? [...visible, current]
       : visible;
   const quick = quickCategories(categories, recentIds, form.categoryId);
+
+  // A category picked from More takes the row's last slot, which can sit past the screen's
+  // edge: once the row and that chip are laid out, scroll just far enough to show it.
+  const categoryRowRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const categoryRow = useRef<{
+    width: number;
+    selected: { x: number; width: number } | null;
+  }>({ width: 0, selected: null });
+  const revealSelectedChip = () => {
+    const { width, selected } = categoryRow.current;
+    if (!width || !selected) return;
+    // The row has 20 of padding at its end.
+    const overflow = selected.x + selected.width + 20 - width;
+    if (overflow > 0) {
+      categoryRowRef.current?.scrollTo({ x: overflow, animated: false });
+    }
+  };
 
   const earliestCycleStart = cycles.at(-1)?.startDate;
   const minimumDate =
@@ -417,24 +434,42 @@ export function ExpenseSheet() {
             }
           />
 
-          <View
-            accessibilityRole="radiogroup"
+          {/* Scrolls sideways like the canvas row, so names show in full on narrow screens. */}
+          <ChipRow
+            ref={categoryRowRef}
             accessibilityLabel="Category"
-            className="flex-row items-center gap-2"
+            onLayout={(e) => {
+              categoryRow.current.width = e.nativeEvent.layout.width;
+              revealSelectedChip();
+            }}
           >
-            {quick.map((category) => (
-              <CategoryChip
-                key={category.id}
-                label={category.name}
-                color={category.color}
-                icon={category.icon}
-                selected={category.id === form.categoryId}
-                onPress={() => pickCategory(category.id)}
-                className="shrink"
-              />
-            ))}
+            {quick.map((category) => {
+              const selected = category.id === form.categoryId;
+              return (
+                <View
+                  key={category.id}
+                  onLayout={
+                    selected
+                      ? (e) => {
+                          categoryRow.current.selected = e.nativeEvent.layout;
+                          revealSelectedChip();
+                        }
+                      : undefined
+                  }
+                >
+                  <CategoryChip
+                    label={category.name}
+                    color={category.color}
+                    icon={category.icon}
+                    selected={selected}
+                    onPress={() => pickCategory(category.id)}
+                    className="max-w-[180px]"
+                  />
+                </View>
+              );
+            })}
             <MoreChip onPress={() => showPane("categories")} />
-          </View>
+          </ChipRow>
 
           <View className="flex-row items-center gap-1.5">
             <DateButton

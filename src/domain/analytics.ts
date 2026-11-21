@@ -643,6 +643,17 @@ export function formatPercent(value: number): string {
   return (value < 0 && rounded !== 0 ? "-" : "") + rounded + "%";
 }
 
+/**
+ * Spending as a share of income, like `formatPercent` but never rounded onto 100% unless
+ * spending equals income: 1.004 → "101%" (overspent), 0.996 → "99%" (still under).
+ */
+export function formatSpentOfIncome(value: number): string {
+  const rounded = Math.round(value * 100);
+  if (value > 1 && rounded <= 100) return "101%";
+  if (value < 1 && rounded >= 100) return "99%";
+  return formatPercent(value);
+}
+
 /** A change in a rate as whole percentage points, unsigned: 0.01 → "1 pt", 0.03 → "3 pts". */
 export function formatPoints(change: number): string {
   const points = Math.round(Math.abs(change) * 100);

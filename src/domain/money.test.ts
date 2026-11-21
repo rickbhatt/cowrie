@@ -139,6 +139,8 @@ describe("formatAmountInput", () => {
     ["0", "0"],
     ["00.5", "0.5"],
     ["₹ 1a2", "12"],
+    ["9999999999", "99,99,99,999"],
+    ["0001234567890.5", "12,34,56,789.5"],
   ])("%j → %j", (raw, expected) => {
     expect(formatAmountInput(raw)).toBe(expected);
   });

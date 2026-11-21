@@ -16,6 +16,7 @@ import {
   RUPEE,
   type Paise,
 } from "@/domain/money";
+import { setNativeText } from "@/lib/native-text";
 import { cn } from "@/lib/utils";
 
 /**
@@ -86,7 +87,7 @@ export function AmountInput({
    */
   const writeNative = (text: string, atEvent = eventCount.current) => {
     nativeText.current = text;
-    inputRef.current?.setNativeProps({ text, mostRecentEventCount: atEvent });
+    setNativeText(inputRef.current, text, atEvent);
   };
 
   // A value set from outside (cleared, or an expense loaded): show it. One the field reported

@@ -65,6 +65,12 @@ function CycleRow({
       <ProgressBar
         size="sm"
         value={item.spentOfIncome ?? 0}
+        // Red once spending passed the income, as in Cycle history.
+        fillClassName={
+          item.spentOfIncome !== null && item.spentOfIncome > 1
+            ? "bg-destructive"
+            : "bg-brand"
+        }
         className="w-11"
       />
       <View
