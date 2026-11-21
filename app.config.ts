@@ -79,6 +79,8 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
     // tab bar's colour shows through; ThemeProvider sets the button colour per theme.
     ["expo-navigation-bar", { enforceContrast: false }],
+    // Long-press the launcher icon → "Add expense" (canvas: extra entry points).
+    "./plugins/with-android-shortcuts.js",
     [
       "expo-font",
       {
