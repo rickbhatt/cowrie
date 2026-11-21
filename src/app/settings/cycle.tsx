@@ -1,5 +1,7 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 
+import { CycleEndSheet } from "@/components/settings/cycle-end-sheet";
 import {
   cycleCountLabel,
   repeatValue,
@@ -9,13 +11,19 @@ import {
   SettingsFootnote,
   SettingsPage,
 } from "@/components/settings/settings-parts";
+import { useControlledSheet } from "@/components/ui/bottom-sheet";
 import { Card } from "@/components/ui/card";
-import { ListRow, ListSectionLabel } from "@/components/ui/list-row";
+import {
+  ListDivider,
+  ListRow,
+  ListSectionLabel,
+} from "@/components/ui/list-row";
 import { useCurrentCycle, useCycleRepeat, useCycles, useToday } from "@/data";
+import { formatDayMonth } from "@/domain/dates";
 
 /**
- * Settings → Cycle: this cycle's dates, how the next one repeats it, and the way into the
- * cycle history.
+ * Settings → Cycle: this cycle's dates, how the next one repeats it, the way to change its
+ * end date, and the way into the cycle history.
  */
 export default function CycleSettings() {
   const router = useRouter();
@@ -23,6 +31,10 @@ export default function CycleSettings() {
   const current = useCurrentCycle(today);
   const repeat = useCycleRepeat(today);
   const cycles = useCycles();
+  const [endSheetOpen, setEndSheetOpen] = useState(false);
+  const endSheet = useControlledSheet(endSheetOpen, () =>
+    setEndSheetOpen(false),
+  );
 
   return (
     <SettingsPage title="Cycle">
@@ -31,13 +43,17 @@ export default function CycleSettings() {
       ) : null}
       <Card variant="list" className="overflow-hidden py-0">
         <ListRow
-          title="Repeats"
-          value={repeat ? repeatValue(repeat) : ""}
+          title="Change end date"
+          value={current ? formatDayMonth(current.endDate) : ""}
+          chevron
+          onPress={current ? () => setEndSheetOpen(true) : undefined}
         />
+        <ListDivider />
+        <ListRow title="Repeats" value={repeat ? repeatValue(repeat) : ""} />
       </Card>
       <SettingsFootnote>
         Each new cycle repeats this one: the same calendar month, or the same
-        number of days.
+        number of days. Move this cycle&apos;s end to change the range.
       </SettingsFootnote>
 
       <Card variant="list" className="mt-2 overflow-hidden py-0">
@@ -48,6 +64,15 @@ export default function CycleSettings() {
           onPress={() => router.push("/cycles")}
         />
       </Card>
+
+      {current ? (
+        <CycleEndSheet
+          sheet={endSheet}
+          current={current}
+          today={today}
+          onClose={() => setEndSheetOpen(false)}
+        />
+      ) : null}
     </SettingsPage>
   );
 }

@@ -60,6 +60,27 @@ jest.mock("pressto", () => {
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
+// The native picker: a button that picks `mockPickDate`, standing in for the system picker.
+let mockPickDate = new Date(2026, 10, 27, 12);
+jest.mock("@expo/ui/community/datetime-picker", () => {
+  const { Pressable, Text } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    DateTimePicker: ({
+      onValueChange,
+    }: {
+      onValueChange: (event: unknown, date: Date) => void;
+    }) => (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onValueChange({}, mockPickDate)}
+      >
+        <Text>Pick a date</Text>
+      </Pressable>
+    ),
+  };
+});
+
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
 );
@@ -162,6 +183,88 @@ describe("Cycle settings", () => {
 
     expect(screen.getByText("This cycle · 25 Oct – 27 Nov")).toBeOnTheScreen();
     expect(screen.getByText("Every 34 days")).toBeOnTheScreen();
+  });
+});
+
+describe("Cycle end date sheet", () => {
+  async function pickEnd(date: Date) {
+    mockPickDate = date;
+    await fireEvent.press(screen.getByText("Change end date"));
+    await fireEvent.press(screen.getByLabelText(/^Date: /));
+    await fireEvent.press(screen.getByText("Pick a date"));
+  }
+
+  it("shows this cycle's end and the next cycle", async () => {
+    await setup();
+    await renderScreen(CycleSettings);
+
+    expect(screen.getByText("24 Nov")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Date: Tue, 24 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("25 Nov – 24 Dec")).toBeOnTheScreen();
+    expect(screen.getByText("Repeats monthly")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Later cycles repeat this range. Past cycles keep their dates.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("moves the end and previews the next cycle repeating the new range", async () => {
+    await setup();
+    await renderScreen(CycleSettings);
+
+    await pickEnd(new Date(2026, 10, 27, 12));
+    expect(screen.getByLabelText("Date: Fri, 27 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("25 Oct – 27 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("28 Nov – 31 Dec")).toBeOnTheScreen();
+    expect(screen.getByText("Repeats every 34 days")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Save"));
+    const cycles = listCycles();
+    expect(cycles[0]).toMatchObject({
+      startDate: "2026-10-25",
+      endDate: "2026-11-27",
+    });
+    expect(cycles[1]).toMatchObject({
+      startDate: "2026-09-25",
+      endDate: "2026-10-24",
+    });
+    expect(useSnackbarStore.getState().current?.message).toBe("Cycle updated");
+    expect(screen.getByText("Every 34 days")).toBeOnTheScreen();
+  });
+
+  it("ends early: a new cycle starts today with the range from before", async () => {
+    await setup();
+    await renderScreen(CycleSettings);
+
+    await pickEnd(new Date(2026, 10, 15, 12));
+    expect(screen.getByLabelText("Date: Yesterday")).toBeOnTheScreen();
+    expect(screen.getByText("25 Oct – 15 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("16 Nov – 15 Dec")).toBeOnTheScreen();
+    expect(screen.getByText("Repeats monthly")).toBeOnTheScreen();
+    expect(screen.getByText(/a new one starts today/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Save"));
+    expect(getCycleForDate(mockToday)).toMatchObject({
+      startDate: "2026-11-16",
+      endDate: "2026-12-15",
+    });
+    expect(getCycleForDate("2026-11-15")).toMatchObject({
+      startDate: "2026-10-25",
+      endDate: "2026-11-15",
+    });
+    expect(listCycles()).toHaveLength(3);
+  });
+
+  it("saves nothing when the end is unchanged", async () => {
+    await setup();
+    const before = listCycles();
+    await renderScreen(CycleSettings);
+
+    await fireEvent.press(screen.getByText("Change end date"));
+    await fireEvent.press(screen.getByText("Save"));
+    expect(listCycles()).toEqual(before);
+    expect(useSnackbarStore.getState().current).toBeNull();
   });
 });
 

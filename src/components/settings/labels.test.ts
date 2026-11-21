@@ -1,7 +1,10 @@
+import { changeCycleEnd } from "@/domain/cycles";
+
 import {
   budgetValue,
   categoriesRowCaption,
   cycleCountLabel,
+  cycleEndPreview,
   cycleRowCaption,
   incomeBudgetRowCaption,
   repeatValue,
@@ -64,5 +67,43 @@ describe("Settings hub captions", () => {
   it("counts cycles", () => {
     expect(cycleCountLabel(1)).toBe("1 cycle");
     expect(cycleCountLabel(5)).toBe("5 cycles");
+  });
+});
+
+describe("cycleEndPreview", () => {
+  const current = { startDate: "2026-11-14", endDate: "2026-12-13" };
+
+  it("shows a moved end and the next cycle repeating the new range", () => {
+    expect(
+      cycleEndPreview(changeCycleEnd(current, "2026-11-20", "2026-12-16", 14)),
+    ).toEqual({
+      thisCycle: "14 Nov – 16 Dec",
+      next: "17 Dec – 18 Jan",
+      repeat: "Repeats every 33 days",
+      note: "Later cycles repeat this range. Past cycles keep their dates.",
+    });
+  });
+
+  it("keeps a calendar month monthly", () => {
+    expect(
+      cycleEndPreview(changeCycleEnd(current, "2026-11-20", "2026-12-13", 14)),
+    ).toMatchObject({
+      thisCycle: "14 Nov – 13 Dec",
+      next: "14 Dec – 13 Jan",
+      repeat: "Repeats monthly",
+    });
+  });
+
+  it("starts a new cycle today when the cycle ends early", () => {
+    const preview = cycleEndPreview(
+      changeCycleEnd(current, "2026-11-21", "2026-11-20", 14),
+    );
+    expect(preview).toMatchObject({
+      thisCycle: "14 Nov – 20 Nov",
+      next: "21 Nov – 20 Dec",
+      repeat: "Repeats monthly",
+    });
+    expect(preview.note).toMatch(/new one starts today/);
+    expect(preview.note).toMatch(/range from before/);
   });
 });

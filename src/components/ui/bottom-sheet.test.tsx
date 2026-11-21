@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { BackHandler } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -173,6 +173,36 @@ describe("Sheet: Android back", () => {
     await pressBack();
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it("lets back through to the screen while the sheet is closing", async () => {
+    const { pressBack, listeners } = spyOnBack();
+    const screenBack = jest.fn(() => true);
+    listeners.push(screenBack);
+    const { onUserClose, rerender } = await setup(true);
+
+    await pressBack(); // closes the sheet
+    expect(onUserClose).toHaveBeenCalledTimes(1);
+    await rerender(false); // the store is closed; the sheet is sliding away
+
+    await pressBack(); // goes back on the screen
+    expect(screenBack).toHaveBeenCalledTimes(1);
+    expect(onUserClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets back through once its close button is pressed (no store)", async () => {
+    const { pressBack, listeners } = spyOnBack();
+    const screenBack = jest.fn(() => true);
+    listeners.push(screenBack);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet ref={{ current: null }} title="Test" />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(screen.getByLabelText("Close"));
+    await pressBack();
+    expect(screenBack).toHaveBeenCalledTimes(1);
   });
 
   it("stops listening once the sheet's content unmounts", async () => {

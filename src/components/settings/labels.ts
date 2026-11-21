@@ -5,7 +5,7 @@
 import { money } from "@/components/home/labels";
 import { cycleRepeatLabel } from "@/components/cycles/labels";
 import type { ThemePreference } from "@/data";
-import type { CycleRepeat } from "@/domain/cycles";
+import type { CycleEndChange, CycleRepeat } from "@/domain/cycles";
 import { formatDateRange, type CalendarDate } from "@/domain/dates";
 import type { Paise } from "@/domain/money";
 
@@ -68,6 +68,29 @@ export const THEME_LABELS = {
   dark: "Dark",
   system: "System",
 } as const satisfies Record<ThemePreference, string>;
+
+/**
+ * The Cycle end date sheet's preview of a change: this cycle with its new end, the next
+ * cycle, how it repeats, and the note under the card.
+ */
+export function cycleEndPreview(change: CycleEndChange): {
+  thisCycle: string;
+  next: string;
+  repeat: string;
+  note: string;
+} {
+  return {
+    thisCycle: formatDateRange(
+      change.current.startDate,
+      change.current.endDate,
+    ),
+    next: formatDateRange(change.next.startDate, change.next.endDate),
+    repeat: cycleRepeatLabel(change.repeat),
+    note: change.endedEarly
+      ? "This cycle ends yesterday, so a new one starts today. It repeats this cycle's range from before. Past cycles keep their dates."
+      : "Later cycles repeat this range. Past cycles keep their dates.",
+  };
+}
 
 /** "Cycle history" row's value: "5 cycles", "1 cycle". */
 export function cycleCountLabel(count: number): string {

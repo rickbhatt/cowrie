@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { Text } from "@/components/ui/text";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
 
@@ -143,17 +144,27 @@ function Backdrop({
  * never reaches the screen behind. Rendered inside the sheet's content, so it's only listening
  * while the sheet is presented. Android calls the newest listener first, so a sheet over a
  * sheet, or a dialog/menu over a sheet (they listen when they open), handles back first.
+ *
+ * While the sheet is closing (`enabled` false) its content is still mounted, but back passes
+ * through to the screen, so a quick back right after closing still navigates.
  */
-function SheetBackHandler({ onBack }: { onBack: () => void }) {
-  const onBackRef = useRef(onBack);
+function SheetBackHandler({
+  onBack,
+  enabled,
+}: {
+  onBack: () => void;
+  enabled: boolean;
+}) {
+  const latest = useRef({ onBack, enabled });
   useEffect(() => {
-    onBackRef.current = onBack;
+    latest.current = { onBack, enabled };
   });
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        onBackRef.current();
+        if (!latest.current.enabled) return false;
+        latest.current.onBack();
         return true;
       },
     );
@@ -224,6 +235,7 @@ export function Sheet({
     onCloseStartRef.current = onCloseStart;
   });
   const close = () => {
+    setClosing(true);
     onCloseStart?.();
     ref.current?.close();
   };
@@ -286,6 +298,7 @@ export function Sheet({
                 accessibilityRole="button"
                 accessibilityLabel={backLabel}
                 hitSlop={4}
+                onPressIn={() => triggerHaptic("light")}
                 onPress={onBack}
                 className="-ml-2 size-9 items-center justify-center rounded-chip active:opacity-60"
               >
@@ -306,6 +319,7 @@ export function Sheet({
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
               hitSlop={4}
+              onPressIn={() => triggerHaptic("light")}
               onPress={close}
               className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
             >
@@ -313,7 +327,7 @@ export function Sheet({
             </Pressable>
           </View>
           {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
-          <SheetBackHandler onBack={onBack ?? close} />
+          <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
           {children}
           {actions}
         </View>
