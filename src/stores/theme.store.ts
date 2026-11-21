@@ -1,7 +1,8 @@
 import { create } from "zustand";
 
-/** "system" follows the OS setting; "light"/"dark" override it for the app. */
-export type ThemePreference = "system" | "light" | "dark";
+import type { ThemePreference } from "@/data";
+
+export type { ThemePreference };
 
 type ThemeStore = {
   preference: ThemePreference;
@@ -9,8 +10,9 @@ type ThemeStore = {
 };
 
 /**
- * Theme override (UI state). `ThemeProvider` applies it. Not persisted yet: Settings (T18)
- * stores it in the `settings` table and hydrates this store on launch.
+ * The theme override `ThemeProvider` applies (UI state). The saved choice lives in the
+ * `settings` table (`setThemePreference`); `DatabaseGate` copies it here on launch and
+ * whenever it changes, so screens write through the data layer, not this store.
  */
 export const useThemeStore = create<ThemeStore>((set) => ({
   preference: "system",

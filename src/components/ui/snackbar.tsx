@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeOutDown, SlideInDown } from "react-native-reanimated";
+import Animated, {
+  FadeOutDown,
+  withSpring,
+  withTiming,
+  type EntryAnimationsValues,
+  type LayoutAnimation,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
@@ -65,8 +71,28 @@ export function Snackbar({
   );
 }
 
+/** How far the snackbar rises as it comes in. */
+const RISE = 24;
+
 /**
- * Renders the current snackbar from the store, sliding up with a spring and leaving after
+ * Comes in with a short rise and a fade: a well-damped spring (damping ratio ≈ 0.8), so it
+ * settles with at most a hair of overshoot instead of bouncing.
+ */
+function enter(_values: EntryAnimationsValues): LayoutAnimation {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: RISE }] },
+    animations: {
+      opacity: withTiming(1, { duration: 160 }),
+      transform: [
+        { translateY: withSpring(0, { damping: 28, stiffness: 300 }) },
+      ],
+    },
+  };
+}
+
+/**
+ * Renders the current snackbar from the store, rising in and leaving after
  * 5 s. Mount once near the root; `bottom` lifts it over a tab bar.
  */
 export function SnackbarHost({ bottom }: { bottom?: number }) {
@@ -88,7 +114,7 @@ export function SnackbarHost({ bottom }: { bottom?: number }) {
   return (
     <Animated.View
       key={current.id}
-      entering={SlideInDown.springify().damping(18)}
+      entering={enter}
       exiting={FadeOutDown.duration(180)}
       pointerEvents="box-none"
       className="absolute right-4 left-4"

@@ -12,9 +12,9 @@ import { id, timestamps } from "./columns";
 import { users } from "./users.models";
 
 /**
- * A book of entries. Phase 1 has one, "Personal". `cycle_start_day` is the day cycles
- * start, usually when the main income arrives (1–31; 29–31 clamp to the month's last
- * day); onboarding sets it.
+ * A book of entries. Phase 1 has one, "Personal". `cycle_start_day` is the day of the month
+ * monthly cycles start on (1–31; 29–31 clamp to the month's last day and come back
+ * afterwards). It's set automatically from the cycles' ranges and never shown as a setting.
  */
 export const ledgers = sqliteTable(
   "ledgers",

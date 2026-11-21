@@ -22,6 +22,7 @@ export const CATEGORY_ICONS = {
   plane: { family: "Ionicons", name: "airplane-outline" },
   phone: { family: "Ionicons", name: "phone-portrait-outline" },
   paw: { family: "Ionicons", name: "paw-outline" },
+  tag: { family: "Ionicons", name: "pricetag-outline" },
 } as const satisfies Record<CategoryIcon, IconGlyph>;
 
 const FALLBACK: IconGlyph = { family: "Ionicons", name: "pricetag-outline" };

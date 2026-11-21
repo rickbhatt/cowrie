@@ -31,6 +31,8 @@ export const COLORS = {
     accent: "#F2F1ED",
     accentForeground: "#111214",
     destructive: "#C93636",
+    /** Label on a solid destructive button (not on the canvas; dark mode needs dark text for contrast). */
+    destructiveForeground: "#FFFFFF",
     border: "#E7E6E1",
     input: "#E7E6E1",
     ring: "#4B3FE0",
@@ -57,9 +59,12 @@ export const COLORS = {
     destructiveSoft: "#FCE6E6",
     /** Text on destructive-soft badges. */
     destructiveStrong: "#B02E2E",
-    tabBar: "#FFFFFFD1",
+    /** Solid (the canvas has it translucent; changed 2026-11-20 for legibility). */
+    tabBar: "#FFFFFF",
     tabBarBorder: "#1112140F",
     tabInactive: "#6A6C72",
+    /** Glow under the centre Add button. */
+    fabGlow: "#4B3FE08C",
 
     /** Search field and the Appearance segmented control (sits on the background). */
     field: "#ECEBE6",
@@ -74,6 +79,13 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+
+    /** Dashed placeholder borders (no-income cards), empty "—%". */
+    borderStrong: "#CFCEC8",
+    /** Muted amounts: ₹0, "—" when there's no income. */
+    subtle: "#6A6C72",
+    /** Brand-tinted outline (empty-state illustration). */
+    brandLine: "#D9D5FF",
   },
   dark: {
     background: "#0B0B0D",
@@ -91,6 +103,7 @@ export const COLORS = {
     accent: "#1F1F25",
     accentForeground: "#F4F4F6",
     destructive: "#FF7A7A",
+    destructiveForeground: "#0B0B0D",
     border: "#24242A",
     input: "#24242A",
     ring: "#8B83FF",
@@ -109,9 +122,10 @@ export const COLORS = {
     warningStrong: "#F5B23D",
     destructiveSoft: "#FF7A7A24",
     destructiveStrong: "#FF7A7A",
-    tabBar: "#141417CC",
+    tabBar: "#141417",
     tabBarBorder: "#FFFFFF12",
     tabInactive: "#8E9099",
+    fabGlow: "#5B50F0B3",
 
     field: "#1B1B20",
     segmentOn: "#2C2C34",
@@ -122,6 +136,10 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+
+    borderStrong: "#3A3A42",
+    subtle: "#8E9099",
+    brandLine: "#3B3670",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;
 

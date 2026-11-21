@@ -2,6 +2,7 @@ import { newId } from "@/db/id";
 import type { Category } from "@/db/models/categories.models";
 import * as mutations from "@/db/mutations/categories.mutations";
 import * as queries from "@/db/queries/categories.queries";
+import { recentCategoryIds } from "@/db/queries/expenses.queries";
 import type { Executor } from "@/db/types";
 import type { CategoryIcon } from "@/domain/entries";
 import { isCategoryColor, type CategoryColor } from "@/theme/categories";
@@ -121,8 +122,9 @@ export function reorderCategories(ids: readonly string[]): void {
 }
 
 /**
- * Soft-deletes a category. Its past expenses keep it (and show its name), but it leaves
- * every list. `restoreCategory` undoes this.
+ * Soft-deletes a category, in use or not. It leaves every list, but its expenses are kept
+ * and still show it (name, icon, colour) until they're moved to another category in Edit
+ * expense. `restoreCategory` undoes this.
  */
 export function deleteCategory(id: string): void {
   write(["categories"], (tx) => {
@@ -161,5 +163,23 @@ export function useCategory(id: string | undefined): Category | undefined {
     ["categories"],
     (db) => (id ? queries.getCategory(db, id) : undefined),
     [id],
+  );
+}
+
+/** Category ids by when an expense was last added in them, most recent first. */
+export function getRecentCategoryIds(limit: number): string[] {
+  const db = getDatabase();
+  return recentCategoryIds(db, getSession(db).ledgerId, limit);
+}
+
+/**
+ * Category ids by when an expense was last added in them, most recent first, live (the Add
+ * expense sheet's quick row). May name hidden or deleted categories; filter by the list.
+ */
+export function useRecentCategoryIds(limit: number): string[] {
+  return useLiveQuery(
+    ["expenses", "settings"],
+    (db) => recentCategoryIds(db, getSession(db).ledgerId, limit),
+    [limit],
   );
 }

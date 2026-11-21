@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { incomes, type NewIncome } from "../models/incomes.models";
 import type { Executor } from "../types";
@@ -28,3 +28,11 @@ export const softDeleteIncome = (db: Executor, id: string, at?: Date) =>
 
 export const restoreIncome = (db: Executor, id: string) =>
   restore(db, incomes, id);
+
+/** Deletes incomes outright (dev sample data only; the app soft-deletes). */
+export function purgeIncomes(db: Executor, ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  db.delete(incomes)
+    .where(inArray(incomes.id, [...ids]))
+    .run();
+}

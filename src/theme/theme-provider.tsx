@@ -1,3 +1,4 @@
+import { NavigationBar } from "expo-navigation-bar";
 import { ThemeProvider as NavigationThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ReactNode } from "react";
@@ -40,6 +41,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NavigationThemeProvider value={NAV_THEME[scheme]}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      {/* Android: the bar is transparent (enforceContrast off); light theme gets dark buttons. */}
+      <NavigationBar style={scheme} />
       {children}
     </NavigationThemeProvider>
   );

@@ -4,12 +4,19 @@ import {
   addCategory,
   deleteCategory,
   getCategory,
+  getRecentCategoryIds,
   listCategories,
   reorderCategories,
   restoreCategory,
   updateCategory,
 } from "./categories";
 import { NotFoundError } from "./errors";
+import {
+  addExpense,
+  deleteExpense,
+  getExpense,
+  updateExpense,
+} from "./expenses";
 import { countRows, setupData } from "./test-utils";
 
 const names = (query?: Parameters<typeof listCategories>[0]) =>
@@ -107,11 +114,63 @@ describe("categories repository", () => {
     expect(() => restoreCategory(first.id)).toThrow(NotFoundError);
   });
 
+  it("deletes a category in use, keeping its expenses until they're moved", async () => {
+    await setupData();
+    const [food, groceries] = listCategories();
+    const id = addExpense({
+      amountPaise: 10_000,
+      date: "2026-11-02",
+      categoryId: food.id,
+      paymentMethod: "upi",
+    });
+    deleteCategory(food.id);
+    expect(names()).not.toContain(food.name);
+    expect(getExpense(id)).toMatchObject({
+      deletedAt: null,
+      category: { name: food.name },
+    });
+
+    // Moved to another category later, from Edit expense.
+    updateExpense(id, { categoryId: groceries.id });
+    expect(getExpense(id)?.category.name).toBe(groceries.name);
+  });
+
   it("puts a new category after the live ones, ignoring deleted ones", async () => {
     await setupData();
     const all = listCategories();
     deleteCategory(all.at(-1)!.id);
     const id = addCategory({ name: "Pets", icon: "paw", color: "teal" });
     expect(getCategory(id)?.sortOrder).toBe(all.length - 1);
+  });
+});
+
+describe("getRecentCategoryIds", () => {
+  it("orders categories by their latest expense, ignoring deleted ones", async () => {
+    const { raw } = await setupData();
+    const [food, groc, trans] = listCategories().map((c) => c.id);
+    expect(getRecentCategoryIds(5)).toEqual([]);
+
+    const add = (categoryId: string, createdAt: number) => {
+      const id = addExpense({
+        amountPaise: 10_000,
+        date: "2026-11-02",
+        categoryId,
+        paymentMethod: "upi",
+      });
+      raw.exec(
+        `UPDATE expenses SET created_at = ${createdAt} WHERE id = '${id}'`,
+      );
+      return id;
+    };
+    add(food, 1_000);
+    add(groc, 2_000);
+    add(food, 3_000);
+    const latest = add(trans, 4_000);
+
+    expect(getRecentCategoryIds(5)).toEqual([trans, food, groc]);
+    expect(getRecentCategoryIds(2)).toEqual([trans, food]);
+
+    deleteExpense(latest);
+    expect(getRecentCategoryIds(5)).toEqual([food, groc]);
   });
 });

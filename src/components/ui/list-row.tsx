@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableOpacity } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
 
@@ -99,6 +100,7 @@ export function ListRow({
         accessibilityLabel ??
         [title, subtitle, amount ?? value].filter(Boolean).join(", ")
       }
+      onPressIn={() => triggerHaptic("light")}
       onPress={onPress}
       onLongPress={onLongPress}
       className={classes}

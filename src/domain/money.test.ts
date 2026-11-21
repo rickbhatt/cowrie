@@ -1,6 +1,7 @@
 import {
   formatAmountInput,
   formatINR,
+  formatINRCompact,
   groupIndian,
   paiseToRupees,
   parseRupees,
@@ -138,11 +139,39 @@ describe("formatAmountInput", () => {
     ["0", "0"],
     ["00.5", "0.5"],
     ["₹ 1a2", "12"],
+    ["9999999999", "99,99,99,999"],
+    ["0001234567890.5", "12,34,56,789.5"],
   ])("%j → %j", (raw, expected) => {
     expect(formatAmountInput(raw)).toBe(expected);
   });
 
   it("round-trips through parseRupees", () => {
     expect(parseRupees(formatAmountInput("125000.5"))).toBe(12500050);
+  });
+});
+
+describe("formatINRCompact", () => {
+  it("keeps amounts under a thousand whole", () => {
+    expect(formatINRCompact(0)).toBe("₹0");
+    expect(formatINRCompact(80_000)).toBe("₹800");
+    expect(formatINRCompact(99_949)).toBe("₹999");
+  });
+
+  it("shortens thousands, lakhs and crores", () => {
+    expect(formatINRCompact(1_840_000)).toBe("₹18.4k");
+    expect(formatINRCompact(4_600_000)).toBe("₹46k");
+    expect(formatINRCompact(12_500_000)).toBe("₹1.25L");
+    expect(formatINRCompact(15_000_000)).toBe("₹1.5L");
+    expect(formatINRCompact(2_500_000_000)).toBe("₹2.5Cr");
+  });
+
+  it("moves up a unit when rounding reaches 100", () => {
+    expect(formatINRCompact(9_996_000)).toBe("₹1L");
+    expect(formatINRCompact(999_999_900)).toBe("₹1Cr");
+  });
+
+  it("keeps the sign of negative amounts", () => {
+    expect(formatINRCompact(-145_000)).toBe("-₹1.5k");
+    expect(formatINRCompact(-20)).toBe("₹0");
   });
 });

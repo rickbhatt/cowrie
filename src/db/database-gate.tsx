@@ -4,8 +4,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
-import { ensureCycles, setDatabase, useCycleKeeper } from "@/data";
+import {
+  ensureCycles,
+  getThemePreference,
+  setDatabase,
+  useCycleKeeper,
+  useThemePreference,
+} from "@/data";
 import { toCalendarDate } from "@/domain/dates";
+import { useThemeStore } from "@/stores/theme.store";
 
 import { db, expoDb } from "./client";
 import migrations from "./migrations/migrations";
@@ -19,18 +26,30 @@ type DatabaseState =
 /**
  * Applies pending migrations and the idempotent first-launch seed, hands the database to
  * the data layer, and creates the cycles due today, so screens have a current cycle on
- * their first render.
+ * their first render. The saved theme is applied before the app first renders.
  */
 async function prepareDatabase() {
   await migrate(db, migrations);
   seedDatabase(db);
   setDatabase(db);
   ensureCycles(toCalendarDate());
+  useThemeStore.getState().setPreference(getThemePreference());
 }
 
-/** Rendered once the database is ready: keeps cycle rows current as days pass. */
+/** Keeps the theme store on the saved theme (Settings → Appearance writes it). */
+function useThemeSync() {
+  const preference = useThemePreference();
+  const setPreference = useThemeStore((s) => s.setPreference);
+  useEffect(() => setPreference(preference), [preference, setPreference]);
+}
+
+/**
+ * Rendered once the database is ready: keeps cycle rows current as days pass and the
+ * theme on the saved choice.
+ */
 function Ready({ children }: { children: ReactNode }) {
   useCycleKeeper();
+  useThemeSync();
   return children;
 }
 
@@ -62,7 +81,7 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
 
   if (state.status === "error") {
     return (
-      <View className="bg-background flex-1 items-center justify-center gap-2 px-6">
+      <View className="flex-1 items-center justify-center gap-2 bg-background px-6">
         <Text variant="h4">Couldn’t open your data</Text>
         <Text variant="muted">{state.error.message}</Text>
       </View>
@@ -70,7 +89,7 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
   }
 
   if (state.status === "pending") {
-    return <View className="bg-background flex-1" />;
+    return <View className="flex-1 bg-background" />;
   }
 
   return <Ready>{children}</Ready>;

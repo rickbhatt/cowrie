@@ -9,6 +9,8 @@ const variant = process.env.APP_VARIANT;
 const BASE_ID = "com.ritankar.wallettrace";
 const BASE_NAME = "WalletTrace";
 
+const EAS_PROJECT_ID = "f0b4c120-0a12-42f2-95fd-478f259d5399";
+
 const getUniqueIdentifier = () => {
   switch (variant) {
     case "dev":
@@ -76,6 +78,9 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-sqlite",
+    // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
+    // tab bar's colour shows through; ThemeProvider sets the button colour per theme.
+    ["expo-navigation-bar", { enforceContrast: false }],
     [
       "expo-font",
       {
@@ -119,7 +124,17 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
     reactCompiler: true,
   },
+  extra: {
+    ...config.extra,
+    eas: { projectId: EAS_PROJECT_ID },
+  },
   owner: "ritankar",
+  // EAS Update. With "appVersion" an update only reaches builds with the same `version`,
+  // so bump `version` whenever native code changes (new native package, SDK upgrade).
+  runtimeVersion: { policy: "appVersion" },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+  },
 });
 
 export default getConfig;

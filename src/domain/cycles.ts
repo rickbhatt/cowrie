@@ -1,16 +1,20 @@
 /**
- * The cycle engine. A cycle runs from the cycle start day to the day before the next one,
- * both dates inclusive (25 Oct – 24 Nov). A start day of 29–31 clamps to the month's last
- * day. The start day is whenever the user's main income usually arrives; the app doesn't
- * assume it's a salary.
+ * The cycle engine. A cycle is a date range with both ends included (14 Nov – 13 Dec). The
+ * first one is picked by the user (until onboarding exists, the calendar month from the
+ * ledger's day of the month); each new cycle starts the day after the previous one ends and
+ * repeats its range:
  *
- * Cycles are stored as rows and created on demand: each new cycle starts the day after the
- * previous one ends and runs to the day before the next start date. Changing the start day
- * or starting a cycle today moves cycle boundaries; there are never bridge cycles. Entries
- * belong to a cycle by date only, so moving a boundary (or editing an entry's date) moves
- * entries between cycles with no extra work.
+ * - A range of exactly one calendar month repeats as a calendar month. A start on the
+ *   29th–31st clamps to the month's last day in shorter months and comes back afterwards
+ *   (31 Jan – 27 Feb, 28 Feb – 30 Mar, 31 Mar – 29 Apr), so the ledger keeps that day of the
+ *   month ("month day") and passes it in.
+ * - Any other range repeats with the same number of days.
  *
- * Pure functions: callers pass "today" and the start day.
+ * The only way to change cycles is to move the current cycle's end (`changeCycleEnd`).
+ * Finished cycles never change. There are never bridge cycles or gaps. Entries belong to a
+ * cycle by date only, so moving a boundary moves entries between cycles with no extra work.
+ *
+ * Pure functions: callers pass "today" and the month day.
  */
 
 import {
@@ -92,7 +96,10 @@ export function isCycleStartDate(
   return cycleStartDateOnOrBefore(date, startDay) === date;
 }
 
-/** The regular cycle containing `date`, from the start day alone (no stored rows). */
+/**
+ * The calendar-month cycle containing `date` for a month day. The first cycle, until the
+ * user picks one in onboarding.
+ */
 export function naturalCycleFor(
   date: CalendarDate,
   startDay: number,
@@ -104,20 +111,80 @@ export function naturalCycleFor(
   };
 }
 
+/** How a cycle's range repeats: as a calendar month from a day of the month, or as N days. */
+export type CycleRepeat =
+  | { kind: "monthly"; monthDay: number }
+  | { kind: "days"; days: number };
+
+/** The calendar month starting on `startDate`, for a month day it is a start date of. */
+function monthFrom(startDate: CalendarDate, monthDay: number): CycleRange {
+  return {
+    startDate,
+    endDate: addDays(nextCycleStartDate(startDate, monthDay), -1),
+  };
+}
+
 /**
- * The cycle after `previous`: starts the next day and ends the day before the next start
- * date. `previous` normally ends the day before a start date (`changeCycleStartDay` keeps
- * it that way), so this is a full cycle.
+ * The month day a range is exactly one calendar month for, or null if it isn't one.
+ * `monthDay` (the ledger's) is tried first, so 28 Feb – 30 Mar reads as the 31st; then the
+ * start's own day, and for a start on a month's last day the later days too.
+ */
+export function calendarMonthDay(
+  range: CycleRange,
+  monthDay: number,
+): number | null {
+  const { year, month, day } = parseDate(range.startDate);
+  const candidates = [monthDay, day];
+  if (day === daysInMonth(year, month)) {
+    for (let d = day + 1; d <= MAX_CYCLE_START_DAY; d++) candidates.push(d);
+  }
+  for (const d of candidates) {
+    if (!isCycleStartDay(d) || !isCycleStartDate(range.startDate, d)) continue;
+    if (monthFrom(range.startDate, d).endDate === range.endDate) return d;
+  }
+  return null;
+}
+
+/** How the cycle after `range` repeats it. */
+export function cycleRepeat(range: CycleRange, monthDay: number): CycleRepeat {
+  assertCycleStartDay(monthDay);
+  const day = calendarMonthDay(range, monthDay);
+  return day === null
+    ? { kind: "days", days: cycleLength(range) }
+    : { kind: "monthly", monthDay: day };
+}
+
+/** A cycle starting on `startDate` that repeats as `repeat` says. */
+function cycleFrom(startDate: CalendarDate, repeat: CycleRepeat): CycleRange {
+  return repeat.kind === "monthly"
+    ? monthFrom(startDate, repeat.monthDay)
+    : { startDate, endDate: addDays(startDate, repeat.days - 1) };
+}
+
+/**
+ * The cycle after `previous`: starts the next day and repeats its range (a calendar month,
+ * or the same number of days).
  */
 export function nextCycleAfter(
   previous: CycleRange,
+  monthDay: number,
+): CycleRange {
+  return cycleFrom(
+    addDays(previous.endDate, 1),
+    cycleRepeat(previous, monthDay),
+  );
+}
+
+/**
+ * The cycle before `next`: ends the day before it starts and begins on the start date on or
+ * before that day. Used to back-fill earlier cycles (dev sample history).
+ */
+export function previousCycleBefore(
+  next: CycleRange,
   startDay: number,
 ): CycleRange {
-  const startDate = addDays(previous.endDate, 1);
-  return {
-    startDate,
-    endDate: addDays(nextCycleStartDate(startDate, startDay), -1),
-  };
+  const endDate = addDays(next.startDate, -1);
+  return { startDate: cycleStartDateOnOrBefore(endDate, startDay), endDate };
 }
 
 /** Days in a cycle, counting both ends. */
@@ -161,9 +228,9 @@ function latest<T extends CycleRange>(cycles: readonly T[]): T | undefined {
 
 /**
  * The cycle rows to create so that `today` is covered. With no cycles yet, that's the
- * regular cycle containing today. Otherwise it's every cycle from the day after the latest
- * one ends up to the one containing today (none if today is already covered). New cycles
- * get `defaultBudgetPaise`.
+ * calendar month containing today (from `monthDay`). Otherwise it's every cycle from the day
+ * after the latest one ends up to the one containing today, each repeating the range before
+ * it (none if today is already covered). New cycles get `defaultBudgetPaise`.
  */
 export function planMissingCycles(
   existing: readonly CycleRange[],
@@ -188,136 +255,76 @@ export function planMissingCycles(
   return planned;
 }
 
-export type StartCycleTodayInput = {
-  /** The cycle containing today. */
+export type CycleEndChange = {
+  /** The current cycle with its new end (same start). */
   current: CycleRange;
-  /** The cycle right before it, if there is one. */
-  previous?: CycleRange | null;
-  today: CalendarDate;
-  startDay: number;
-  /** Whether the current cycle has income dated before today. */
-  hasIncomeBeforeToday: boolean;
-};
-
-export type StartCycleToday =
-  | {
-      /**
-       * The income arrived early. The current cycle already has its own income, so it
-       * ends yesterday (update its row) and a new cycle starts today (insert a row).
-       */
-      mode: "early";
-      current: CycleRange;
-      started: CycleRange;
-    }
-  | {
-      /**
-       * The income arrived late. The days before today were still running on the previous
-       * income, so the previous cycle extends to yesterday and the current cycle starts
-       * today. Both rows are updated; no row is added.
-       */
-      mode: "late";
-      previous: CycleRange;
-      current: CycleRange;
-    };
-
-/**
- * "Start new cycle today": a cycle starts today, whenever the income actually arrived.
- *
- * - The current cycle has income before today (early): the current cycle ends yesterday
- *   and a new one runs from today. The new cycle stands in for the start date the current
- *   one was running up to, so it ends the day before the start date after that one: on
- *   16 Nov in 25 Oct – 24 Nov the result is 25 Oct – 15 Nov and 16 Nov – 24 Dec.
- * - It has none (late): the previous cycle takes the days before today and the current
- *   cycle starts today, keeping its end: on 3 Dec in 30 Nov – 29 Dec the result is
- *   previous … – 2 Dec and 3 Dec – 29 Dec. With no previous cycle this falls back to early.
- *
- * There's no cut-off on how late or early: the user's income may not be regular.
- * Throws if today isn't in the current cycle, or is already its first day.
- */
-export function startCycleToday({
-  current,
-  previous,
-  today,
-  startDay,
-  hasIncomeBeforeToday,
-}: StartCycleTodayInput): StartCycleToday {
-  assertCycleStartDay(startDay);
-  if (!cycleContains(current, today)) {
-    throw new RangeError(
-      `${today} is not in the cycle ${current.startDate} – ${current.endDate}`,
-    );
-  }
-  if (today === current.startDate) {
-    throw new RangeError("The current cycle already starts today");
-  }
-  const yesterday = addDays(today, -1);
-
-  if (!hasIncomeBeforeToday && previous) {
-    if (addDays(previous.endDate, 1) !== current.startDate) {
-      throw new RangeError(
-        "The previous cycle must end the day before the current one",
-      );
-    }
-    return {
-      mode: "late",
-      previous: { startDate: previous.startDate, endDate: yesterday },
-      current: { startDate: today, endDate: current.endDate },
-    };
-  }
-
-  const replacedStartDate = addDays(current.endDate, 1);
-  return {
-    mode: "early",
-    current: { startDate: current.startDate, endDate: yesterday },
-    started: {
-      startDate: today,
-      endDate: addDays(nextCycleStartDate(replacedStartDate, startDay), -1),
-    },
-  };
-}
-
-export type CycleStartDayChange = {
-  /** The current cycle with its new end date (same start). */
-  current: CycleRange;
-  /** The first cycle on the new start day. */
+  /** The cycle after it, as it will be created. */
   next: CycleRange;
+  /** How `next` (and the cycles after it) repeat. */
+  repeat: CycleRepeat;
+  /** The ledger's month day after the change (changes only for a monthly range). */
+  monthDay: number;
+  /**
+   * The cycle now ends yesterday, so `next` starts today and must be created now. It repeats
+   * the range the cycle had before it was shortened, not the shortened one.
+   */
+  endedEarly: boolean;
 };
 
 /**
- * Changing the cycle start day moves the end of the running cycle so the next one starts
- * on the new day. No bridge cycle, and finished cycles never change.
+ * Moves the end of the current cycle (the one containing today). Finished cycles never
+ * change, so this is the only way to change cycles. The new end can be yesterday at the
+ * earliest (never before the cycle's start), so today always has a cycle:
  *
- * The next cycle was due the day after the current one ends. The new start date closest
- * to that (and after today, so the cycle never ends in the past) starts the next cycle; on
- * a tie the earlier one wins. On 10 Nov in 25 Oct – 24 Nov: the 28th gives
- * 25 Oct – 27 Nov, the 1st gives 25 Oct – 30 Nov, the 15th gives 25 Oct – 14 Nov. The same
- * day leaves the cycle as it is, including one started early.
+ * - Ending yesterday ("ending early", e.g. income came early): the next cycle starts today
+ *   and repeats the range from before: 14 Nov – 13 Dec ended on 20 Nov gives 21 Nov –
+ *   20 Dec, now monthly from the 21st; a 45-day cycle gives 45 days from today.
+ * - Any other end: the next cycle repeats the new range. 14 Nov – 13 Dec moved to 16 Dec
+ *   (33 days) is followed by 17 Dec – 18 Jan.
  *
- * The caller stores the new end date and the new start day; `planMissingCycles` then
- * carries on from it.
+ * Throws if today isn't in `current` or the end is too early.
  */
-export function changeCycleStartDay(
+export function changeCycleEnd(
   current: CycleRange,
   today: CalendarDate,
-  newStartDay: number,
-): CycleStartDayChange {
-  assertCycleStartDay(newStartDay);
+  newEnd: CalendarDate,
+  monthDay: number,
+): CycleEndChange {
+  assertCycleStartDay(monthDay);
   if (!cycleContains(current, today)) {
     throw new RangeError(
       `${today} is not in the cycle ${current.startDate} – ${current.endDate}`,
     );
   }
-  const due = addDays(current.endDate, 1);
-  const before = cycleStartDateOnOrBefore(due, newStartDay);
-  const after = nextCycleStartDate(due, newStartDay); // always after today
-  const nextStart =
-    before > today && daysBetween(before, due) <= daysBetween(due, after)
-      ? before
-      : after;
+  const yesterday = addDays(today, -1);
+  if (newEnd < yesterday || newEnd < current.startDate) {
+    throw new RangeError(
+      `The cycle can't end on ${newEnd}: the earliest end is ${current.startDate > yesterday ? current.startDate : yesterday}`,
+    );
+  }
+  const updated = { startDate: current.startDate, endDate: newEnd };
 
-  const updated = {
-    startDate: current.startDate,
-    endDate: addDays(nextStart, -1),
+  if (newEnd === yesterday) {
+    const before = cycleRepeat(current, monthDay);
+    const repeat: CycleRepeat =
+      before.kind === "monthly"
+        ? { kind: "monthly", monthDay: parseDate(today).day }
+        : before;
+    return {
+      current: updated,
+      next: cycleFrom(today, repeat),
+      repeat,
+      monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
+      endedEarly: true,
+    };
+  }
+
+  const repeat = cycleRepeat(updated, monthDay);
+  return {
+    current: updated,
+    next: cycleFrom(addDays(newEnd, 1), repeat),
+    repeat,
+    monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
+    endedEarly: false,
   };
-  return { current: updated, next: nextCycleAfter(updated, newStartDay) };
 }

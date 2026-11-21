@@ -21,6 +21,16 @@ const MONTHS_SHORT = [
   "Dec",
 ] as const;
 
+const WEEKDAYS_SHORT = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+] as const;
+
 const DAY_MS = 86_400_000;
 
 export function isLeapYear(year: number): boolean {
@@ -128,6 +138,15 @@ export function toCalendarDate(moment: Date = new Date()): CalendarDate {
   );
 }
 
+/**
+ * A local `Date` on that calendar day (at noon, clear of DST shifts), for native date
+ * pickers. `toCalendarDate` turns the picked moment back into a date.
+ */
+export function fromCalendarDate(date: CalendarDate): Date {
+  const { year, month, day } = parseDate(date);
+  return new Date(year, month - 1, day, 12);
+}
+
 /** "25 Oct". */
 export function formatDayMonth(date: CalendarDate): string {
   const { month, day } = parseDate(date);
@@ -140,4 +159,66 @@ export function formatDateRange(
   end: CalendarDate,
 ): string {
   return `${formatDayMonth(start)} – ${formatDayMonth(end)}`;
+}
+
+/** "Today", "Yesterday" or "14 Nov": the day label on entry rows. */
+export function formatRelativeDay(
+  date: CalendarDate,
+  today: CalendarDate,
+): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, -1)) return "Yesterday";
+  return formatDayMonth(date);
+}
+
+/**
+ * A cycle's months: "Sep–Oct", or "Nov" when it starts and ends in the same month (cycle
+ * start day 1). The trend chart's x labels.
+ */
+export function formatMonthSpan(
+  start: CalendarDate,
+  end: CalendarDate,
+): string {
+  const from = MONTHS_SHORT[parseDate(start).month - 1];
+  const to = MONTHS_SHORT[parseDate(end).month - 1];
+  return from === to ? from : `${from}–${to}`;
+}
+
+/**
+ * Axis labels for a run of cycles (trend charts): each cycle's months ("Jul", "Sep–Oct"),
+ * unless two would read the same (two cycles in one month, e.g. after an end date was moved);
+ * then every cycle is named by its start date ("1 Nov", "21 Nov"), so the axis stays one style.
+ */
+export function cycleAxisLabels(
+  cycles: readonly { startDate: CalendarDate; endDate: CalendarDate }[],
+): string[] {
+  const months = cycles.map((c) => formatMonthSpan(c.startDate, c.endDate));
+  return new Set(months).size === months.length
+    ? months
+    : cycles.map((c) => formatDayMonth(c.startDate));
+}
+
+/** "Fri, 14 Nov". */
+export function formatWeekdayDayMonth(date: CalendarDate): string {
+  const weekday = WEEKDAYS_SHORT[new Date(toUtcMs(date)).getUTCDay()];
+  return `${weekday}, ${formatDayMonth(date)}`;
+}
+
+/** "Today", "Yesterday" or "Fri, 14 Nov": the day headings of the Expenses list. */
+export function formatDayHeading(
+  date: CalendarDate,
+  today: CalendarDate,
+): string {
+  const relative = formatRelativeDay(date, today);
+  return relative === formatDayMonth(date)
+    ? formatWeekdayDayMonth(date)
+    : relative;
+}
+
+/** A day of the month with its suffix: 1 → "1st", 22 → "22nd", 11 → "11th". */
+export function formatOrdinalDay(day: number): string {
+  const lastTwo = day % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${day}th`;
+  const suffix = ["th", "st", "nd", "rd"][day % 10] ?? "th";
+  return `${day}${suffix}`;
 }

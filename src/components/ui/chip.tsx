@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ReactNode } from "react";
-import { View } from "react-native";
+import type { ComponentRef, ReactNode, Ref } from "react";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
@@ -17,66 +17,105 @@ import {
 } from "@/theme";
 
 /**
- * Filter chip (Expenses filters, cycle switcher): a 36 pill. Idle = card with a border and a
- * ▾; active = solid brand with a ✕ that clears the filter.
+ * Filter chip (Expenses filters): a 36 pill. Idle = card with a border and a ▾; active =
+ * solid brand with a ✕. Pressing the chip opens its picker; with `onClear` the ✕ is its own
+ * button that clears the filter.
  */
 export function FilterChip({
   label,
   active = false,
   onPress,
+  onClear,
+  accessibilityLabel,
   className,
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
+  /** Clears the filter from the active chip's ✕. */
+  onClear?: () => void;
+  /** Defaults to the label. */
+  accessibilityLabel?: string;
   className?: string;
 }) {
-  return (
+  const fg = active ? "text-primary-foreground" : "text-foreground";
+  const chip = (
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 flex-row items-center gap-1 rounded-full pl-3.5",
-        active ? "bg-brand pr-2.5" : "border border-border bg-card pr-3",
+        active
+          ? cn("bg-brand", onClear ? "pr-1" : "pr-2.5")
+          : "border border-border bg-card pr-3",
+        !(active && onClear) && className,
+      )}
+    >
+      <Text className={cn("text-[13px] font-bold", fg)} numberOfLines={1}>
+        {label}
+      </Text>
+      {active && onClear ? null : (
+        <DynamicIcon
+          {...(active ? ICONS.close : ICONS.chevronDown)}
+          size={14}
+          className={fg}
+        />
+      )}
+    </StyledPressableScale>
+  );
+  if (!(active && onClear)) return chip;
+
+  return (
+    <View
+      className={cn(
+        "h-9 flex-row items-center rounded-full bg-brand",
         className,
       )}
     >
-      <Text
-        className={cn(
-          "text-[13px] font-bold",
-          active ? "text-primary-foreground" : "text-foreground",
-        )}
+      {chip}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Clear ${accessibilityLabel ?? label}`}
+        onPress={() => {
+          triggerHaptic("light");
+          onClear();
+        }}
+        hitSlop={{ top: 6, bottom: 6, right: 6 }}
+        className="h-9 justify-center pr-2.5 pl-1 active:opacity-60"
       >
-        {label}
-      </Text>
-      <DynamicIcon
-        {...(active ? ICONS.close : ICONS.chevronDown)}
-        size={14}
-        className={active ? "text-primary-foreground" : "text-foreground"}
-      />
-    </StyledPressableScale>
+        <DynamicIcon {...ICONS.close} size={14} className={fg} />
+      </Pressable>
+    </View>
   );
 }
 
-/** Selectable chip (payment method): 36, r12; selected = brand ring on brand-soft. */
+/**
+ * Selectable chip (payment method): 36, r12; selected = brand ring on brand-soft. `multiple`
+ * makes it a checkbox (one of several choices) instead of a radio.
+ */
 export function SelectChip({
   label,
   selected,
+  multiple = false,
   onPress,
   className,
 }: {
   label: string;
   selected: boolean;
+  multiple?: boolean;
   onPress?: () => void;
   className?: string;
 }) {
   return (
     <StyledPressableScale
-      accessibilityRole="radio"
+      accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
       onPressIn={() => triggerHaptic("selection")}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 items-center justify-center rounded-chip border px-3",
         selected ? "border-brand bg-brand-soft" : "border-border",
@@ -104,7 +143,9 @@ export function CategoryChip({
   color,
   icon,
   selected,
+  multiple = false,
   onPress,
+  className,
 }: {
   label: string;
   /** Hue key from `categories.color`. */
@@ -112,7 +153,11 @@ export function CategoryChip({
   /** Icon key from `categories.icon`. */
   icon: string;
   selected: boolean;
+  /** A checkbox (one of several choices, e.g. a filter) instead of a radio. */
+  multiple?: boolean;
   onPress?: () => void;
+  /** e.g. `shrink` in a fixed row, where a long name ends in "…". */
+  className?: string;
 }) {
   const { fg, soft } = useCategoryColor(color);
   const scheme = useColorScheme();
@@ -121,26 +166,30 @@ export function CategoryChip({
   const selectedBg = scheme === "dark" ? fg + "1F" : soft;
   return (
     <StyledPressableScale
-      accessibilityRole="radio"
+      accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
       onPressIn={() => triggerHaptic("selection")}
       onPress={onPress}
-      className="h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5"
+      className={cn(
+        "h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5",
+        className,
+      )}
       style={{
         backgroundColor: selected ? selectedBg : colors.raised,
         borderColor: selected ? fg : "transparent",
       }}
     >
       <View
-        className="size-8 items-center justify-center rounded-[10px]"
+        className="size-8 shrink-0 items-center justify-center rounded-[10px]"
         style={{ backgroundColor: selected ? colors.card : soft }}
       >
         <DynamicIcon {...categoryIcon(icon)} size={18} color={fg} />
       </View>
       <Text
+        numberOfLines={1}
         className={cn(
-          "text-[13px]",
+          "shrink text-[13px]",
           selected
             ? "font-extrabold text-foreground"
             : "font-bold text-muted-foreground",
@@ -162,13 +211,20 @@ export function ChipRow({
   children,
   accessibilityLabel,
   className,
+  ref,
+  onLayout,
 }: {
   children: ReactNode;
   accessibilityLabel?: string;
   className?: string;
+  /** To scroll a chip into view. */
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   return (
     <ScrollView
+      ref={ref}
+      onLayout={onLayout}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="always"

@@ -9,31 +9,70 @@ export {
   addCategory,
   deleteCategory,
   getCategory,
+  getRecentCategoryIds,
   listCategories,
   reorderCategories,
   restoreCategory,
   updateCategory,
   useCategories,
   useCategory,
+  useRecentCategoryIds,
   type Category,
   type CategoryChanges,
   type CategoryInput,
   type CategoryQuery,
 } from "./categories";
+export {
+  getCategoryDetail,
+  useCategoryDetail,
+  type CategoryDetail,
+} from "./category-detail";
+export {
+  getCycleExpenses,
+  useCycleExpenses,
+  type CycleExpenses,
+} from "./cycle-expenses";
+export {
+  getCycleIncomes,
+  useCycleIncomes,
+  type CycleIncomes,
+} from "./cycle-incomes";
+export {
+  getCycleInsights,
+  TREND_CYCLES,
+  useCycleInsights,
+  type CycleInsights,
+} from "./cycle-insights";
 export { useCycleKeeper } from "./cycle-keeper";
 export {
-  changeCycleStartDay,
+  getCycleHistory,
+  getCycleList,
+  useCycleHistory,
+  useCycleList,
+  type CycleHistory,
+  type CycleListItem,
+} from "./cycle-list";
+export {
+  getCycleOverview,
+  useCycleOverview,
+  type CategorySpending,
+  type CycleOverview,
+} from "./cycle-overview";
+export {
+  changeCycleEnd,
   ensureCycles,
   getCycle,
   getCycleForDate,
+  getCycleRepeat,
   listCycles,
   setCycleBudget,
-  startNewCycleToday,
   useCurrentCycle,
   useCycle,
+  useCycleRepeat,
   useCycles,
   type Cycle,
-  type StartCycleToday,
+  type CycleEndChange,
+  type CycleRepeat,
 } from "./cycles";
 export { setDatabase } from "./database";
 export { NotFoundError } from "./errors";
@@ -69,8 +108,20 @@ export {
 } from "./incomes";
 export { getActiveLedger, useActiveLedger, type Ledger } from "./ledgers";
 export {
+  addSampleExpenses,
+  addSampleHistory,
+  removeSampleExpenses,
+  removeSampleHistory,
+  useSampleExpenseCount,
+  useSampleHistoryCount,
+} from "./sample-data";
+export {
   getDefaultBudget,
+  getThemePreference,
   setDefaultBudget,
+  setThemePreference,
   useDefaultBudget,
+  useThemePreference,
+  type ThemePreference,
 } from "./settings";
 export { useToday } from "./today";

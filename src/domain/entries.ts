@@ -31,5 +31,9 @@ export const CATEGORY_ICON_KEYS = [
   "plane",
   "phone",
   "paw",
+  "tag",
 ] as const;
 export type CategoryIcon = (typeof CATEGORY_ICON_KEYS)[number];
+
+/** The icon a category made with quick create (Add expense → More → New category) gets. */
+export const DEFAULT_CATEGORY_ICON: CategoryIcon = "tag";

@@ -1,0 +1,52 @@
+import { DateTimePicker } from "@expo/ui/community/datetime-picker";
+import { Platform } from "react-native";
+
+import {
+  fromCalendarDate,
+  toCalendarDate,
+  type CalendarDate,
+} from "@/domain/dates";
+import { useColorScheme, useThemeColors } from "@/theme";
+
+/**
+ * Whether the system date picker opens as its own dialog (Android) or sits inline in the
+ * screen (iOS), so the caller knows whether to make room for it.
+ */
+export const DATE_PICKER_IS_DIALOG = Platform.OS === "android";
+
+/**
+ * The system date picker, themed with the brand accent. On Android it is a Material dialog
+ * that opens on mount: render it while picking and unmount it from `onChange`/`onClose`. On
+ * iOS it is an inline calendar that reports each pick through `onChange`.
+ */
+export function DatePicker({
+  value,
+  onChange,
+  onClose,
+  minimumDate,
+  maximumDate,
+}: {
+  value: CalendarDate;
+  onChange: (date: CalendarDate) => void;
+  /** The Android dialog was dismissed without picking. */
+  onClose?: () => void;
+  minimumDate?: CalendarDate;
+  maximumDate?: CalendarDate;
+}) {
+  const colors = useThemeColors();
+  const scheme = useColorScheme();
+  return (
+    <DateTimePicker
+      value={fromCalendarDate(value)}
+      mode="date"
+      display={DATE_PICKER_IS_DIALOG ? "default" : "inline"}
+      presentation={DATE_PICKER_IS_DIALOG ? "dialog" : "inline"}
+      minimumDate={minimumDate ? fromCalendarDate(minimumDate) : undefined}
+      maximumDate={maximumDate ? fromCalendarDate(maximumDate) : undefined}
+      accentColor={colors.brand}
+      themeVariant={scheme}
+      onValueChange={(_event, date) => onChange(toCalendarDate(date))}
+      onDismiss={onClose}
+    />
+  );
+}

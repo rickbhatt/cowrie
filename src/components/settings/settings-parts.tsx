@@ -1,0 +1,181 @@
+import { useRouter, type Href } from "expo-router";
+import type { ReactNode } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { DynamicIcon } from "@/components/dynamic-icon";
+import { BackButton } from "@/components/income/income-list";
+import {
+  StyledPressableOpacity,
+  StyledPressableScale,
+} from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
+import { ListRow } from "@/components/ui/list-row";
+import { Text } from "@/components/ui/text";
+import { triggerHaptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
+import { ICONS, useCategoryColor, type AppIcon } from "@/theme";
+import type { CategoryColor } from "@/theme/categories";
+
+/**
+ * A Settings hub row: a tinted icon tile, the section's name with a one-line summary under
+ * it (or a value on the right), and a chevron. Opens the section's screen.
+ */
+export function SettingsLinkRow({
+  icon,
+  hue,
+  title,
+  subtitle,
+  value,
+  onPress,
+}: {
+  icon: AppIcon;
+  /** The tile's tint, one of the category hues so it reads in both themes. */
+  hue: CategoryColor;
+  title: string;
+  subtitle?: string;
+  value?: string;
+  onPress: () => void;
+}) {
+  const { fg, soft } = useCategoryColor(hue);
+  return (
+    <ListRow
+      title={title}
+      subtitle={subtitle}
+      value={value}
+      chevron
+      onPress={onPress}
+      leading={
+        <IconTile
+          glyph={ICONS[icon]}
+          size="sm"
+          tileColor={soft}
+          iconColor={fg}
+        />
+      }
+    />
+  );
+}
+
+/** Small print under a card, explaining its settings. */
+export function SettingsFootnote({ children }: { children: string }) {
+  return (
+    <Text className="-mt-0.5 px-1.5 text-xs leading-[17px] font-semibold text-muted-foreground">
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * A Settings sub-screen: Back, the centred title (as on Income and Cycle history), an
+ * optional 44 px action on the right (Categories' Add), and a scrolling column of sections.
+ */
+export function SettingsPage({
+  title,
+  children,
+  className,
+  action,
+  scrollEnabled = true,
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+  /** A 44 px button opposite Back. */
+  action?: ReactNode;
+  /** Off while a row is being dragged. */
+  scrollEnabled?: boolean;
+}) {
+  const router = useRouter();
+  const { top, bottom } = useSafeAreaInsets();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/settings" as Href);
+  };
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName={cn("gap-2 px-screen", className)}
+        contentContainerStyle={{
+          paddingTop: top + 4,
+          paddingBottom: bottom + 32,
+        }}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={scrollEnabled}
+      >
+        <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
+          <BackButton onPress={goBack} />
+          <Text role="heading" className="text-[17px] font-extrabold">
+            {title}
+          </Text>
+          {action ?? <View className="w-11" />}
+        </View>
+        {children}
+      </ScrollView>
+      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+    </View>
+  );
+}
+
+/** The brand-filled 44 px square in a sub-screen's header (canvas: Categories' Add). */
+export function HeaderActionButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: AppIcon;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <StyledPressableScale
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPressIn={() => triggerHaptic("light")}
+      onPress={onPress}
+      className="size-11 items-center justify-center rounded-icon-button bg-primary"
+    >
+      <DynamicIcon
+        {...ICONS[icon]}
+        size={22}
+        className="text-primary-foreground"
+      />
+    </StyledPressableScale>
+  );
+}
+
+/** A selectable row with a check on the chosen one (Appearance). */
+export function RadioRow({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <StyledPressableOpacity
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected }}
+      onPress={() => {
+        if (selected) return;
+        triggerHaptic("selection");
+        onPress();
+      }}
+      className="h-[52px] flex-row items-center gap-3 px-4"
+    >
+      <Text variant="body" className="flex-1">
+        {label}
+      </Text>
+      {selected ? (
+        <DynamicIcon {...ICONS.check} size={20} className="text-brand" />
+      ) : null}
+    </StyledPressableOpacity>
+  );
+}

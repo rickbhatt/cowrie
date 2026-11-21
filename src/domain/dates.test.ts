@@ -4,7 +4,14 @@ import {
   daysBetween,
   daysInMonth,
   formatDateRange,
+  formatDayHeading,
   formatDayMonth,
+  formatMonthSpan,
+  cycleAxisLabels,
+  formatOrdinalDay,
+  formatRelativeDay,
+  formatWeekdayDayMonth,
+  fromCalendarDate,
   isCalendarDate,
   isLeapYear,
   makeDate,
@@ -96,8 +103,108 @@ describe("compareDates / toCalendarDate / formatting", () => {
     expect(toCalendarDate(new Date(2025, 10, 16, 0, 0))).toBe("2025-11-16");
   });
 
+  it("turns a date into a local moment on that day, and back", () => {
+    const moment = fromCalendarDate("2024-02-29");
+    expect([moment.getFullYear(), moment.getMonth(), moment.getDate()]).toEqual(
+      [2024, 1, 29],
+    );
+    expect(toCalendarDate(fromCalendarDate("2025-12-31"))).toBe("2025-12-31");
+    expect(() => fromCalendarDate("2025-02-30")).toThrow(RangeError);
+  });
+
   it("formats like the design", () => {
     expect(formatDayMonth("2025-10-05")).toBe("5 Oct");
     expect(formatDateRange("2025-10-25", "2025-11-24")).toBe("25 Oct – 24 Nov");
+  });
+});
+
+describe("formatWeekdayDayMonth", () => {
+  it("prefixes the weekday", () => {
+    expect(formatWeekdayDayMonth("2025-11-14")).toBe("Fri, 14 Nov");
+    expect(formatWeekdayDayMonth("2026-11-16")).toBe("Mon, 16 Nov");
+    expect(formatWeekdayDayMonth("2024-02-29")).toBe("Thu, 29 Feb");
+    expect(formatWeekdayDayMonth("2027-01-03")).toBe("Sun, 3 Jan");
+  });
+});
+
+describe("formatDayHeading", () => {
+  it("names today and yesterday, then shows the weekday and date", () => {
+    expect(formatDayHeading("2026-11-16", "2026-11-16")).toBe("Today");
+    expect(formatDayHeading("2026-11-15", "2026-11-16")).toBe("Yesterday");
+    expect(formatDayHeading("2026-11-13", "2026-11-16")).toBe("Fri, 13 Nov");
+    expect(formatDayHeading("2026-12-31", "2027-01-01")).toBe("Yesterday");
+  });
+});
+
+describe("formatRelativeDay", () => {
+  it("names today and yesterday, then falls back to the date", () => {
+    expect(formatRelativeDay("2026-11-16", "2026-11-16")).toBe("Today");
+    expect(formatRelativeDay("2026-11-15", "2026-11-16")).toBe("Yesterday");
+    expect(formatRelativeDay("2026-11-14", "2026-11-16")).toBe("14 Nov");
+  });
+
+  it("handles month and year boundaries", () => {
+    expect(formatRelativeDay("2026-12-31", "2027-01-01")).toBe("Yesterday");
+    expect(formatRelativeDay("2026-02-28", "2026-03-02")).toBe("28 Feb");
+  });
+
+  it("shows future dates as dates", () => {
+    expect(formatRelativeDay("2026-11-17", "2026-11-16")).toBe("17 Nov");
+  });
+});
+
+describe("formatOrdinalDay", () => {
+  it.each([
+    [1, "1st"],
+    [2, "2nd"],
+    [3, "3rd"],
+    [4, "4th"],
+    [11, "11th"],
+    [12, "12th"],
+    [13, "13th"],
+    [21, "21st"],
+    [22, "22nd"],
+    [23, "23rd"],
+    [25, "25th"],
+    [30, "30th"],
+    [31, "31st"],
+  ])("%i → %s", (day, label) => {
+    expect(formatOrdinalDay(day)).toBe(label);
+  });
+});
+
+describe("cycleAxisLabels", () => {
+  it("names each cycle by its months when they're all different", () => {
+    expect(
+      cycleAxisLabels([
+        { startDate: "2026-07-01", endDate: "2026-07-31" },
+        { startDate: "2026-08-14", endDate: "2026-09-13" },
+      ]),
+    ).toEqual(["Jul", "Aug–Sep"]);
+  });
+
+  it("switches every label to the start date when two months would repeat", () => {
+    expect(
+      cycleAxisLabels([
+        { startDate: "2026-10-01", endDate: "2026-10-31" },
+        { startDate: "2026-11-01", endDate: "2026-11-20" },
+        { startDate: "2026-11-21", endDate: "2026-11-30" },
+      ]),
+    ).toEqual(["1 Oct", "1 Nov", "21 Nov"]);
+  });
+
+  it("handles no cycles", () => {
+    expect(cycleAxisLabels([])).toEqual([]);
+  });
+});
+
+describe("formatMonthSpan", () => {
+  it("names the start and end months", () => {
+    expect(formatMonthSpan("2026-09-25", "2026-10-24")).toBe("Sep–Oct");
+    expect(formatMonthSpan("2026-12-25", "2027-01-24")).toBe("Dec–Jan");
+  });
+
+  it("names one month when the cycle stays in it", () => {
+    expect(formatMonthSpan("2026-11-01", "2026-11-30")).toBe("Nov");
   });
 });

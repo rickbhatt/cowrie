@@ -46,3 +46,34 @@ export function setDefaultBudget(budgetPaise: Paise | null): void {
 export function useDefaultBudget(): Paise | null {
   return useLiveQuery(["settings"], readDefaultBudget, []);
 }
+
+/** "system" follows the OS setting; "light" / "dark" override it for the app. */
+export type ThemePreference = "system" | "light" | "dark";
+
+export function readThemePreference(db: Executor): ThemePreference {
+  const raw = queries.getSetting(db, SETTING_KEYS.themePreference);
+  return raw === "light" || raw === "dark" ? raw : "system";
+}
+
+/** The theme override (Settings → Appearance). */
+export function getThemePreference(): ThemePreference {
+  return readThemePreference(getDatabase());
+}
+
+/** Sets the theme override; "system" removes it. */
+export function setThemePreference(preference: ThemePreference): void {
+  if (!["system", "light", "dark"].includes(preference)) {
+    throw new RangeError(`Unknown theme preference: ${preference}`);
+  }
+  write(["settings"], (tx) => {
+    if (preference === "system") {
+      mutations.deleteSetting(tx, SETTING_KEYS.themePreference);
+    } else {
+      mutations.setSetting(tx, SETTING_KEYS.themePreference, preference);
+    }
+  });
+}
+
+export function useThemePreference(): ThemePreference {
+  return useLiveQuery(["settings"], readThemePreference, []);
+}

@@ -8,23 +8,33 @@ type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
  * Category glyphs live in `category-icons.ts`.
  */
 export const ICONS = {
+  about: { family: "Ionicons", name: "information-circle-outline" },
   add: { family: "Ionicons", name: "add" },
+  appearance: { family: "Ionicons", name: "contrast-outline" },
   back: { family: "Ionicons", name: "chevron-back" },
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },
+  categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
   chevronDown: { family: "Ionicons", name: "chevron-down" },
   chevronRight: { family: "Ionicons", name: "chevron-forward" },
   close: { family: "Ionicons", name: "close" },
+  cycle: { family: "Ionicons", name: "sync-outline" },
   delete: { family: "Ionicons", name: "trash-outline" },
-  expenses: { family: "Ionicons", name: "list-outline" },
+  /** Six-dot grip on rows that drag to reorder. */
+  drag: { family: "MaterialIcons", name: "drag-indicator" },
+  expenses: { family: "Ionicons", name: "receipt-outline" },
+  history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
+  info: { family: "Ionicons", name: "information-circle-outline" },
+  more: { family: "Ionicons", name: "ellipsis-horizontal" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
   search: { family: "Ionicons", name: "search-outline" },
-  settings: { family: "Ionicons", name: "options-outline" },
+  settings: { family: "Ionicons", name: "settings-outline" },
+  shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;
 
 export type AppIcon = keyof typeof ICONS;
