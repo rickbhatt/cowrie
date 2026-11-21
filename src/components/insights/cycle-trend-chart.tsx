@@ -13,12 +13,18 @@ import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import type { Cycle } from "@/data";
 import type { CycleTrendPoint } from "@/domain/analytics";
-import { formatMonthSpan } from "@/domain/dates";
+import { cycleAxisLabels } from "@/domain/dates";
 import { formatINRCompact } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
 
-import { smoothPath, spreadX, type Point } from "./chart-math";
+import {
+  axisLabelPlacement,
+  smoothPath,
+  spreadX,
+  type Point,
+} from "./chart-math";
 import { trendIncomeLabel, trendSpentLabel } from "./labels";
 import { InsightsSection } from "./section";
 
@@ -28,8 +34,6 @@ const BASELINE = 150;
 const PLOT = 140;
 /** Inset of the first and last points from the sides. */
 const PAD_X = 12;
-/** Keeps the two right-hand labels from overlapping. */
-const LABEL_GAP = 14;
 const FONT = "Manrope";
 /** How long the lines take to draw across (canvas: left → right). */
 const DRAW_MS = 800;
@@ -37,7 +41,9 @@ const DRAW_MS = 800;
 /**
  * "Last 6 cycles": income (green) and spending (brand) per cycle, oldest first. The running
  * cycle's spending point is where it's projected to end (day 4 on), reached by a dashed
- * line; before day 4 the dashed line goes to what's been spent so far.
+ * line; before day 4 the dashed line goes to what's been spent so far. A legend under the
+ * chart gives the latest cycle's income and spending in the lines' colours (drawn on the
+ * chart, the lines ran through them).
  */
 export function CycleTrendChart({
   points,
@@ -55,7 +61,7 @@ export function CycleTrendChart({
 }) {
   const colors = useThemeColors();
   const [width, setWidth] = useState(0);
-  // The lines, points and their labels are revealed left → right once the width is known and
+  // The lines and points are revealed left → right once the width is known and
   // `play` is on; the baseline and the cycle labels under it are there from the start.
   const drawn = useSharedValue(0);
   const measured = width > 0;
@@ -82,6 +88,7 @@ export function CycleTrendChart({
     Math.max(1, ...points.flatMap((p) => [p.incomePaise, spentAt(p)])) * 1.08;
   const y = (paise: number) => BASELINE - (paise / top) * PLOT;
   const xs = spreadX(points.length, width, PAD_X);
+  const axisLabels = cycleAxisLabels(points.map((p) => p.cycle));
 
   const income: Point[] = points.map((p, i) => [xs[i], y(p.incomePaise)]);
   const spent: Point[] = points.map((p, i) => [xs[i], y(spentAt(p))]);
@@ -92,29 +99,14 @@ export function CycleTrendChart({
       ? `M${spent.at(-2)![0].toFixed(1)} ${spent.at(-2)![1].toFixed(1)} L${spent.at(-1)![0].toFixed(1)} ${spent.at(-1)![1].toFixed(1)}`
       : "";
 
-  // Right-hand labels: income above its last point, spending below; pushed apart if close.
-  let incomeLabelY = y(last.incomePaise) - 10;
-  let spentLabelY = y(spentAt(last)) + 22;
-  if (spentAt(last) > last.incomePaise) {
-    incomeLabelY = y(last.incomePaise) + 22;
-    spentLabelY = y(spentAt(last)) - 10;
-  }
-  if (Math.abs(incomeLabelY - spentLabelY) < LABEL_GAP) {
-    const mid = (incomeLabelY + spentLabelY) / 2;
-    const incomeAbove = incomeLabelY <= spentLabelY;
-    incomeLabelY = mid + (incomeAbove ? -LABEL_GAP / 2 : LABEL_GAP / 2);
-    spentLabelY = mid + (incomeAbove ? LABEL_GAP / 2 : -LABEL_GAP / 2);
-  }
-  const clampY = (v: number) => Math.min(BASELINE - 4, Math.max(11, v));
-
   const spentLabel = trendSpentLabel(
     last.spentPaise,
     running ? last.projectedPaise : null,
   );
   const chartLabel = `Spent vs income over the last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}: ${points
     .map(
-      (p) =>
-        `${formatMonthSpan(p.cycle.startDate, p.cycle.endDate)} spent ${formatINRCompact(p.spentPaise)} of ${formatINRCompact(p.incomePaise)} income`,
+      (p, i) =>
+        `${axisLabels[i]} spent ${formatINRCompact(p.spentPaise)} of ${formatINRCompact(p.incomePaise)} income`,
     )
     .join("; ")}`;
 
@@ -165,20 +157,23 @@ export function CycleTrendChart({
               stroke={colors.border}
               strokeWidth={1}
             />
-            {points.map((p, i) => (
-              <SvgText
-                key={`label-${p.cycle.id}`}
-                x={xs[i]}
-                y={172}
-                textAnchor="middle"
-                fontSize={10}
-                fontWeight="700"
-                fontFamily={FONT}
-                fill={colors.mutedForeground}
-              >
-                {formatMonthSpan(p.cycle.startDate, p.cycle.endDate)}
-              </SvgText>
-            ))}
+            {points.map((p, i) => {
+              const place = axisLabelPlacement(xs[i], axisLabels[i], width);
+              return (
+                <SvgText
+                  key={`label-${p.cycle.id}`}
+                  x={place.x}
+                  y={172}
+                  textAnchor={place.anchor}
+                  fontSize={10}
+                  fontWeight="700"
+                  fontFamily={FONT}
+                  fill={colors.mutedForeground}
+                >
+                  {axisLabels[i]}
+                </SvgText>
+              );
+            })}
           </Svg>
         ) : null}
         {measured ? (
@@ -222,32 +217,44 @@ export function CycleTrendChart({
                   strokeWidth={2}
                 />
               ))}
-              <SvgText
-                x={width - 8}
-                y={clampY(incomeLabelY)}
-                textAnchor="end"
-                fontSize={11}
-                fontWeight="800"
-                fontFamily={FONT}
-                fill={colors.success}
-              >
-                {trendIncomeLabel(last.incomePaise)}
-              </SvgText>
-              <SvgText
-                x={width - 8}
-                y={clampY(spentLabelY)}
-                textAnchor="end"
-                fontSize={11}
-                fontWeight="800"
-                fontFamily={FONT}
-                fill={colors.brandStrong}
-              >
-                {spentLabel}
-              </SvgText>
             </Svg>
           </Animated.View>
         ) : null}
       </View>
+      <View className="flex-row flex-wrap gap-x-4 gap-y-1.5">
+        <LegendItem
+          dotClassName="bg-success"
+          textClassName="text-success"
+          label={trendIncomeLabel(last.incomePaise)}
+        />
+        <LegendItem
+          dotClassName="bg-brand"
+          textClassName="text-brand-strong"
+          label={spentLabel}
+        />
+      </View>
     </InsightsSection>
+  );
+}
+
+/** One legend entry: a dot in the line's colour and the value in the same colour. */
+function LegendItem({
+  dotClassName,
+  textClassName,
+  label,
+}: {
+  dotClassName: string;
+  textClassName: string;
+  label: string;
+}) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className={cn("size-2.5 rounded-full", dotClassName)} />
+      <Text
+        className={cn("text-xs font-extrabold tabular-nums", textClassName)}
+      >
+        {label}
+      </Text>
+    </View>
   );
 }

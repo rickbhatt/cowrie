@@ -1,6 +1,7 @@
 import { addDays } from "@/domain/dates";
 
 import {
+  axisLabelPlacement,
   dailyAxisLabels,
   dailyScaleTop,
   donutSegments,
@@ -150,5 +151,28 @@ describe("sweptLength", () => {
 
   it("never shows more than the segment", () => {
     expect(sweptLength(segment, 500)).toBe(50);
+  });
+});
+
+describe("axisLabelPlacement", () => {
+  it("centres a label that fits under its point", () => {
+    expect(axisLabelPlacement(100, "Nov", 330)).toEqual({
+      x: 100,
+      anchor: "middle",
+    });
+  });
+
+  it("lines a label up with the right edge when it would run off", () => {
+    expect(axisLabelPlacement(318, "21 Nov", 330)).toEqual({
+      x: 330,
+      anchor: "end",
+    });
+  });
+
+  it("lines a label up with the left edge when it would run off", () => {
+    expect(axisLabelPlacement(12, "1 Jul", 330)).toEqual({
+      x: 0,
+      anchor: "start",
+    });
   });
 });

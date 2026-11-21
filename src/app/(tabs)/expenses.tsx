@@ -1,3 +1,5 @@
+import { useScrollToTop } from "expo-router";
+import { useRef } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,12 +17,18 @@ import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-input";
-import { useCategories, useCycleExpenses, useToday } from "@/data";
+import {
+  useCategories,
+  useCycleExpenses,
+  useToday,
+  type ExpenseWithCategory,
+} from "@/data";
 import { cycleStatus } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
 import {
   filterExpenses,
   groupByDay,
+  type DayGroup,
   hasFilters,
   totalPaise,
 } from "@/domain/expense-list";
@@ -35,6 +43,9 @@ const GAP = 14;
 
 export default function Expenses() {
   const { top } = useSafeAreaInsets();
+  // Tapping this tab again while it's open scrolls back to the top.
+  const listRef = useRef<FlatList<DayGroup<ExpenseWithCategory>>>(null);
+  useScrollToTop(listRef);
   const tabBarHeight = useTabBarHeight();
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
@@ -140,6 +151,7 @@ export default function Expenses() {
   return (
     <View className="flex-1 bg-background">
       <FlatList
+        ref={listRef}
         data={groups}
         keyExtractor={(group) => group.date}
         renderItem={({ item }) => (

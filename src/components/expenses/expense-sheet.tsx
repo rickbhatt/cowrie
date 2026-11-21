@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
+import { IconRow } from "@/components/category/icon-row";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { AmountInput } from "@/components/ui/amount-input";
 import {
@@ -42,6 +43,7 @@ import {
 import {
   DEFAULT_CATEGORY_ICON,
   PAYMENT_METHOD_LABELS,
+  type CategoryIcon,
   PAYMENT_METHODS,
   type PaymentMethod,
 } from "@/domain/entries";
@@ -180,6 +182,7 @@ export function ExpenseSheet() {
   const [focusAmount, setFocusAmount] = useState(true);
   const [pickingDate, setPickingDate] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newIcon, setNewIcon] = useState<CategoryIcon>(DEFAULT_CATEGORY_ICON);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const amountRef = useRef<TextInputRef>(null);
 
@@ -196,6 +199,7 @@ export function ExpenseSheet() {
       setPickingDate(false);
       saveConfirm.reset();
       setNewName("");
+      setNewIcon(DEFAULT_CATEGORY_ICON);
       setLastAdded(null);
     }
   }
@@ -236,6 +240,9 @@ export function ExpenseSheet() {
     }
   };
 
+  // The colour a new category gets (the first one no category uses yet); the icon row shows it.
+  const newColor = nextCategoryColor(allCategories, CATEGORY_COLOR_KEYS);
+
   const createCategory = () => {
     const name = newName.trim();
     if (!name) return;
@@ -245,8 +252,8 @@ export function ExpenseSheet() {
       try {
         id = addCategory({
           name,
-          icon: DEFAULT_CATEGORY_ICON,
-          color: nextCategoryColor(allCategories, CATEGORY_COLOR_KEYS),
+          icon: newIcon,
+          color: newColor,
         });
       } catch {
         showSnackbar({ message: "Couldn't add that category" });
@@ -255,6 +262,7 @@ export function ExpenseSheet() {
     }
     Keyboard.dismiss();
     setNewName("");
+    setNewIcon(DEFAULT_CATEGORY_ICON);
     pickCategory(id);
   };
 
@@ -353,7 +361,7 @@ export function ExpenseSheet() {
 
     case "newCategory":
       content = (
-        <View className="gap-2">
+        <View className="gap-3">
           <TextField
             icon={ICONS.add}
             value={newName}
@@ -366,8 +374,9 @@ export function ExpenseSheet() {
             maxLength={40}
             onSubmitEditing={createCategory}
           />
+          <IconRow value={newIcon} color={newColor} onChange={setNewIcon} />
           <Text className="text-xs font-semibold text-muted-foreground">
-            Change its icon and colour later in Settings › Manage categories.
+            Change its colour later in Settings › Manage categories.
           </Text>
         </View>
       );

@@ -30,6 +30,12 @@ import { useSnackbarStore } from "@/stores/snackbar.store";
 
 const TODAY = "2026-11-16";
 
+// Rendered outside a navigator: tap-to-top needs the tab route, so it's a no-op here.
+jest.mock("expo-router", () => ({
+  ...jest.requireActual("expo-router"),
+  useScrollToTop: () => {},
+}));
+
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
 
 jest.mock("@gorhom/bottom-sheet", () =>

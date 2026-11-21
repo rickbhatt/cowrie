@@ -239,6 +239,28 @@ describe("ExpenseSheet: add", () => {
     });
   });
 
+  it("quick-creates a category with the icon picked in the row", async () => {
+    await setupData();
+    await renderSheet();
+    await act(async () => openAddExpense());
+
+    await fireEvent.press(screen.getByLabelText("More categories"));
+    await fireEvent.press(screen.getByText("New category"));
+    // Tag is picked by default and first in the row.
+    expect(screen.getByLabelText("Tag").props.accessibilityState).toEqual({
+      checked: true,
+    });
+    await fireEvent.changeText(screen.getByLabelText("Category name"), "Fuel");
+    await fireEvent.press(screen.getByLabelText("Car"));
+    expect(screen.getByLabelText("Car").props.accessibilityState).toEqual({
+      checked: true,
+    });
+    await fireEvent.press(screen.getByText("Add category"));
+
+    const fuel = listCategories().find((c) => c.name === "Fuel");
+    expect(fuel).toMatchObject({ icon: "car", color: "orange" });
+  });
+
   it("picks an existing category instead of adding a duplicate name", async () => {
     await setupData();
     await renderSheet();

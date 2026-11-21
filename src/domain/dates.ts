@@ -184,6 +184,20 @@ export function formatMonthSpan(
   return from === to ? from : `${from}–${to}`;
 }
 
+/**
+ * Axis labels for a run of cycles (trend charts): each cycle's months ("Jul", "Sep–Oct"),
+ * unless two would read the same (two cycles in one month, e.g. after an end date was moved);
+ * then every cycle is named by its start date ("1 Nov", "21 Nov"), so the axis stays one style.
+ */
+export function cycleAxisLabels(
+  cycles: readonly { startDate: CalendarDate; endDate: CalendarDate }[],
+): string[] {
+  const months = cycles.map((c) => formatMonthSpan(c.startDate, c.endDate));
+  return new Set(months).size === months.length
+    ? months
+    : cycles.map((c) => formatDayMonth(c.startDate));
+}
+
 /** "Fri, 14 Nov". */
 export function formatWeekdayDayMonth(date: CalendarDate): string {
   const weekday = WEEKDAYS_SHORT[new Date(toUtcMs(date)).getUTCDay()];

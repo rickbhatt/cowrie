@@ -36,6 +36,7 @@ const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
   useIsFocused: () => true,
+  useScrollToTop: () => {},
 }));
 
 // The UI kit's chip row imports gesture-handler, whose UI runtime doesn't exist under Jest.

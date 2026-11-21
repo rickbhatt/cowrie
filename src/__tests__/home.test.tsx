@@ -25,6 +25,7 @@ const mockNavigate = jest.fn();
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ navigate: mockNavigate, push: mockPush }),
+  useScrollToTop: () => {},
 }));
 
 // pressto's worklets don't run under reanimated's Jest mock; render its pressables plainly.

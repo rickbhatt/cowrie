@@ -22,16 +22,11 @@ import {
 import { nextCategoryColor, nextCategoryIcon } from "@/domain/categories";
 import type { CategoryIcon } from "@/domain/entries";
 import { triggerHaptic } from "@/lib/haptics";
-import { cn } from "@/lib/utils";
 import { showSnackbar } from "@/stores/snackbar.store";
-import {
-  categoryIcon,
-  CATEGORY_COLOR_KEYS,
-  ICONS,
-  useCategoryColor,
-} from "@/theme";
+import { CATEGORY_COLOR_KEYS, ICONS, useCategoryColor } from "@/theme";
 import type { CategoryColor } from "@/theme/categories";
 
+import { IconChoice } from "./icon-choice";
 import {
   categoryAddedMessage,
   categoryDeletedMessage,
@@ -75,45 +70,6 @@ function SectionLabel({ children }: { children: string }) {
     <Text className="text-xs font-extrabold tracking-[0.5px] text-muted-foreground uppercase">
       {children}
     </Text>
-  );
-}
-
-/** One cell of the icon grid (42 tall, r13): the hue's tint and a 2 px ring when picked. */
-function IconChoice({
-  icon,
-  color,
-  selected,
-  onPress,
-}: {
-  icon: CategoryIcon;
-  color: CategoryColor;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const { fg, soft } = useCategoryColor(color);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={swatchLabel(icon)}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      className={cn(
-        "h-[42px] flex-1 items-center justify-center rounded-tile active:opacity-70",
-        !selected && "bg-raised",
-      )}
-      style={
-        selected
-          ? { backgroundColor: soft, borderColor: fg, borderWidth: 2 }
-          : undefined
-      }
-    >
-      <DynamicIcon
-        {...categoryIcon(icon)}
-        size={20}
-        color={selected ? fg : undefined}
-        className={selected ? undefined : "text-muted-foreground"}
-      />
-    </Pressable>
   );
 }
 
@@ -304,6 +260,7 @@ export function CategorySheet({
                 color={form.color}
                 selected={icon === form.icon}
                 onPress={() => pick({ icon })}
+                className="h-[42px] flex-1"
               />
             ))}
             {/* Keep a short last row on the grid's columns. */}

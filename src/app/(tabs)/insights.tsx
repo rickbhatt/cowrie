@@ -1,5 +1,5 @@
-import { useIsFocused, useRouter } from "expo-router";
-import { useState } from "react";
+import { useIsFocused, useRouter, useScrollToTop } from "expo-router";
+import { useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,6 +24,9 @@ import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 export default function Insights() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
+  // Tapping this tab again while it's open scrolls back to the top.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
   const tabBarHeight = useTabBarHeight();
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
@@ -54,6 +57,7 @@ export default function Insights() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        ref={scrollRef}
         {...reveal.scrollProps}
         className="flex-1"
         contentContainerClassName="gap-3.5 px-screen"

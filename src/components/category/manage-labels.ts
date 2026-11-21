@@ -34,6 +34,14 @@ export function categoryIconChoices(
     : designed;
 }
 
+/**
+ * The New category row in Add expense: the tag quick create gives by default first (picked
+ * and in view), then the grid's icons in the grid's order.
+ */
+export function quickCategoryIconChoices(): readonly CategoryIcon[] {
+  return [DEFAULT_CATEGORY_ICON, ...categoryIconChoices(null)];
+}
+
 /** Splits `items` into rows of `size` (the icon grid's rows of seven). */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const rows: T[][] = [];

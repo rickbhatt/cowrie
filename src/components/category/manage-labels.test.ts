@@ -2,6 +2,7 @@ import {
   categoryAddedMessage,
   categoryDeletedMessage,
   categoryIconChoices,
+  quickCategoryIconChoices,
   categoryNameProblem,
   categoryRowCaption,
   chunk,
@@ -70,5 +71,14 @@ describe("messages", () => {
     expect(categoryRowCaption(false)).toBeUndefined();
     expect(categoryAddedMessage(" Pets ")).toBe("Pets added");
     expect(categoryDeletedMessage("Pets")).toBe("Pets deleted");
+  });
+});
+
+describe("quickCategoryIconChoices", () => {
+  it("starts with the default tag, then the grid's icons in order", () => {
+    const icons = quickCategoryIconChoices();
+    expect(icons[0]).toBe("tag");
+    expect(icons.slice(1)).toEqual(categoryIconChoices(null));
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });

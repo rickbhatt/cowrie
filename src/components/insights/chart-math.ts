@@ -160,3 +160,21 @@ export function spreadX(count: number, width: number, pad: number): number[] {
   const step = (width - pad * 2) / (count - 1);
   return Array.from({ length: count }, (_, i) => pad + i * step);
 }
+
+/** Rough width of one character of the trend's 10 px bold axis labels. */
+const AXIS_CHAR_WIDTH = 6;
+
+/**
+ * Where to put an axis label centred under a point at `x`, kept inside `0…width`: a label that
+ * would run off an edge ("21 Nov" under the last point) is lined up with that edge instead.
+ */
+export function axisLabelPlacement(
+  x: number,
+  label: string,
+  width: number,
+): { x: number; anchor: "start" | "middle" | "end" } {
+  const half = (label.length * AXIS_CHAR_WIDTH) / 2;
+  if (x - half < 0) return { x: 0, anchor: "start" };
+  if (x + half > width) return { x: width, anchor: "end" };
+  return { x, anchor: "middle" };
+}

@@ -40,6 +40,7 @@ jest.mock("expo-router", () => ({
     canGoBack: () => true,
   }),
   Link: ({ children }: { children: React.ReactNode }) => children,
+  useScrollToTop: () => {},
 }));
 
 jest.mock("expo-constants", () => ({

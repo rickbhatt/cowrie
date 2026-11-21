@@ -9,7 +9,7 @@ import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import type { CategoryDetail } from "@/data";
-import { formatMonthSpan, type CalendarDate } from "@/domain/dates";
+import { cycleAxisLabels, type CalendarDate } from "@/domain/dates";
 import { formatINR, formatINRCompact } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
 import { useCategoryColor } from "@/theme";
@@ -62,11 +62,9 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
     BAR_HEIGHT,
   );
   const lastIndex = detail.trend.length - 1;
+  const axisLabels = cycleAxisLabels(detail.trend.map((p) => p.cycle));
   const trendLabel = detail.trend
-    .map(
-      (p) =>
-        `${formatMonthSpan(p.cycle.startDate, p.cycle.endDate)} ${formatINRCompact(p.amountPaise)}`,
-    )
+    .map((p, i) => `${axisLabels[i]} ${formatINRCompact(p.amountPaise)}`)
     .join(", ");
 
   return (
@@ -138,7 +136,7 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
                 }
                 numberOfLines={1}
               >
-                {formatMonthSpan(point.cycle.startDate, point.cycle.endDate)}
+                {axisLabels[i]}
               </Text>
             ))}
           </View>

@@ -7,6 +7,7 @@ import {
   formatDayHeading,
   formatDayMonth,
   formatMonthSpan,
+  cycleAxisLabels,
   formatOrdinalDay,
   formatRelativeDay,
   formatWeekdayDayMonth,
@@ -169,6 +170,31 @@ describe("formatOrdinalDay", () => {
     [31, "31st"],
   ])("%i → %s", (day, label) => {
     expect(formatOrdinalDay(day)).toBe(label);
+  });
+});
+
+describe("cycleAxisLabels", () => {
+  it("names each cycle by its months when they're all different", () => {
+    expect(
+      cycleAxisLabels([
+        { startDate: "2026-07-01", endDate: "2026-07-31" },
+        { startDate: "2026-08-14", endDate: "2026-09-13" },
+      ]),
+    ).toEqual(["Jul", "Aug–Sep"]);
+  });
+
+  it("switches every label to the start date when two months would repeat", () => {
+    expect(
+      cycleAxisLabels([
+        { startDate: "2026-10-01", endDate: "2026-10-31" },
+        { startDate: "2026-11-01", endDate: "2026-11-20" },
+        { startDate: "2026-11-21", endDate: "2026-11-30" },
+      ]),
+    ).toEqual(["1 Oct", "1 Nov", "21 Nov"]);
+  });
+
+  it("handles no cycles", () => {
+    expect(cycleAxisLabels([])).toEqual([]);
   });
 });
 
