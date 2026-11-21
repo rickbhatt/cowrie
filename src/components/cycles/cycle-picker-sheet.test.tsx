@@ -49,7 +49,7 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-/** Cycle start day 25: eight cycles from 25 Mar – 24 Apr to 25 Oct – 24 Nov (current). */
+/** Monthly cycles from the 25th: eight cycles from 25 Mar – 24 Apr to 25 Oct – 24 Nov (current). */
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
@@ -85,7 +85,7 @@ describe("CyclePickerSheet", () => {
     await renderPicker();
 
     expect(screen.getByText("Choose cycle")).toBeTruthy();
-    expect(screen.getByText("Starts on the 25th · newest first")).toBeTruthy();
+    expect(screen.getByText("Repeats monthly · newest first")).toBeTruthy();
 
     const rows = screen.getAllByRole("radio");
     expect(rows).toHaveLength(6);

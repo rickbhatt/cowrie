@@ -1,49 +1,145 @@
-import { Link } from "expo-router";
-import { View } from "react-native";
+import Constants from "expo-constants";
+import { Link, useRouter } from "expo-router";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
+import {
+  categoriesRowCaption,
+  cycleRowCaption,
+  incomeBudgetRowCaption,
+  THEME_LABELS,
+  versionLabel,
+} from "@/components/settings/labels";
+import { SettingsLinkRow } from "@/components/settings/settings-parts";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ListDivider, ListSectionLabel } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import {
   addSampleExpenses,
   addSampleHistory,
   removeSampleExpenses,
   removeSampleHistory,
+  useCategories,
+  useCycleIncomes,
   useSampleExpenseCount,
   useSampleHistoryCount,
+  useThemePreference,
+  useCycleRepeat,
   useToday,
 } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
 
-// Placeholder Settings tab; the screen is T18.
+const VERSION = versionLabel(Constants.expoConfig?.version);
+
+/**
+ * Settings: one row per section, each with a summary of where it stands, opening the
+ * section's own screen (Cycle, Income & budget, Categories, Appearance, About).
+ */
 export default function Settings() {
+  const router = useRouter();
+  const { top } = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  const today = useToday();
+  const repeat = useCycleRepeat(today);
+  const thisCycle = useCycleIncomes(null, today);
+  const categories = useCategories();
+  const theme = useThemePreference();
+  const hiddenCount = categories.filter((c) => c.isHidden).length;
+
   return (
-    <PlaceholderScreen title="Settings">
-      {__DEV__ && (
-        <>
-          <Link href="/dev/theme" className="mt-4">
-            <Text className="font-bold text-brand-text">Theme demo</Text>
-          </Link>
-          <Link href="/dev/ui">
-            <Text className="font-bold text-brand-text">UI kit demo</Text>
-          </Link>
-          <SampleData />
-        </>
-      )}
-    </PlaceholderScreen>
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-3.5 px-screen"
+        contentContainerStyle={{
+          paddingTop: top + 4,
+          paddingBottom: tabBarHeight + 28,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="min-h-[52px] justify-center">
+          <Text variant="title">Settings</Text>
+        </View>
+
+        <Card variant="list">
+          <SettingsLinkRow
+            icon="cycle"
+            hue="blue"
+            title="Cycle"
+            subtitle={cycleRowCaption(thisCycle?.cycle, repeat)}
+            onPress={() => router.push("/settings/cycle")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="income"
+            hue="teal"
+            title="Income & budget"
+            subtitle={incomeBudgetRowCaption(
+              thisCycle?.totalPaise ?? 0,
+              thisCycle?.cycle.budgetPaise ?? null,
+            )}
+            onPress={() => router.push("/settings/income-budget")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="categories"
+            hue="orange"
+            title="Categories"
+            subtitle={categoriesRowCaption(categories.length, hiddenCount)}
+            onPress={() => router.push("/settings/categories")}
+          />
+        </Card>
+
+        <Card variant="list">
+          <SettingsLinkRow
+            icon="appearance"
+            hue="violet"
+            title="Appearance"
+            subtitle={THEME_LABELS[theme]}
+            onPress={() => router.push("/settings/appearance")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="about"
+            hue="indigo"
+            title="About"
+            value={VERSION}
+            onPress={() => router.push("/settings/about")}
+          />
+        </Card>
+
+        {__DEV__ ? <DevTools /> : null}
+      </ScrollView>
+      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+    </View>
   );
 }
 
 /**
- * Dev only: fill the app with sample expenses, or with earlier cycles (income and spending)
- * for the cycle history, and take exactly those out again.
+ * Dev only: the theme and UI kit demos, and sample data (expenses, or earlier cycles with
+ * income and spending for the cycle history) that can be taken out again.
  */
-function SampleData() {
+function DevTools() {
   const today = useToday();
   const count = useSampleExpenseCount();
   const historyCount = useSampleHistoryCount();
   return (
-    <View className="mt-4 w-full gap-2">
+    <View className="mt-4 gap-2">
+      <ListSectionLabel>Developer</ListSectionLabel>
+      <View className="flex-row gap-4 px-1.5">
+        <Link href="/dev/theme">
+          <Text className="font-bold text-brand-text">Theme demo</Text>
+        </Link>
+        <Link href="/dev/ui">
+          <Text className="font-bold text-brand-text">UI kit demo</Text>
+        </Link>
+      </View>
       <Button
         variant="tonal"
         size="action"

@@ -1,0 +1,233 @@
+import { PortalHost } from "@rn-primitives/portal";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import Settings from "@/app/(tabs)/settings";
+import AboutSettings from "@/app/settings/about";
+import AppearanceSettings from "@/app/settings/appearance";
+import CategorySettings from "@/app/settings/categories";
+import CycleSettings from "@/app/settings/cycle";
+import IncomeBudgetSettings from "@/app/settings/income-budget";
+import {
+  changeCycleEnd,
+  addIncome,
+  ensureCycles,
+  getThemePreference,
+  listCategories,
+  listCycles,
+  setCycleBudget,
+  setDefaultBudget,
+  updateCategory,
+  getCycleForDate,
+} from "@/data";
+import { setupData } from "@/data/test-utils";
+import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import { useSnackbarStore } from "@/stores/snackbar.store";
+
+let mockToday = "2026-11-16";
+jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
+
+const mockPush = jest.fn();
+const mockNavigate = jest.fn();
+const mockBack = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    navigate: mockNavigate,
+    back: mockBack,
+    replace: jest.fn(),
+    canGoBack: () => true,
+  }),
+  Link: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: { expoConfig: { version: "1.0.0" } },
+}));
+
+// pressto's worklets don't run under reanimated's Jest mock; render its pressables plainly.
+jest.mock("pressto", () => {
+  const { Pressable } =
+    jest.requireActual<typeof import("react-native")>("react-native");
+  const Plain = (props: Record<string, unknown>) => <Pressable {...props} />;
+  return {
+    PressableScale: Plain,
+    PressableOpacity: Plain,
+    createAnimatedPressable: () => Plain,
+  };
+});
+
+jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
+
+jest.mock("@gorhom/bottom-sheet", () =>
+  jest.requireActual("@gorhom/bottom-sheet/mock"),
+);
+
+jest.mock("react-native-keyboard-controller", () => ({
+  useKeyboardState: () => false,
+}));
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+/** Monthly cycles from the 25th: 25 Sep – 24 Oct, then 25 Oct – 24 Nov (current). */
+async function setup() {
+  const data = await setupData();
+  data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
+  ensureCycles("2026-10-01");
+  ensureCycles(mockToday);
+  return data;
+}
+
+async function renderScreen(Screen: () => React.ReactNode = Settings) {
+  await render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <Screen />
+      <PortalHost />
+    </SafeAreaProvider>,
+  );
+}
+
+beforeEach(() => {
+  mockToday = "2026-11-16";
+  mockPush.mockClear();
+  mockNavigate.mockClear();
+  mockBack.mockClear();
+  useSelectedCycleStore.setState({ cycleId: null });
+  useSnackbarStore.setState({ current: null });
+});
+
+describe("Settings hub", () => {
+  it("sums up each section", async () => {
+    await setup();
+    setCycleBudget(getCycleForDate(mockToday)!.id, 3_000_000);
+    addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
+    await renderScreen();
+
+    expect(
+      screen.getByText("25 Oct – 24 Nov · Repeats monthly"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText("Income ₹46,000 · Budget ₹30,000"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(`${listCategories().length} categories`),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("System")).toBeOnTheScreen();
+    expect(screen.getByText("v1.0.0")).toBeOnTheScreen();
+    expect(screen.queryByText(/salary/i)).toBeNull();
+  });
+
+  it("opens each section's screen", async () => {
+    await setup();
+    await renderScreen();
+
+    for (const [title, href] of [
+      ["Cycle", "/settings/cycle"],
+      ["Income & budget", "/settings/income-budget"],
+      ["Categories", "/settings/categories"],
+      ["Appearance", "/settings/appearance"],
+      ["About", "/settings/about"],
+    ]) {
+      await fireEvent.press(screen.getByText(title));
+      expect(mockPush).toHaveBeenLastCalledWith(href);
+    }
+  });
+});
+
+describe("Cycle settings", () => {
+  it("shows this cycle, how it repeats, and links to the history", async () => {
+    await setup();
+    await renderScreen(CycleSettings);
+
+    expect(screen.getByText("This cycle · 25 Oct – 24 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("Monthly")).toBeOnTheScreen();
+    expect(screen.getByText("2 cycles")).toBeOnTheScreen();
+    expect(screen.queryByText("Start new cycle today")).toBeNull();
+    expect(screen.queryByText(/salary|start day/i)).toBeNull();
+    await fireEvent.press(screen.getByText("Cycle history"));
+    expect(mockPush).toHaveBeenCalledWith("/cycles");
+
+    await fireEvent.press(screen.getByLabelText("Back"));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("shows a day count once the cycle isn't a calendar month", async () => {
+    await setup();
+    changeCycleEnd("2026-11-27", mockToday);
+    await renderScreen(CycleSettings);
+
+    expect(screen.getByText("This cycle · 25 Oct – 27 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("Every 34 days")).toBeOnTheScreen();
+  });
+});
+
+describe("Income & budget settings", () => {
+  it("shows this cycle's income and budget and the default budget", async () => {
+    await setup();
+    setDefaultBudget(3_000_000);
+    setCycleBudget(getCycleForDate(mockToday)!.id, 2_500_000);
+    addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
+    await renderScreen(IncomeBudgetSettings);
+
+    expect(screen.getByText("This cycle · 25 Oct – 24 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("₹46,000")).toBeOnTheScreen();
+    expect(screen.getByText("₹25,000")).toBeOnTheScreen();
+    expect(screen.getByText("₹30,000")).toBeOnTheScreen();
+  });
+
+  it("shows Not set without budgets", async () => {
+    await setup();
+    await renderScreen(IncomeBudgetSettings);
+    expect(screen.getAllByText("Not set")).toHaveLength(2);
+  });
+
+  it("opens this cycle's income", async () => {
+    await setup();
+    useSelectedCycleStore.setState({ cycleId: listCycles().at(-1)!.id });
+    await renderScreen(IncomeBudgetSettings);
+
+    await fireEvent.press(screen.getByLabelText("Income, ₹0"));
+    expect(useSelectedCycleStore.getState().cycleId).toBeNull();
+    expect(mockPush).toHaveBeenCalledWith("/income");
+  });
+});
+
+describe("Category settings", () => {
+  it("lists the categories and marks hidden ones", async () => {
+    await setup();
+    const [first] = listCategories();
+    updateCategory(first.id, { isHidden: true });
+    await renderScreen(CategorySettings);
+
+    for (const category of listCategories()) {
+      expect(screen.getByText(category.name)).toBeOnTheScreen();
+    }
+    expect(screen.getAllByText("Hidden")).toHaveLength(1);
+  });
+});
+
+describe("Appearance settings", () => {
+  it("saves the theme", async () => {
+    await setup();
+    await renderScreen(AppearanceSettings);
+
+    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("radio", { name: "Dark" }));
+    expect(getThemePreference()).toBe("dark");
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "System" })).not.toBeChecked();
+  });
+});
+
+describe("About", () => {
+  it("shows the version and where the data lives", async () => {
+    await setup();
+    await renderScreen(AboutSettings);
+    expect(screen.getByText("v1.0.0")).toBeOnTheScreen();
+    expect(screen.getByText("Stored on this device")).toBeOnTheScreen();
+  });
+});

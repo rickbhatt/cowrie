@@ -1,7 +1,13 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
 
 import { getActiveLedger } from "./ledgers";
-import { getDefaultBudget, setDefaultBudget } from "./settings";
+import {
+  getDefaultBudget,
+  getThemePreference,
+  setDefaultBudget,
+  setThemePreference,
+  type ThemePreference,
+} from "./settings";
 import { setupData } from "./test-utils";
 
 describe("settings repository", () => {
@@ -49,5 +55,38 @@ describe("active ledger", () => {
       name: "Personal",
       currency: "INR",
     });
+  });
+});
+
+describe("theme preference", () => {
+  it("follows the system until set", async () => {
+    await setupData();
+    expect(getThemePreference()).toBe("system");
+  });
+
+  it("sets an override, and System removes it", async () => {
+    const { raw } = await setupData();
+    setThemePreference("dark");
+    expect(getThemePreference()).toBe("dark");
+    setThemePreference("light");
+    expect(getThemePreference()).toBe("light");
+    setThemePreference("system");
+    expect(getThemePreference()).toBe("system");
+    expect(
+      raw
+        .prepare("SELECT count(*) AS n FROM settings WHERE key = ?")
+        .get(SETTING_KEYS.themePreference),
+    ).toEqual({ n: 0 });
+  });
+
+  it("rejects an unknown value and reads a corrupt one as System", async () => {
+    const { raw } = await setupData();
+    expect(() => setThemePreference("sepia" as ThemePreference)).toThrow(
+      RangeError,
+    );
+    raw
+      .prepare("INSERT INTO settings (key, value) VALUES (?, 'sepia')")
+      .run(SETTING_KEYS.themePreference);
+    expect(getThemePreference()).toBe("system");
   });
 });

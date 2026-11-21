@@ -59,18 +59,20 @@ export {
   type CycleOverview,
 } from "./cycle-overview";
 export {
-  changeCycleStartDay,
+  changeCycleEnd,
   ensureCycles,
   getCycle,
   getCycleForDate,
+  getCycleRepeat,
   listCycles,
   setCycleBudget,
-  startNewCycleToday,
   useCurrentCycle,
   useCycle,
+  useCycleRepeat,
   useCycles,
   type Cycle,
-  type StartCycleToday,
+  type CycleEndChange,
+  type CycleRepeat,
 } from "./cycles";
 export { setDatabase } from "./database";
 export { NotFoundError } from "./errors";
@@ -115,7 +117,11 @@ export {
 } from "./sample-data";
 export {
   getDefaultBudget,
+  getThemePreference,
   setDefaultBudget,
+  setThemePreference,
   useDefaultBudget,
+  useThemePreference,
+  type ThemePreference,
 } from "./settings";
 export { useToday } from "./today";

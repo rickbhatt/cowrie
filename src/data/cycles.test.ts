@@ -1,20 +1,19 @@
 import {
-  changeCycleStartDay,
+  changeCycleEnd,
   ensureCycles,
   getCycleForDate,
+  getCycleRepeat,
   listCycles,
   setCycleBudget,
-  startNewCycleToday,
 } from "./cycles";
 import { listCategories } from "./categories";
 import { NotFoundError } from "./errors";
 import { addExpense, listExpenses, updateExpense } from "./expenses";
-import { addIncome } from "./incomes";
 import { getActiveLedger } from "./ledgers";
 import { setDefaultBudget } from "./settings";
 import { setupData } from "./test-utils";
 
-/** Seeded data with the cycle start day set directly (as onboarding would). */
+/** Seeded data with the ledger's month day set directly. */
 async function setup(startDay: number) {
   const data = await setupData();
   data.raw.exec(`UPDATE ledgers SET cycle_start_day = ${startDay}`);
@@ -109,117 +108,121 @@ describe("cycle lookups", () => {
   });
 });
 
-describe("startNewCycleToday", () => {
-  it("income came early: ends the current cycle yesterday and starts one today", async () => {
+describe("changeCycleEnd", () => {
+  it("extends the current cycle; the next one repeats the new range", async () => {
     await setup(25);
-    setDefaultBudget(3_000_000);
-    ensureCycles("2026-11-16");
-    addIncome({ amountPaise: 4_000_000, date: "2026-10-25" });
+    ensureCycles("2026-10-01");
+    ensureCycles("2026-11-10");
+    const change = changeCycleEnd("2026-11-27", "2026-11-10");
+    expect(change.next).toEqual({
+      startDate: "2026-11-28",
+      endDate: "2026-12-31",
+    });
+    // The finished cycle keeps its dates.
+    expect(ranges()).toEqual([
+      "2026-09-25..2026-10-24",
+      "2026-10-25..2026-11-27",
+    ]);
+    ensureCycles("2026-11-28");
+    expect(ranges().at(-1)).toBe("2026-11-28..2026-12-31");
+    expect(getActiveLedger().cycleStartDay).toBe(25);
+  });
 
-    const result = startNewCycleToday("2026-11-16");
-    expect(result.mode).toBe("early");
+  it("back to a calendar month: monthly again", async () => {
+    await setup(25);
+    ensureCycles("2026-11-10");
+    changeCycleEnd("2026-11-27", "2026-11-10");
+    changeCycleEnd("2026-11-24", "2026-11-10");
+    ensureCycles("2026-12-30");
+    expect(ranges()).toEqual([
+      "2026-10-25..2026-11-24",
+      "2026-11-25..2026-12-24",
+      "2026-12-25..2027-01-24",
+    ]);
+  });
+
+  it("ending early starts a month from today, with the default budget", async () => {
+    await setup(25);
+    ensureCycles("2026-11-16");
+    setDefaultBudget(3_000_000);
+    const change = changeCycleEnd("2026-11-15", "2026-11-16");
+    expect(change.endedEarly).toBe(true);
     expect(ranges()).toEqual([
       "2026-10-25..2026-11-15",
-      "2026-11-16..2026-12-24",
+      "2026-11-16..2026-12-15",
     ]);
     expect(getCycleForDate("2026-11-16")?.budgetPaise).toBe(3_000_000);
-    // The next cycle follows on the start day.
-    ensureCycles("2026-12-25");
-    expect(ranges().at(-1)).toBe("2026-12-25..2027-01-24");
+    expect(getActiveLedger().cycleStartDay).toBe(16);
+    ensureCycles("2026-12-20");
+    expect(ranges().at(-1)).toBe("2026-12-16..2027-01-15");
   });
 
-  it("income came late: extends the previous cycle and starts the current one today", async () => {
-    await setup(25);
+  it("ending early a day-count cycle keeps its length", async () => {
+    await setup(1);
     ensureCycles("2026-11-10");
-    ensureCycles("2026-11-30");
-    // Income only before the current cycle, none in 25–29 Nov.
-    addIncome({ amountPaise: 4_000_000, date: "2026-10-25" });
-
-    const result = startNewCycleToday("2026-11-30");
-    expect(result.mode).toBe("late");
+    changeCycleEnd("2026-12-15", "2026-11-10"); // 1 Nov – 15 Dec: 45 days
+    changeCycleEnd("2026-11-19", "2026-11-20");
     expect(ranges()).toEqual([
-      "2026-10-25..2026-11-29",
-      "2026-11-30..2026-12-24",
+      "2026-11-01..2026-11-19",
+      "2026-11-20..2027-01-03",
     ]);
   });
 
-  it("income on today itself doesn't count as early", async () => {
+  it("moves entries with the boundary, by date", async () => {
     await setup(25);
-    ensureCycles("2026-11-10");
-    ensureCycles("2026-11-30");
-    addIncome({ amountPaise: 4_000_000, date: "2026-11-30" });
-    expect(startNewCycleToday("2026-11-30").mode).toBe("late");
+    ensureCycles("2026-11-16");
+    const [categoryId] = listCategories().map((c) => c.id);
+    addExpense({
+      amountPaise: 500,
+      date: "2026-11-16",
+      categoryId,
+      paymentMethod: "upi",
+    });
+    changeCycleEnd("2026-11-15", "2026-11-16");
+    const started = getCycleForDate("2026-11-16")!;
+    expect(
+      listExpenses({ from: started.startDate, to: started.endDate }),
+    ).toHaveLength(1);
   });
 
-  it("creates today's cycle first if it's missing", async () => {
+  it("removes cycles after the current one (clock went back)", async () => {
     await setup(25);
     ensureCycles("2026-11-10");
-    expect(startNewCycleToday("2026-11-30").mode).toBe("late");
-    expect(ranges()).toEqual([
-      "2026-10-25..2026-11-29",
-      "2026-11-30..2026-12-24",
-    ]);
+    ensureCycles("2026-12-01");
+    changeCycleEnd("2026-11-20", "2026-11-10");
+    expect(ranges()).toEqual(["2026-10-25..2026-11-20"]);
   });
 
-  it("throws on the cycle's first day and writes nothing", async () => {
+  it("refuses an end before yesterday and leaves everything as it was", async () => {
     await setup(25);
-    ensureCycles("2026-11-25");
-    const before = ranges();
-    expect(() => startNewCycleToday("2026-11-25")).toThrow(RangeError);
-    expect(ranges()).toEqual(before);
+    ensureCycles("2026-11-10");
+    expect(() => changeCycleEnd("2026-11-08", "2026-11-10")).toThrow(
+      RangeError,
+    );
+    expect(() => changeCycleEnd("2026-11-xx", "2026-11-10")).toThrow();
+    expect(ranges()).toEqual(["2026-10-25..2026-11-24"]);
+    expect(getActiveLedger().cycleStartDay).toBe(25);
+  });
+
+  it("does nothing for the same end", async () => {
+    await setup(25);
+    ensureCycles("2026-11-10");
+    const before = listCycles()[0]!.updatedAt;
+    changeCycleEnd("2026-11-24", "2026-11-10");
+    expect(listCycles()[0]!.updatedAt).toEqual(before);
   });
 });
 
-describe("changeCycleStartDay", () => {
-  it("moves the running cycle's end and stores the new day", async () => {
+describe("getCycleRepeat", () => {
+  it("says how the next cycle repeats today's", async () => {
     await setup(25);
     ensureCycles("2026-11-10");
-    changeCycleStartDay(28, "2026-11-10");
-
-    expect(getActiveLedger().cycleStartDay).toBe(28);
-    expect(ranges()).toEqual(["2026-10-25..2026-11-27"]);
-    ensureCycles("2026-11-28");
-    expect(ranges().at(-1)).toBe("2026-11-28..2026-12-27");
-  });
-
-  it("never ends the cycle before today", async () => {
-    await setup(25);
-    ensureCycles("2026-11-20");
-    changeCycleStartDay(15, "2026-11-20");
-    expect(ranges()).toEqual(["2026-10-25..2026-12-14"]);
-  });
-
-  it("leaves finished cycles alone", async () => {
-    await setup(25);
-    ensureCycles("2026-10-30");
-    ensureCycles("2026-11-30");
-    changeCycleStartDay(1, "2026-11-30");
-    expect(ranges()).toEqual([
-      "2026-10-25..2026-11-24",
-      "2026-11-25..2026-12-31",
-    ]);
-  });
-
-  it("is a no-op for the same day", async () => {
-    await setup(25);
-    ensureCycles("2026-11-10");
-    changeCycleStartDay(25, "2026-11-10");
-    expect(ranges()).toEqual(["2026-10-25..2026-11-24"]);
-  });
-
-  it("drops cycles after today's (clock went back)", async () => {
-    await setup(25);
-    ensureCycles("2026-11-10");
-    ensureCycles("2026-12-30");
-    changeCycleStartDay(1, "2026-11-10");
-    expect(ranges()).toEqual(["2026-10-25..2026-11-30"]);
-  });
-
-  it("rejects an invalid day", async () => {
-    await setup(25);
-    ensureCycles("2026-11-10");
-    expect(() => changeCycleStartDay(0, "2026-11-10")).toThrow(RangeError);
-    expect(() => changeCycleStartDay(32, "2026-11-10")).toThrow(RangeError);
-    expect(getActiveLedger().cycleStartDay).toBe(25);
+    expect(getCycleRepeat("2026-11-10")).toEqual({
+      kind: "monthly",
+      monthDay: 25,
+    });
+    changeCycleEnd("2026-11-27", "2026-11-10");
+    expect(getCycleRepeat("2026-11-10")).toEqual({ kind: "days", days: 34 });
+    expect(getCycleRepeat("2020-01-01")).toBeUndefined();
   });
 });

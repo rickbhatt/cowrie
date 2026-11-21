@@ -4,12 +4,19 @@
  */
 import { money, type BadgeTone } from "@/components/home/labels";
 import { formatPercent, type CycleStatus } from "@/domain/analytics";
-import { formatOrdinalDay } from "@/domain/dates";
+import type { CycleRepeat } from "@/domain/cycles";
 import type { Paise } from "@/domain/money";
 
-/** The picker's subtitle: "Starts on the 25th · newest first". */
-export function cyclePickerSubtitle(cycleStartDay: number): string {
-  return `Starts on the ${formatOrdinalDay(cycleStartDay)} · newest first`;
+/** How cycles repeat: "Repeats monthly", "Repeats every 45 days". */
+export function cycleRepeatLabel(repeat: CycleRepeat): string {
+  return repeat.kind === "monthly"
+    ? "Repeats monthly"
+    : `Repeats every ${repeat.days} ${repeat.days === 1 ? "day" : "days"}`;
+}
+
+/** The picker's subtitle: "Repeats monthly · newest first" ("Newest first" while loading). */
+export function cyclePickerSubtitle(repeat: CycleRepeat | undefined): string {
+  return repeat ? `${cycleRepeatLabel(repeat)} · newest first` : "Newest first";
 }
 
 /** A cycle row's caption: "Spent ₹18,400 · 40% of income", or "· No income" without any. */

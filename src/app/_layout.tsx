@@ -45,6 +45,26 @@ export default function RootLayout() {
                     name="cycles"
                     options={{ headerShown: false }}
                   />
+                  <Stack.Screen
+                    name="settings/cycle"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="settings/income-budget"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="settings/categories"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="settings/appearance"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="settings/about"
+                    options={{ headerShown: false }}
+                  />
                 </Stack>
               </DatabaseGate>
               <AppSnackbarHost />

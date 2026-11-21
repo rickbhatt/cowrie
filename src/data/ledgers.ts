@@ -20,7 +20,7 @@ export function getActiveLedger(): Ledger {
   return readActiveLedger(getDatabase());
 }
 
-/** The active ledger, live (its cycle start day changes in Settings). */
+/** The active ledger, live. */
 export function useActiveLedger(): Ledger {
   return useLiveQuery(["ledgers", "settings"], readActiveLedger, []);
 }

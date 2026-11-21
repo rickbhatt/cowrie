@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { listCategories, updateCategory, useCategories } from "./categories";
 import {
   ensureCycles,
-  startNewCycleToday,
+  changeCycleEnd,
   useCurrentCycle,
   useCycles,
 } from "./cycles";
@@ -108,8 +108,7 @@ describe("live hooks", () => {
     expect(result.current.current?.startDate).toBe("2026-10-25");
 
     await act(async () => {
-      addIncome({ amountPaise: 100, date: "2026-10-25" });
-      startNewCycleToday("2026-11-16");
+      changeCycleEnd("2026-11-15", "2026-11-16");
     });
     expect(result.current.current?.startDate).toBe("2026-11-16");
     expect(result.current.all).toHaveLength(2);

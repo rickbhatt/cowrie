@@ -6,8 +6,8 @@ import { StyledPressableScale } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
 import {
-  useActiveLedger,
   useCycleList,
+  useCycleRepeat,
   useToday,
   type CycleListItem,
 } from "@/data";
@@ -97,7 +97,7 @@ export function CyclePickerSheet() {
   const hide = useCyclePickerStore((s) => s.hide);
   const sheet = useControlledSheet(isOpen, hide);
   const today = useToday();
-  const ledger = useActiveLedger();
+  const repeat = useCycleRepeat(today);
   const items = useCycleList(today, CYCLE_PICKER_LIMIT);
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const select = useSelectedCycleStore((s) => s.select);
@@ -118,7 +118,7 @@ export function CyclePickerSheet() {
     <Sheet
       {...sheet}
       title="Choose cycle"
-      subtitle={cyclePickerSubtitle(ledger.cycleStartDay)}
+      subtitle={cyclePickerSubtitle(repeat)}
     >
       <View
         accessibilityRole="radiogroup"

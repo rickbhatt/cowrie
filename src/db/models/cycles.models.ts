@@ -11,7 +11,8 @@ import { calendarDate, id, isCalendarDate, timestamps } from "./columns";
 import { ledgers } from "./ledgers.models";
 
 /**
- * A money cycle: cycle start day to the day before the next one, both dates inclusive.
+ * A money cycle: a date range, both dates inclusive. Each new cycle repeats the range of
+ * the one before it (see `src/domain/cycles.ts`).
  * Entries belong to a cycle by date, never by foreign key. `budget_paise` is the soft
  * ceiling; null means no budget.
  */

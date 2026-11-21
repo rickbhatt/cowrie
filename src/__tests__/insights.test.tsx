@@ -50,7 +50,7 @@ const METRICS = {
 let food: string;
 let travel: string;
 
-/** Cycle start day 25: 25 Sep – 24 Oct, then 25 Oct – 24 Nov (today is day 23 of 31). */
+/** Monthly cycles from the 25th: 25 Sep – 24 Oct, then 25 Oct – 24 Nov (today is day 23 of 31). */
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");

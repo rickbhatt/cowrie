@@ -1,18 +1,33 @@
 import {
   cyclePickerSubtitle,
+  cycleRepeatLabel,
   cycleSpentCaption,
   historyRateBadge,
   historySavedLabel,
   savingsTone,
 } from "./labels";
 
-describe("cyclePickerSubtitle", () => {
-  it.each([
-    [25, "Starts on the 25th · newest first"],
-    [1, "Starts on the 1st · newest first"],
-    [31, "Starts on the 31st · newest first"],
-  ])("day %i → %s", (day, label) => {
-    expect(cyclePickerSubtitle(day)).toBe(label);
+describe("cycleRepeatLabel / cyclePickerSubtitle", () => {
+  it("says how cycles repeat", () => {
+    expect(cycleRepeatLabel({ kind: "monthly", monthDay: 25 })).toBe(
+      "Repeats monthly",
+    );
+    expect(cycleRepeatLabel({ kind: "days", days: 45 })).toBe(
+      "Repeats every 45 days",
+    );
+    expect(cycleRepeatLabel({ kind: "days", days: 1 })).toBe(
+      "Repeats every 1 day",
+    );
+  });
+
+  it("puts it in the picker's subtitle", () => {
+    expect(cyclePickerSubtitle({ kind: "monthly", monthDay: 1 })).toBe(
+      "Repeats monthly · newest first",
+    );
+    expect(cyclePickerSubtitle({ kind: "days", days: 33 })).toBe(
+      "Repeats every 33 days · newest first",
+    );
+    expect(cyclePickerSubtitle(undefined)).toBe("Newest first");
   });
 });
 

@@ -8,9 +8,8 @@ export type CycleChanges = Partial<
 >;
 
 /*
- * Cycles are never deleted by the user: their boundaries move ("Start new cycle today",
- * a new cycle start day) and new ones are created on demand. So there's no soft delete
- * here.
+ * Cycles are never deleted by the user: the current cycle's end moves and new ones are
+ * created on demand. So there's no soft delete here.
  */
 
 export function insertCycles(db: Executor, values: NewCycle[]): void {

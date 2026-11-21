@@ -188,8 +188,8 @@ export default function UiKitDemo() {
           <ListSectionLabel>Cycle</ListSectionLabel>
           <Card variant="list" className="overflow-hidden py-0">
             <ListRow
-              title="Cycle start day"
-              value="25th of the month"
+              title="Repeats"
+              value="Monthly"
               chevron
               onPress={() => {}}
             />

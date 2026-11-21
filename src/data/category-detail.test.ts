@@ -12,7 +12,7 @@ const TODAY = "2026-11-16";
 let food: string;
 let travel: string;
 
-/** Cycle start day 25, cycles from 25 Mar; 25 Oct – 24 Nov is current (day 23 of 31). */
+/** Monthly cycles from the 25th, cycles from 25 Mar; 25 Oct – 24 Nov is current (day 23 of 31). */
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");

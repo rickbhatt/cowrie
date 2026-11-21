@@ -1,5 +1,7 @@
 import {
-  changeCycleStartDay,
+  calendarMonthDay,
+  changeCycleEnd,
+  cycleRepeat,
   cycleContains,
   cycleLength,
   daysElapsed,
@@ -14,12 +16,8 @@ import {
   planMissingCycles,
   cycleStartDateIn,
   cycleStartDateOnOrBefore,
-  startCycleToday,
   type CycleRange,
 } from "./cycles";
-import { addDays } from "./dates";
-
-const addDaysBefore = (date: string) => addDays(date, -1);
 
 const range = (startDate: string, endDate: string): CycleRange => ({
   startDate,
@@ -245,26 +243,40 @@ describe("planMissingCycles", () => {
     expect(planned[0]?.startDate).toBe("2025-11-25");
   });
 
-  it("follows the start day after a cycle that was started early", () => {
+  it("repeats a range that isn't a calendar month as the same number of days", () => {
+    // 16 Nov – 24 Dec is 39 days.
     expect(
       planMissingCycles(
         [range("2025-11-16", "2025-12-24")],
         25,
-        "2025-12-25",
+        "2026-03-01",
       ).map((c) => [c.startDate, c.endDate]),
-    ).toEqual([["2025-12-25", "2026-01-24"]]);
+    ).toEqual([
+      ["2025-12-25", "2026-02-01"],
+      ["2026-02-02", "2026-03-12"],
+    ]);
   });
 
-  it("carries on from a cycle extended by a start-day change", () => {
-    // Was the 25th, now the 1st: the current cycle became 25 Oct – 30 Nov.
+  it("repeats a 50-day cycle as 50 days", () => {
     const planned = planMissingCycles(
-      [range("2025-10-25", "2025-11-30")],
+      [range("2025-11-01", "2025-12-20")],
       1,
-      "2026-01-03",
+      "2025-12-21",
+    );
+    expect(planned.map((c) => cycleLength(c))).toEqual([50]);
+  });
+
+  it("brings a 31st start back after short months", () => {
+    const planned = planMissingCycles(
+      [range("2025-01-31", "2025-02-27")],
+      31,
+      "2025-06-01",
     );
     expect(planned.map((c) => [c.startDate, c.endDate])).toEqual([
-      ["2025-12-01", "2025-12-31"],
-      ["2026-01-01", "2026-01-31"],
+      ["2025-02-28", "2025-03-30"],
+      ["2025-03-31", "2025-04-29"],
+      ["2025-04-30", "2025-05-30"],
+      ["2025-05-31", "2025-06-29"],
     ]);
   });
 
@@ -272,271 +284,6 @@ describe("planMissingCycles", () => {
     expect(
       planMissingCycles([range("2025-10-25", "2025-11-24")], 25, "2025-10-01"),
     ).toEqual([]);
-  });
-});
-
-describe("startCycleToday: income came early (current cycle has income)", () => {
-  const early = (current: CycleRange, today: string, startDay: number) =>
-    startCycleToday({
-      current,
-      previous: range("2025-01-01", addDaysBefore(current.startDate)),
-      today,
-      startDay,
-      hasIncomeBeforeToday: true,
-    });
-
-  it("matches the design: 16 Nov in 25 Oct – 24 Nov", () => {
-    expect(early(range("2025-10-25", "2025-11-24"), "2025-11-16", 25)).toEqual({
-      mode: "early",
-      current: range("2025-10-25", "2025-11-15"),
-      started: range("2025-11-16", "2025-12-24"),
-    });
-  });
-
-  it("works on the cycle's last day (a day early)", () => {
-    expect(early(range("2025-10-25", "2025-11-24"), "2025-11-24", 25)).toEqual({
-      mode: "early",
-      current: range("2025-10-25", "2025-11-23"),
-      started: range("2025-11-24", "2025-12-24"),
-    });
-  });
-
-  it("works the day after the cycle starts", () => {
-    expect(early(range("2025-10-25", "2025-11-24"), "2025-10-26", 25)).toEqual({
-      mode: "early",
-      current: range("2025-10-25", "2025-10-25"),
-      started: range("2025-10-26", "2025-12-24"),
-    });
-  });
-
-  it("crosses the year end", () => {
-    expect(early(range("2025-11-25", "2025-12-24"), "2025-12-22", 25)).toEqual({
-      mode: "early",
-      current: range("2025-11-25", "2025-12-21"),
-      started: range("2025-12-22", "2026-01-24"),
-    });
-  });
-
-  it("respects clamping in February", () => {
-    // Start day 31: cycle 31 Jan – 27 Feb, replaced start date 28 Feb, next 31 Mar.
-    expect(early(range("2025-01-31", "2025-02-27"), "2025-02-26", 31)).toEqual({
-      mode: "early",
-      current: range("2025-01-31", "2025-02-25"),
-      started: range("2025-02-26", "2025-03-30"),
-    });
-  });
-
-  it("leaves later cycles on the start day", () => {
-    const result = early(range("2025-10-25", "2025-11-24"), "2025-11-16", 25);
-    if (result.mode !== "early") throw new Error("expected early");
-    expect(nextCycleAfter(result.started, 25)).toEqual(
-      range("2025-12-25", "2026-01-24"),
-    );
-  });
-});
-
-describe("startCycleToday: income came late (no income yet)", () => {
-  const previous = range("2025-10-30", "2025-11-29");
-  const current = range("2025-11-30", "2025-12-29");
-
-  it("gives the days so far to the previous cycle and starts today", () => {
-    expect(
-      startCycleToday({
-        current,
-        previous,
-        today: "2025-12-03",
-        startDay: 30,
-        hasIncomeBeforeToday: false,
-      }),
-    ).toEqual({
-      mode: "late",
-      previous: range("2025-10-30", "2025-12-02"),
-      current: range("2025-12-03", "2025-12-29"),
-    });
-  });
-
-  it("has no cut-off: works on the cycle's last day too", () => {
-    expect(
-      startCycleToday({
-        current,
-        previous,
-        today: "2025-12-29",
-        startDay: 30,
-        hasIncomeBeforeToday: false,
-      }),
-    ).toEqual({
-      mode: "late",
-      previous: range("2025-10-30", "2025-12-28"),
-      current: range("2025-12-29", "2025-12-29"),
-    });
-  });
-
-  it("keeps later cycles on the start day", () => {
-    const result = startCycleToday({
-      current,
-      previous,
-      today: "2025-12-03",
-      startDay: 30,
-      hasIncomeBeforeToday: false,
-    });
-    if (result.mode !== "late") throw new Error("expected late");
-    expect(nextCycleAfter(result.current, 30)).toEqual(
-      range("2025-12-30", "2026-01-29"),
-    );
-  });
-
-  it("falls back to early when there's no previous cycle", () => {
-    expect(
-      startCycleToday({
-        current,
-        previous: null,
-        today: "2025-12-03",
-        startDay: 30,
-        hasIncomeBeforeToday: false,
-      }),
-    ).toEqual({
-      mode: "early",
-      current: range("2025-11-30", "2025-12-02"),
-      started: range("2025-12-03", "2026-01-29"),
-    });
-  });
-
-  it("refuses a previous cycle that doesn't end the day before", () => {
-    expect(() =>
-      startCycleToday({
-        current,
-        previous: range("2025-10-30", "2025-11-28"),
-        today: "2025-12-03",
-        startDay: 30,
-        hasIncomeBeforeToday: false,
-      }),
-    ).toThrow(RangeError);
-  });
-});
-
-describe("startCycleToday: refusals", () => {
-  const nov = range("2025-10-25", "2025-11-24");
-  const input = (today: string) => ({
-    current: nov,
-    today,
-    startDay: 25,
-    hasIncomeBeforeToday: false,
-  });
-
-  it("refuses today outside the cycle or on its first day", () => {
-    expect(() => startCycleToday(input("2025-10-25"))).toThrow(RangeError);
-    expect(() => startCycleToday(input("2025-11-25"))).toThrow(RangeError);
-  });
-
-  it("refuses a bad start day", () => {
-    expect(() =>
-      startCycleToday({ ...input("2025-11-10"), startDay: 0 }),
-    ).toThrow(RangeError);
-  });
-});
-
-describe("changeCycleStartDay", () => {
-  const current = range("2025-10-25", "2025-11-24");
-  const today = "2025-11-10";
-
-  it("leaves the cycle alone when the day is unchanged", () => {
-    expect(changeCycleStartDay(current, today, 25)).toEqual({
-      current,
-      next: range("2025-11-25", "2025-12-24"),
-    });
-  });
-
-  it("extends the cycle to a later day (25th → 28th)", () => {
-    expect(changeCycleStartDay(current, today, 28)).toEqual({
-      current: range("2025-10-25", "2025-11-27"),
-      next: range("2025-11-28", "2025-12-27"),
-    });
-  });
-
-  it("extends the cycle when the earlier day has already passed (25th → 1st)", () => {
-    expect(changeCycleStartDay(current, today, 1)).toEqual({
-      current: range("2025-10-25", "2025-11-30"),
-      next: range("2025-12-01", "2025-12-31"),
-    });
-  });
-
-  it("shortens the cycle when the new day is still ahead and closer (25th → 15th)", () => {
-    expect(changeCycleStartDay(current, today, 15)).toEqual({
-      current: range("2025-10-25", "2025-11-14"),
-      next: range("2025-11-15", "2025-12-14"),
-    });
-  });
-
-  it("never ends the cycle before today (25th → 5th)", () => {
-    expect(changeCycleStartDay(current, today, 5)).toEqual({
-      current: range("2025-10-25", "2025-12-04"),
-      next: range("2025-12-05", "2026-01-04"),
-    });
-  });
-
-  it("can end the cycle today at the earliest", () => {
-    expect(changeCycleStartDay(current, today, 11).current).toEqual(
-      range("2025-10-25", "2025-11-10"),
-    );
-  });
-
-  it("picks the new start date closest to when the next cycle was due", () => {
-    // Due 25 Nov. 8 Nov is 17 days early, 8 Dec is 13 days late: 8 Dec wins.
-    expect(changeCycleStartDay(current, "2025-11-01", 8).current).toEqual(
-      range("2025-10-25", "2025-12-07"),
-    );
-    // 12 Nov is 13 days early, 12 Dec is 17 days late: 12 Nov wins.
-    expect(changeCycleStartDay(current, "2025-11-01", 12).current).toEqual(
-      range("2025-10-25", "2025-11-11"),
-    );
-    // A tie (10 Nov and 10 Dec, 15 days each way) goes to the earlier date.
-    expect(changeCycleStartDay(current, "2025-11-01", 10).current).toEqual(
-      range("2025-10-25", "2025-11-09"),
-    );
-  });
-
-  it("keeps a cycle started early aimed at the following start date", () => {
-    // Started early on 16 Nov, so the next cycle is due 25 Dec; moving to the 28th
-    // extends it to 27 Dec instead of cutting it at 27 Nov.
-    expect(
-      changeCycleStartDay(range("2025-11-16", "2025-12-24"), "2025-11-20", 28),
-    ).toEqual({
-      current: range("2025-11-16", "2025-12-27"),
-      next: range("2025-12-28", "2026-01-27"),
-    });
-    // The same day leaves it alone.
-    expect(
-      changeCycleStartDay(range("2025-11-16", "2025-12-24"), "2025-11-20", 25)
-        .current,
-    ).toEqual(range("2025-11-16", "2025-12-24"));
-  });
-
-  it("handles clamped days and the year end", () => {
-    // Start day 31 → 28th in Feb: 31 Jan – 27 Feb already ends before 28 Feb.
-    expect(
-      changeCycleStartDay(range("2025-01-31", "2025-02-27"), "2025-02-10", 28)
-        .current,
-    ).toEqual(range("2025-01-31", "2025-02-27"));
-    // 25th → 31st across the year end.
-    expect(
-      changeCycleStartDay(range("2025-11-25", "2025-12-24"), "2025-12-01", 31),
-    ).toEqual({
-      current: range("2025-11-25", "2025-12-30"),
-      next: range("2025-12-31", "2026-01-30"),
-    });
-  });
-
-  it("refuses a date outside the cycle and a bad start day", () => {
-    expect(() => changeCycleStartDay(current, "2025-11-25", 1)).toThrow(
-      RangeError,
-    );
-    expect(() => changeCycleStartDay(current, today, 0)).toThrow(RangeError);
-  });
-
-  it("hands planMissingCycles a cycle it can continue on the new day", () => {
-    const { current: updated, next } = changeCycleStartDay(current, today, 1);
-    const planned = planMissingCycles([updated], 1, next.startDate);
-    expect(planned.map((c) => range(c.startDate, c.endDate))).toEqual([next]);
   });
 });
 
@@ -554,9 +301,166 @@ describe("previousCycleBefore", () => {
   });
 
   it("is short when `next` starts off a start date", () => {
-    // A cycle started early ("Start new cycle today") on 16 Nov.
+    // A cycle that was ended early on 15 Nov.
     expect(previousCycleBefore(range("2025-11-16", "2025-12-24"), 25)).toEqual(
       range("2025-10-25", "2025-11-15"),
     );
+  });
+});
+
+describe("calendarMonthDay / cycleRepeat", () => {
+  it("recognises a calendar month from the start's day", () => {
+    expect(calendarMonthDay(range("2025-11-14", "2025-12-13"), 1)).toBe(14);
+    expect(calendarMonthDay(range("2025-11-01", "2025-11-30"), 1)).toBe(1);
+    expect(calendarMonthDay(range("2025-12-14", "2026-01-13"), 14)).toBe(14);
+  });
+
+  it("uses the ledger's day for clamped months", () => {
+    expect(calendarMonthDay(range("2025-02-28", "2025-03-30"), 31)).toBe(31);
+    expect(calendarMonthDay(range("2025-02-28", "2025-03-27"), 31)).toBe(28);
+    expect(calendarMonthDay(range("2025-01-31", "2025-02-27"), 31)).toBe(31);
+    expect(calendarMonthDay(range("2024-01-30", "2024-02-28"), 30)).toBe(30);
+  });
+
+  it("finds a month-end day for a range starting on a month's last day", () => {
+    // Picked with no history: 28 Feb – 30 Mar is the 31st's month.
+    expect(calendarMonthDay(range("2025-02-28", "2025-03-30"), 1)).toBe(31);
+    expect(calendarMonthDay(range("2025-04-30", "2025-05-29"), 1)).toBe(30);
+  });
+
+  it("is null for anything else", () => {
+    expect(calendarMonthDay(range("2025-11-14", "2025-12-14"), 14)).toBeNull();
+    expect(calendarMonthDay(range("2025-11-14", "2025-12-16"), 14)).toBeNull();
+    expect(calendarMonthDay(range("2025-11-14", "2025-11-20"), 14)).toBeNull();
+  });
+
+  it("describes how the next cycle repeats", () => {
+    expect(cycleRepeat(range("2025-11-14", "2025-12-13"), 14)).toEqual({
+      kind: "monthly",
+      monthDay: 14,
+    });
+    expect(cycleRepeat(range("2025-11-14", "2025-12-14"), 14)).toEqual({
+      kind: "days",
+      days: 31,
+    });
+    expect(() => cycleRepeat(range("2025-11-14", "2025-12-13"), 0)).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe("nextCycleAfter", () => {
+  it("repeats a calendar month, keeping the date", () => {
+    expect(nextCycleAfter(range("2025-11-14", "2025-12-13"), 14)).toEqual(
+      range("2025-12-14", "2026-01-13"),
+    );
+  });
+
+  it("repeats any other range with the same number of days", () => {
+    // 14 Nov – 16 Dec is 33 days.
+    expect(nextCycleAfter(range("2025-11-14", "2025-12-16"), 14)).toEqual(
+      range("2025-12-17", "2026-01-18"),
+    );
+    const fortyFive = range("2025-11-01", "2025-12-15");
+    expect(cycleLength(nextCycleAfter(fortyFive, 1))).toBe(45);
+  });
+});
+
+describe("changeCycleEnd", () => {
+  const current = range("2025-11-14", "2025-12-13");
+
+  it("extends the cycle; the next one repeats the longer range", () => {
+    expect(changeCycleEnd(current, "2025-11-21", "2025-12-16", 14)).toEqual({
+      current: range("2025-11-14", "2025-12-16"),
+      next: range("2025-12-17", "2026-01-18"),
+      repeat: { kind: "days", days: 33 },
+      monthDay: 14,
+      endedEarly: false,
+    });
+  });
+
+  it("trims to a later date; the next one repeats the shorter range", () => {
+    const change = changeCycleEnd(current, "2025-11-21", "2025-12-01", 14);
+    expect(change.current).toEqual(range("2025-11-14", "2025-12-01"));
+    expect(change.next).toEqual(range("2025-12-02", "2025-12-19"));
+    expect(change.endedEarly).toBe(false);
+  });
+
+  it("moves back to a calendar month and keeps that day", () => {
+    const longer = range("2025-11-14", "2025-12-16");
+    const change = changeCycleEnd(longer, "2025-11-21", "2025-12-13", 14);
+    expect(change.repeat).toEqual({ kind: "monthly", monthDay: 14 });
+    expect(change.next).toEqual(range("2025-12-14", "2026-01-13"));
+  });
+
+  it("takes the new month day when the new range is a calendar month", () => {
+    // A 20-day cycle extended to a full month from the 14th.
+    const short = range("2025-11-14", "2025-12-03");
+    const change = changeCycleEnd(short, "2025-11-21", "2025-12-13", 3);
+    expect(change.monthDay).toBe(14);
+    expect(change.next).toEqual(range("2025-12-14", "2026-01-13"));
+  });
+
+  it("ending early keeps the length from before: a month from today", () => {
+    expect(changeCycleEnd(current, "2025-11-21", "2025-11-20", 14)).toEqual({
+      current: range("2025-11-14", "2025-11-20"),
+      next: range("2025-11-21", "2025-12-20"),
+      repeat: { kind: "monthly", monthDay: 21 },
+      monthDay: 21,
+      endedEarly: true,
+    });
+  });
+
+  it("ending early a day-count cycle gives the same number of days from today", () => {
+    const fortyFive = range("2025-11-01", "2025-12-15");
+    const change = changeCycleEnd(fortyFive, "2025-11-21", "2025-11-20", 1);
+    expect(change.next).toEqual(range("2025-11-21", "2026-01-04"));
+    expect(change.repeat).toEqual({ kind: "days", days: 45 });
+    expect(change.monthDay).toBe(1);
+  });
+
+  it("hands planMissingCycles a cycle it continues the same way", () => {
+    for (const newEnd of ["2025-12-16", "2025-12-01", "2025-12-13"]) {
+      const change = changeCycleEnd(current, "2025-11-21", newEnd, 14);
+      const planned = planMissingCycles(
+        [change.current],
+        change.monthDay,
+        change.next.startDate,
+      );
+      expect(planned.map((c) => range(c.startDate, c.endDate))).toEqual([
+        change.next,
+      ]);
+    }
+    const early = changeCycleEnd(current, "2025-11-21", "2025-11-20", 14);
+    const after = planMissingCycles(
+      [early.current, early.next],
+      early.monthDay,
+      "2025-12-21",
+    );
+    expect(after.map((c) => range(c.startDate, c.endDate))).toEqual([
+      range("2025-12-21", "2026-01-20"),
+    ]);
+  });
+
+  it("refuses an end before yesterday, before the start, or outside today's cycle", () => {
+    expect(() =>
+      changeCycleEnd(current, "2025-11-21", "2025-11-19", 14),
+    ).toThrow(RangeError);
+    // The cycle starts today: it can't end yesterday.
+    expect(() =>
+      changeCycleEnd(current, "2025-11-14", "2025-11-13", 14),
+    ).toThrow(RangeError);
+    expect(() =>
+      changeCycleEnd(current, "2025-12-20", "2025-12-25", 14),
+    ).toThrow(RangeError);
+    expect(() =>
+      changeCycleEnd(current, "2025-11-21", "2025-12-16", 0),
+    ).toThrow(RangeError);
+  });
+
+  it("can end on today", () => {
+    const change = changeCycleEnd(current, "2025-11-21", "2025-11-21", 14);
+    expect(change.endedEarly).toBe(false);
+    expect(change.next).toEqual(range("2025-11-22", "2025-11-29"));
   });
 });
