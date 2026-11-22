@@ -172,13 +172,16 @@ export function CategorySheet({
         addCategory(form);
       }
     } catch {
-      showSnackbar({ message: "Couldn't save the category" });
+      showSnackbar({ message: "Couldn't save the category", tone: "error" });
       return;
     }
     Keyboard.dismiss();
     onClose();
     if (!editing) {
-      showSnackbar({ message: categoryAddedMessage(form.name), icon: "check" });
+      showSnackbar({
+        message: categoryAddedMessage(form.name),
+        tone: "success",
+      });
     }
   };
 
@@ -187,20 +190,24 @@ export function CategorySheet({
     try {
       deleteCategory(editing.id);
     } catch {
-      showSnackbar({ message: "Couldn't delete the category" });
+      showSnackbar({ message: "Couldn't delete the category", tone: "error" });
       return;
     }
     triggerHaptic("medium");
     onClose();
     showSnackbar({
       message: categoryDeletedMessage(editing.name),
+      tone: "success",
       icon: "delete",
       actionLabel: "Undo",
       onAction: () => {
         try {
           restoreCategory(editing.id);
         } catch {
-          showSnackbar({ message: "Couldn't restore the category" });
+          showSnackbar({
+            message: "Couldn't restore the category",
+            tone: "error",
+          });
         }
       },
     });

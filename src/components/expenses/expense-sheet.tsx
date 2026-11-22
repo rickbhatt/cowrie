@@ -335,7 +335,7 @@ export function ExpenseSheet() {
           color: newColor,
         });
       } catch {
-        showSnackbar({ message: "Couldn't add that category" });
+        showSnackbar({ message: "Couldn't add that category", tone: "error" });
         return;
       }
     }
@@ -366,7 +366,7 @@ export function ExpenseSheet() {
         addExpense(input);
       }
     } catch {
-      showSnackbar({ message: "Couldn't save this expense" });
+      showSnackbar({ message: "Couldn't save this expense", tone: "error" });
       return;
     }
 
@@ -387,7 +387,7 @@ export function ExpenseSheet() {
       }
       Keyboard.dismiss();
       hide();
-      showSnackbar({ message: "Expense added", icon: "check" });
+      showSnackbar({ message: "Expense added", tone: "success" });
     });
   };
 

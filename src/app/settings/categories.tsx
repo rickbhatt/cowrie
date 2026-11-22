@@ -35,7 +35,7 @@ export default function CategorySettings() {
     try {
       reorderCategories(ids);
     } catch {
-      showSnackbar({ message: "Couldn't save the new order" });
+      showSnackbar({ message: "Couldn't save the new order", tone: "error" });
     }
   };
 

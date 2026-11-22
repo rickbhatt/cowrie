@@ -96,6 +96,11 @@
   --color-snackbar-foreground: #f4f4f6;
   --color-snackbar-muted: #a3a5ad;
   --color-snackbar-action: #a7a1ff;
+  --color-snackbar-success: #3dd68c;
+  --color-snackbar-success-soft: #3dd68c29;
+  --color-snackbar-error: #ff7a7a;
+  --color-snackbar-error-soft: #ff7a7a29;
+  --color-snackbar-info-soft: #a7a1ff29;
   --color-border-strong: #cfcec8;
   --color-subtle: #6a6c72;
   --color-brand-line: #d9d5ff;
@@ -151,6 +156,11 @@
     --color-snackbar-foreground: #f4f4f6;
     --color-snackbar-muted: #a3a5ad;
     --color-snackbar-action: #a7a1ff;
+    --color-snackbar-success: #3dd68c;
+    --color-snackbar-success-soft: #3dd68c29;
+    --color-snackbar-error: #ff7a7a;
+    --color-snackbar-error-soft: #ff7a7a29;
+    --color-snackbar-info-soft: #a7a1ff29;
     --color-border-strong: #3a3a42;
     --color-subtle: #8e9099;
     --color-brand-line: #3b3670;

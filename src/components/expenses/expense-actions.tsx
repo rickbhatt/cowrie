@@ -32,7 +32,11 @@ export function DeleteExpenseDialog() {
     triggerHaptic("medium");
     deleteExpense(expense.id);
     onDeleted?.();
-    showSnackbar({ message: "Expense deleted", icon: "delete" });
+    showSnackbar({
+      message: "Expense deleted",
+      tone: "success",
+      icon: "delete",
+    });
   };
 
   return (

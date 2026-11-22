@@ -76,7 +76,7 @@ export function FirstCycleScreen() {
       startFirstCycle(first.cycle, today);
     } catch {
       setSaving(false);
-      showSnackbar({ message: "Couldn't start the cycle" });
+      showSnackbar({ message: "Couldn't start the cycle", tone: "error" });
     }
   };
 

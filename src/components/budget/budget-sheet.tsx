@@ -110,13 +110,13 @@ export function BudgetSheet({
       if (!cycle && changesBudget) setDefaultBudget(amount);
       if (changesDefault) setDefaultBudget(amount);
     } catch {
-      showSnackbar({ message: "Couldn't save the budget" });
+      showSnackbar({ message: "Couldn't save the budget", tone: "error" });
       return;
     }
     Keyboard.dismiss();
     onClose();
     if (changesBudget || changesDefault) {
-      showSnackbar({ message: budgetSavedMessage(amount), icon: "check" });
+      showSnackbar({ message: budgetSavedMessage(amount), tone: "success" });
     }
   };
 

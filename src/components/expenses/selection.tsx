@@ -125,7 +125,11 @@ export function DeleteExpensesDialog() {
     clear();
     triggerHaptic("medium");
     deleteExpenses(ids);
-    showSnackbar({ message: expensesDeletedLabel(ids.length), icon: "delete" });
+    showSnackbar({
+      message: expensesDeletedLabel(ids.length),
+      tone: "success",
+      icon: "delete",
+    });
   };
 
   return (

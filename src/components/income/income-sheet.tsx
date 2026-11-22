@@ -139,7 +139,7 @@ export function IncomeSheet() {
       if (editId) updateIncome(editId, input);
       else addIncome(input);
     } catch {
-      showSnackbar({ message: "Couldn't save this income" });
+      showSnackbar({ message: "Couldn't save this income", tone: "error" });
       return;
     }
     // The button turns into a check, then the sheet closes.
@@ -149,7 +149,7 @@ export function IncomeSheet() {
       hide();
       showSnackbar({
         message: editing ? "Changes saved" : "Income added",
-        icon: "check",
+        tone: "success",
       });
     });
   };

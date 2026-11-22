@@ -10,6 +10,7 @@ type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 export const ICONS = {
   about: { family: "Ionicons", name: "information-circle-outline" },
   add: { family: "Ionicons", name: "add" },
+  alert: { family: "Ionicons", name: "alert-circle-outline" },
   appearance: { family: "Ionicons", name: "contrast-outline" },
   back: { family: "Ionicons", name: "chevron-back" },
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },

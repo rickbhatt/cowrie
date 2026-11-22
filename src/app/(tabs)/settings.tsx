@@ -142,7 +142,10 @@ function DevTools() {
         size="action"
         onPress={() => {
           const added = addSampleExpenses(today);
-          showSnackbar({ message: `Added ${added} sample expenses` });
+          showSnackbar({
+            message: `Added ${added} sample expenses`,
+            tone: "success",
+          });
         }}
       >
         Add sample expenses
@@ -153,7 +156,11 @@ function DevTools() {
           size="action"
           onPress={() => {
             const removed = removeSampleExpenses();
-            showSnackbar({ message: `Removed ${removed} sample expenses` });
+            showSnackbar({
+              message: `Removed ${removed} sample expenses`,
+              tone: "success",
+              icon: "delete",
+            });
           }}
         >
           {`Remove ${count} sample expenses`}
@@ -164,7 +171,10 @@ function DevTools() {
         size="action"
         onPress={() => {
           const added = addSampleHistory();
-          showSnackbar({ message: `Added ${added} earlier cycles` });
+          showSnackbar({
+            message: `Added ${added} earlier cycles`,
+            tone: "success",
+          });
         }}
       >
         Add sample history
@@ -175,7 +185,11 @@ function DevTools() {
           size="action"
           onPress={() => {
             const removed = removeSampleHistory();
-            showSnackbar({ message: `Removed ${removed} sample cycles` });
+            showSnackbar({
+              message: `Removed ${removed} sample cycles`,
+              tone: "success",
+              icon: "delete",
+            });
           }}
         >
           {`Remove ${historyCount} sample cycles`}
