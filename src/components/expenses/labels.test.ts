@@ -5,12 +5,15 @@ import {
   amountChipLabel,
   categoryChipLabel,
   deleteExpenseDescription,
+  deleteExpensesDescription,
+  deleteExpensesTitle,
   emptyListDescription,
   expenseCountLabel,
-  expenseMenuLabel,
   expenseRowText,
   expenseSheetTitle,
+  expensesDeletedLabel,
   paymentChipLabel,
+  selectedCountLabel,
   showResultsLabel,
 } from "./labels";
 
@@ -94,12 +97,29 @@ describe("deleteExpenseDescription", () => {
   });
 });
 
-describe("expenseMenuLabel", () => {
-  it("names the row", () => {
-    expect(expenseMenuLabel(expense())).toBe("More options for Zomato dinner");
-    expect(expenseMenuLabel(expense({ note: null }))).toBe(
-      "More options for Food & Dining",
+describe("select mode copy", () => {
+  it("counts the selection", () => {
+    expect(selectedCountLabel(3)).toBe("3 selected");
+    expect(selectedCountLabel(1)).toBe("1 selected");
+  });
+
+  it("asks to delete one or several expenses", () => {
+    expect(deleteExpensesTitle(3)).toBe("Delete 3 expenses?");
+    expect(deleteExpensesTitle(1)).toBe("Delete 1 expense?");
+  });
+
+  it("says how much will be removed", () => {
+    expect(deleteExpensesDescription(3, 160_500)).toBe(
+      "3 expenses totalling ₹1,605 will be removed from this cycle.",
     );
+    expect(deleteExpensesDescription(1, 12_050)).toBe(
+      "1 expense totalling ₹120.50 will be removed from this cycle.",
+    );
+  });
+
+  it("confirms the delete", () => {
+    expect(expensesDeletedLabel(3)).toBe("3 expenses deleted");
+    expect(expensesDeletedLabel(1)).toBe("Expense deleted");
   });
 });
 
@@ -113,6 +133,7 @@ describe("showResultsLabel", () => {
 
 describe("expense sheet labels", () => {
   it("titles each step, Add or Edit on the entry step", () => {
+    expect(expenseSheetTitle("detail", true)).toBe("Expense");
     expect(expenseSheetTitle("entry", false)).toBe("Add expense");
     expect(expenseSheetTitle("entry", true)).toBe("Edit expense");
     expect(expenseSheetTitle("categories", true)).toBe("All categories");

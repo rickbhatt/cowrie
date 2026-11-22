@@ -7,10 +7,12 @@ import { use, useEffect } from "react";
 import { View } from "react-native";
 
 import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { ExpenseSelectionBar } from "@/components/expenses/selection";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
+import { useSelectedExpenseCount } from "@/stores/expense-selection.store";
 import { ICONS } from "@/theme";
 
 import { AddEntryButton } from "./add-entry-button";
@@ -60,6 +62,10 @@ export function TabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  // Select mode on the Expenses list swaps the tabs for its Delete bar.
+  const selecting =
+    useSelectedExpenseCount() > 0 &&
+    state.routes[state.index]?.name === "expenses";
   const padBottom = tabBarBottomPadding(insets.bottom);
   const barHeight = tabBarHeight(insets.bottom);
 
@@ -108,23 +114,37 @@ export function TabBar({
         className="absolute right-0 bottom-0 left-0 border-t border-tab-bar-border bg-tab-bar"
         style={{ top: OVERHANG }}
       />
-      <View
-        role="tablist"
-        className="flex-row px-2"
-        style={{
-          marginTop: OVERHANG,
-          paddingTop: PADDING_TOP,
-          paddingBottom: padBottom,
-        }}
-      >
-        {state.routes.slice(0, half).map(renderTab)}
-        <View className="flex-1 items-center" style={{ height: ITEM_HEIGHT }}>
-          <View style={{ marginTop: -ADD_RAISE }}>
-            <AddEntryButton />
-          </View>
+      {selecting ? (
+        <View
+          className="flex-row px-2"
+          style={{
+            marginTop: OVERHANG,
+            paddingTop: PADDING_TOP,
+            paddingBottom: padBottom,
+            height: barHeight,
+          }}
+        >
+          <ExpenseSelectionBar />
         </View>
-        {state.routes.slice(half).map(renderTab)}
-      </View>
+      ) : (
+        <View
+          role="tablist"
+          className="flex-row px-2"
+          style={{
+            marginTop: OVERHANG,
+            paddingTop: PADDING_TOP,
+            paddingBottom: padBottom,
+          }}
+        >
+          {state.routes.slice(0, half).map(renderTab)}
+          <View className="flex-1 items-center" style={{ height: ITEM_HEIGHT }}>
+            <View style={{ marginTop: -ADD_RAISE }}>
+              <AddEntryButton />
+            </View>
+          </View>
+          {state.routes.slice(half).map(renderTab)}
+        </View>
+      )}
     </View>
   );
 }

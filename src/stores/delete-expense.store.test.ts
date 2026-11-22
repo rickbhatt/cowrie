@@ -4,7 +4,7 @@ import {
 } from "./delete-expense.store";
 import {
   openAddExpense,
-  openEditExpense,
+  openExpenseDetail,
   useEntrySheetStore,
 } from "./entry-sheet.store";
 
@@ -37,20 +37,20 @@ describe("useDeleteExpenseStore", () => {
   });
 });
 
-describe("openEditExpense", () => {
+describe("openExpenseDetail", () => {
   it("opens the expense sheet on that expense; adding clears it", () => {
-    openEditExpense("e1");
+    openExpenseDetail("e1");
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: "expense",
-      editExpenseId: "e1",
+      expenseId: "e1",
     });
     openAddExpense();
-    expect(useEntrySheetStore.getState().editExpenseId).toBeNull();
-    openEditExpense("e1");
+    expect(useEntrySheetStore.getState().expenseId).toBeNull();
+    openExpenseDetail("e1");
     useEntrySheetStore.getState().hide();
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: null,
-      editExpenseId: null,
+      expenseId: null,
     });
   });
 });

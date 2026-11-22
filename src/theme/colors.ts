@@ -79,6 +79,12 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+    /** Snackbar tones (same in both schemes, the surface is dark): icon, countdown, badge. */
+    snackbarSuccess: "#3DD68C",
+    snackbarSuccessSoft: "#3DD68C29",
+    snackbarError: "#FF7A7A",
+    snackbarErrorSoft: "#FF7A7A29",
+    snackbarInfoSoft: "#A7A1FF29",
 
     /** Dashed placeholder borders (no-income cards), empty "—%". */
     borderStrong: "#CFCEC8",
@@ -136,6 +142,12 @@ export const COLORS = {
     snackbarForeground: "#F4F4F6",
     snackbarMuted: "#A3A5AD",
     snackbarAction: "#A7A1FF",
+    /** Snackbar tones (same in both schemes, the surface is dark): icon, countdown, badge. */
+    snackbarSuccess: "#3DD68C",
+    snackbarSuccessSoft: "#3DD68C29",
+    snackbarError: "#FF7A7A",
+    snackbarErrorSoft: "#FF7A7A29",
+    snackbarInfoSoft: "#A7A1FF29",
 
     borderStrong: "#3A3A42",
     subtle: "#8E9099",

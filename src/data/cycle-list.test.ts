@@ -7,10 +7,9 @@ import {
   useCycleHistory,
   useCycleList,
 } from "./cycle-list";
-import { ensureCycles } from "./cycles";
 import { addExpense, deleteExpense } from "./expenses";
 import { addIncome } from "./incomes";
-import { setupData } from "./test-utils";
+import { coverCycles, setupData } from "./test-utils";
 
 const TODAY = "2026-11-16";
 
@@ -20,8 +19,8 @@ let food: string;
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-09-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-09-01");
+  coverCycles(TODAY);
   [food] = listCategories().map((c) => c.id);
   return data;
 }
@@ -75,7 +74,7 @@ describe("getCycleList", () => {
   it("leaves out cycles that haven't started", async () => {
     await setup();
     // Today was later before the clock went back: 25 Nov – 24 Dec exists already.
-    ensureCycles("2026-11-30");
+    coverCycles("2026-11-30");
     expect(getCycleList(TODAY)[0]!.cycle.startDate).toBe("2026-10-25");
   });
 

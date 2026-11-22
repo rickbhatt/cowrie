@@ -97,7 +97,11 @@ export function DeleteIncomeDialog() {
     triggerHaptic("medium");
     deleteIncome(income.id);
     onDeleted?.();
-    showSnackbar({ message: "Income deleted", icon: "delete" });
+    showSnackbar({
+      message: "Income deleted",
+      tone: "success",
+      icon: "delete",
+    });
   };
 
   return (

@@ -75,9 +75,31 @@ export function deleteExpenseDescription(expense: ListedExpense): string {
   return `${title} · ${formatINR(expense.amountPaise)} on ${formatWeekdayDayMonth(expense.date)} will be removed from this cycle.`;
 }
 
-/** The ⋯ button's spoken label: "More options for Swiggy order". */
-export function expenseMenuLabel(expense: ListedExpense): string {
-  return `More options for ${expenseRowText(expense).title}`;
+function expensesNoun(count: number): string {
+  return `${count} ${count === 1 ? "expense" : "expenses"}`;
+}
+
+/** Select mode's header: "3 selected". */
+export function selectedCountLabel(count: number): string {
+  return `${count} selected`;
+}
+
+/** The bulk delete confirmation's title: "Delete 3 expenses?", "Delete 1 expense?". */
+export function deleteExpensesTitle(count: number): string {
+  return `Delete ${expensesNoun(count)}?`;
+}
+
+/** Under it: "3 expenses totalling ₹1,605 will be removed from this cycle." */
+export function deleteExpensesDescription(
+  count: number,
+  totalPaise: Paise,
+): string {
+  return `${expensesNoun(count)} totalling ${formatINR(totalPaise)} will be removed from this cycle.`;
+}
+
+/** The snackbar after a bulk delete: "3 expenses deleted", "Expense deleted". */
+export function expensesDeletedLabel(count: number): string {
+  return count === 1 ? "Expense deleted" : `${expensesNoun(count)} deleted`;
 }
 
 /** The filter sheet's main button: "Show 23 expenses", "Show 1 expense", "No matches". */
@@ -86,15 +108,18 @@ export function showResultsLabel(count: number): string {
   return `Show ${count} ${count === 1 ? "expense" : "expenses"}`;
 }
 
-/** The steps of the Add / Edit expense sheet. */
-export type ExpenseSheetPane = "entry" | "categories" | "newCategory" | "date";
+/** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
+export type ExpenseSheetPane =
+  "detail" | "entry" | "categories" | "newCategory" | "date";
 
-/** The expense sheet's title for a step: "Add expense", "Edit expense", "All categories"… */
+/** The expense sheet's title for a step: "Expense", "Add expense", "Edit expense"… */
 export function expenseSheetTitle(
   pane: ExpenseSheetPane,
   editing: boolean,
 ): string {
   switch (pane) {
+    case "detail":
+      return "Expense";
     case "categories":
       return "All categories";
     case "newCategory":

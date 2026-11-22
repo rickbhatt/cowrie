@@ -13,8 +13,8 @@ export const CATEGORY_ICONS = {
   car: { family: "Ionicons", name: "car-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   bolt: { family: "Ionicons", name: "flash-outline" },
-  bag: { family: "Ionicons", name: "bag-handle-outline" },
-  heart: { family: "Ionicons", name: "heart-outline" },
+  cart: { family: "Ionicons", name: "cart-outline" },
+  medkit: { family: "Ionicons", name: "medkit-outline" },
   play: { family: "Ionicons", name: "play-circle-outline" },
   repeat: { family: "Ionicons", name: "repeat-outline" },
   book: { family: "Ionicons", name: "book-outline" },
@@ -22,16 +22,33 @@ export const CATEGORY_ICONS = {
   plane: { family: "Ionicons", name: "airplane-outline" },
   phone: { family: "Ionicons", name: "phone-portrait-outline" },
   paw: { family: "Ionicons", name: "paw-outline" },
-  tag: { family: "Ionicons", name: "pricetag-outline" },
+  cup: { family: "Ionicons", name: "cafe-outline" },
+  burger: { family: "Ionicons", name: "fast-food-outline" },
+  drinks: { family: "Ionicons", name: "wine-outline" },
+  veggies: { family: "Ionicons", name: "nutrition-outline" },
+  bike: { family: "Ionicons", name: "bicycle-outline" },
+  fitness: { family: "Ionicons", name: "barbell-outline" },
+  school: { family: "Ionicons", name: "school-outline" },
+  wifi: { family: "Ionicons", name: "wifi-outline" },
+  water: { family: "Ionicons", name: "water-outline" },
+  game: { family: "Ionicons", name: "game-controller-outline" },
+  film: { family: "Ionicons", name: "film-outline" },
+  ticket: { family: "Ionicons", name: "ticket-outline" },
+  card: { family: "Ionicons", name: "card-outline" },
+  invest: { family: "Ionicons", name: "trending-up-outline" },
+  work: { family: "Ionicons", name: "briefcase-outline" },
+  laptop: { family: "Ionicons", name: "laptop-outline" },
+  tools: { family: "Ionicons", name: "construct-outline" },
+  misc: { family: "Ionicons", name: "shapes-outline" },
 } as const satisfies Record<CategoryIcon, IconGlyph>;
 
-const FALLBACK: IconGlyph = { family: "Ionicons", name: "pricetag-outline" };
+const FALLBACK: IconGlyph = CATEGORY_ICONS.misc;
 
 export function isCategoryIcon(value: string): value is CategoryIcon {
   return (CATEGORY_ICON_KEYS as readonly string[]).includes(value);
 }
 
-/** The glyph for a stored icon key; an unknown key (e.g. a bad DB value) gets a tag. */
+/** The glyph for a stored icon key; an unknown key (e.g. a bad DB value) gets Misc. */
 export function categoryIcon(key: string): IconGlyph {
   return isCategoryIcon(key) ? CATEGORY_ICONS[key] : FALLBACK;
 }

@@ -22,8 +22,8 @@ export const CATEGORY_ICON_KEYS = [
   "car",
   "home",
   "bolt",
-  "bag",
-  "heart",
+  "cart",
+  "medkit",
   "play",
   "repeat",
   "book",
@@ -31,9 +31,26 @@ export const CATEGORY_ICON_KEYS = [
   "plane",
   "phone",
   "paw",
-  "tag",
+  "cup",
+  "burger",
+  "drinks",
+  "veggies",
+  "bike",
+  "fitness",
+  "school",
+  "wifi",
+  "water",
+  "game",
+  "film",
+  "ticket",
+  "card",
+  "invest",
+  "work",
+  "laptop",
+  "tools",
+  "misc",
 ] as const;
 export type CategoryIcon = (typeof CATEGORY_ICON_KEYS)[number];
 
 /** The icon a category made with quick create (Add expense → More → New category) gets. */
-export const DEFAULT_CATEGORY_ICON: CategoryIcon = "tag";
+export const DEFAULT_CATEGORY_ICON: CategoryIcon = "misc";

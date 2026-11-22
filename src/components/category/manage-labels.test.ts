@@ -17,17 +17,11 @@ describe("swatchLabel", () => {
 });
 
 describe("categoryIconChoices", () => {
-  it("offers the canvas's 14 icons, without the tag", () => {
-    const icons = categoryIconChoices("basket");
-    expect(icons).toHaveLength(14);
-    expect(icons).not.toContain("tag");
-    expect(categoryIconChoices(null)).toEqual(icons);
-  });
-
-  it("adds the tag last for a category that has it", () => {
-    const icons = categoryIconChoices("tag");
-    expect(icons).toHaveLength(15);
-    expect(icons.at(-1)).toBe("tag");
+  it("offers every category icon, Misc included", () => {
+    const icons = categoryIconChoices();
+    expect(icons).toHaveLength(32);
+    expect(icons).toContain("misc");
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });
 
@@ -75,10 +69,12 @@ describe("messages", () => {
 });
 
 describe("quickCategoryIconChoices", () => {
-  it("starts with the default tag, then the grid's icons in order", () => {
+  it("starts with Misc, then the grid's other icons in order", () => {
     const icons = quickCategoryIconChoices();
-    expect(icons[0]).toBe("tag");
-    expect(icons.slice(1)).toEqual(categoryIconChoices(null));
+    expect(icons[0]).toBe("misc");
+    expect(icons.slice(1)).toEqual(
+      categoryIconChoices().filter((icon) => icon !== "misc"),
+    );
     expect(new Set(icons).size).toBe(icons.length);
   });
 });

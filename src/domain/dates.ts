@@ -215,6 +215,19 @@ export function formatDayHeading(
     : relative;
 }
 
+/**
+ * The entry sheets' date field: "Today · Sun, 22 Nov", "Yesterday · Sat, 21 Nov", or
+ * "Fri, 14 Nov" for older days.
+ */
+export function formatEntryDate(
+  date: CalendarDate,
+  today: CalendarDate,
+): string {
+  const heading = formatDayHeading(date, today);
+  const full = formatWeekdayDayMonth(date);
+  return heading === full ? full : `${heading} · ${full}`;
+}
+
 /** A day of the month with its suffix: 1 → "1st", 22 → "22nd", 11 → "11th". */
 export function formatOrdinalDay(day: number): string {
   const lastTwo = day % 100;

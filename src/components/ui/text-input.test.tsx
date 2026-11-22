@@ -1,6 +1,8 @@
-import { act, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { createRef } from "react";
 import { TextInput as RNTextInput } from "react-native";
+
+import { shownText } from "@/lib/native-text.testing";
 
 import { SheetStateContext, type SheetState } from "./sheet-state";
 import { TextInput, type TextInputRef } from "./text-input";
@@ -129,5 +131,106 @@ describe("TextInput autofocus in a sheet", () => {
   it("uses the native autoFocus outside a sheet", async () => {
     const { nativeAutoFocus } = await setup(null);
     expect(nativeAutoFocus()).toBe(true);
+  });
+});
+
+describe("TextInput with a value", () => {
+  /** Renders a field with `value`; spies on what it writes to its own native input. */
+  async function setupValue(value = "", format?: (raw: string) => string) {
+    const onChangeText = jest.fn();
+    const writes = jest.fn();
+    const setRef = (instance: TextInputRef | null) => {
+      if (instance) instance.setNativeProps = writes;
+    };
+    const view = (v: string) => (
+      <TextInput
+        ref={setRef}
+        value={v}
+        format={format}
+        onChangeText={onChangeText}
+        accessibilityLabel="Field"
+      />
+    );
+    const screen = await render(view(value));
+    const input = () => screen.getByLabelText("Field");
+    /** Types `raw` as native reports it: the change event (with its count), then the text. */
+    const type = async (raw: string, eventCount: number) => {
+      await fireEvent(input(), "change", {
+        nativeEvent: { text: raw, eventCount },
+      });
+      await fireEvent.changeText(input(), raw);
+    };
+    const rerender = (v: string) => act(() => screen.rerender(view(v)));
+    return { input, type, rerender, onChangeText, writes };
+  }
+
+  it("lets the native field own its text, starting from the value", async () => {
+    const { input } = await setupValue("Swiggy");
+    expect(input().props.value).toBeUndefined();
+    expect(input().props.defaultValue).toBe("Swiggy");
+  });
+
+  it("reports what was typed without writing it back", async () => {
+    const { type, onChangeText, writes } = await setupValue();
+    await type("S", 1);
+    await type("Sw", 2);
+    expect(onChangeText).toHaveBeenLastCalledWith("Sw");
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it("leaves the field alone while the value catches up with typing", async () => {
+    const { type, rerender, writes } = await setupValue();
+    await type("a", 1);
+    await type("ab", 2);
+    await type("abc", 3);
+
+    // The sheet re-renders late, with older text the field already moved past.
+    await rerender("a");
+    await rerender("ab");
+    await rerender("abc");
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it("shows a value set from outside, as of the latest keystroke", async () => {
+    const { input, type, rerender, writes } = await setupValue();
+    await type("Swiggy", 6);
+    await rerender("Swiggy");
+
+    await rerender("");
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "",
+      mostRecentEventCount: 6,
+    });
+    await rerender("Big Bazaar");
+    expect(shownText(input())).toBe("Big Bazaar");
+    // The mount-time text never follows the value: that would be a controlled write.
+    expect(input().props.defaultValue).toBe("");
+  });
+
+  it("formats as you type and reports the formatted text", async () => {
+    const upper = (raw: string) => raw.toUpperCase();
+    const { type, rerender, onChangeText, writes } = await setupValue(
+      "",
+      upper,
+    );
+    await type("ab", 2);
+    expect(onChangeText).toHaveBeenLastCalledWith("AB");
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "AB",
+      mostRecentEventCount: 2,
+    });
+    writes.mockClear();
+    await rerender("AB"); // the echo of the formatted text
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it("stays a plain uncontrolled input without a value", async () => {
+    const onChangeText = jest.fn();
+    const screen = await render(
+      <TextInput onChangeText={onChangeText} accessibilityLabel="Field" />,
+    );
+    await fireEvent.changeText(screen.getByLabelText("Field"), "x");
+    expect(onChangeText).toHaveBeenCalledWith("x");
+    expect(screen.getByLabelText("Field").props.defaultValue).toBeUndefined();
   });
 });

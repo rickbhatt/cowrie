@@ -29,7 +29,7 @@ import { SheetStateContext } from "@/components/ui/sheet-state";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ICONS, useThemeColors } from "@/theme";
+import { ICONS, useThemeColors, type AppIcon } from "@/theme";
 
 /** The grab handle's height: 8 above the 5 pt bar, 4 below (see `handleStyle`). */
 const HANDLE_HEIGHT = 17;
@@ -289,10 +289,13 @@ export function Sheet({
   closeLabel = "Close",
   onBack,
   backLabel = "Back",
+  headerActions,
   className,
 }: {
   ref: RefObject<BottomSheetModal | null>;
   title: string;
+  /** Buttons before the close button, usually `SheetHeaderButton`s (Delete · Edit). */
+  headerActions?: ReactNode;
   /** Shows a back button before the title, for a sheet that swaps in a second step. */
   onBack?: () => void;
   backLabel?: string;
@@ -452,6 +455,7 @@ export function Sheet({
                   </Text>
                 ) : null}
               </View>
+              {headerActions}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={closeLabel}
@@ -482,6 +486,43 @@ export function Sheet({
         </SheetStateContext>
       </BottomSheetView>
     </BottomSheetModal>
+  );
+}
+
+/**
+ * A 36 round-cornered icon button for a sheet's title row, matching its close button:
+ * `neutral` on the raised fill, `destructive` on the soft red one.
+ */
+export function SheetHeaderButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  variant = "neutral",
+}: {
+  icon: AppIcon;
+  accessibilityLabel: string;
+  onPress: () => void;
+  variant?: "neutral" | "destructive";
+}) {
+  const destructive = variant === "destructive";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={4}
+      onPressIn={() => triggerHaptic("light")}
+      onPress={onPress}
+      className={cn(
+        "size-9 items-center justify-center rounded-chip active:opacity-60",
+        destructive ? "bg-destructive-soft" : "bg-raised",
+      )}
+    >
+      <DynamicIcon
+        {...ICONS[icon]}
+        size={18}
+        className={destructive ? "text-destructive" : undefined}
+      />
+    </Pressable>
   );
 }
 

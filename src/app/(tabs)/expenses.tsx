@@ -1,6 +1,6 @@
-import { useScrollToTop } from "expo-router";
-import { useRef } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { useFocusEffect, useScrollToTop } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
+import { BackHandler, FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CycleSwitcher } from "@/components/cycles/cycle-switcher";
@@ -12,6 +12,10 @@ import {
   emptyListDescription,
   expenseCountLabel,
 } from "@/components/expenses/labels";
+import {
+  DeleteExpensesDialog,
+  SelectModeHeader,
+} from "@/components/expenses/selection";
 import { money } from "@/components/home/labels";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -34,12 +38,18 @@ import {
 } from "@/domain/expense-list";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense } from "@/stores/entry-sheet.store";
+import {
+  useExpenseSelectionStore,
+  useSelectedExpenseCount,
+} from "@/stores/expense-selection.store";
 import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { ICONS } from "@/theme";
 
 /** Space between the header pieces and between day groups (canvas: 14). */
 const GAP = 14;
+
+const NO_EXPENSES: ExpenseWithCategory[] = [];
 
 export default function Expenses() {
   const { top } = useSafeAreaInsets();
@@ -56,13 +66,34 @@ export default function Expenses() {
   const setSearch = useExpenseFiltersStore((s) => s.setSearch);
   const filters = useExpenseFiltersStore((s) => s.filters);
   const clearAll = useExpenseFiltersStore((s) => s.clearAll);
+  const selecting = useSelectedExpenseCount() > 0;
+  const clearSelection = useExpenseSelectionStore((s) => s.clear);
+  const retainSelection = useExpenseSelectionStore((s) => s.retain);
+
+  const expenses = data?.expenses ?? NO_EXPENSES;
+  const shown = filterExpenses(expenses, search, filters);
+
+  // Select mode only covers what's listed: search, filters or a delete elsewhere drop the rest.
+  useEffect(() => retainSelection(shown), [retainSelection, shown]);
+  // Another cycle, another tab: select mode ends.
+  const cycleId = data?.cycle.id;
+  useEffect(() => clearSelection(), [clearSelection, cycleId]);
+  useFocusEffect(useCallback(() => clearSelection, [clearSelection]));
+  // Android back leaves select mode instead of leaving the screen.
+  useEffect(() => {
+    if (!selecting) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      clearSelection();
+      return true;
+    });
+    return () => sub.remove();
+  }, [selecting, clearSelection]);
 
   // Only for a moment on a new day, until the cycle keeper adds the new cycle.
   if (!data) return <View className="flex-1 bg-background" />;
 
-  const { cycle, expenses } = data;
+  const { cycle } = data;
   const dates = formatDateRange(cycle.startDate, cycle.endDate);
-  const shown = filterExpenses(expenses, search, filters);
   const groups = groupByDay(shown);
   const narrowed = search.trim() !== "" || hasFilters(filters);
 
@@ -77,10 +108,14 @@ export default function Expenses() {
 
   const header = (
     <View style={{ gap: GAP, paddingBottom: GAP }}>
-      <View className="min-h-[52px] flex-row items-center justify-between">
-        <Text variant="title">Expenses</Text>
-        <CycleSwitcher dates={dates} onPress={openCyclePicker} />
-      </View>
+      {selecting ? (
+        <SelectModeHeader listed={shown} />
+      ) : (
+        <View className="min-h-[52px] flex-row items-center justify-between">
+          <Text variant="title">Expenses</Text>
+          <CycleSwitcher dates={dates} onPress={openCyclePicker} />
+        </View>
+      )}
       <TextField
         size="lg"
         icon={ICONS.search}
@@ -180,6 +215,7 @@ export default function Expenses() {
         categories={filterCategories}
         resultCount={shown.length}
       />
+      <DeleteExpensesDialog />
     </View>
   );
 }

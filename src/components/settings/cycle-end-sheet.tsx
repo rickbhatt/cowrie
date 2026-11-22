@@ -98,11 +98,11 @@ export function CycleEndSheet({
       try {
         changeCycleEnd(end, today);
       } catch {
-        showSnackbar({ message: "Couldn't change the cycle" });
+        showSnackbar({ message: "Couldn't change the cycle", tone: "error" });
         return;
       }
       setFrozen(view);
-      showSnackbar({ message: "Cycle updated", icon: "check" });
+      showSnackbar({ message: "Cycle updated", tone: "success" });
     }
     onClose();
   };

@@ -1,12 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { listCategories, updateCategory, useCategories } from "./categories";
-import {
-  ensureCycles,
-  changeCycleEnd,
-  useCurrentCycle,
-  useCycles,
-} from "./cycles";
+import { changeCycleEnd, useCurrentCycle, useCycles } from "./cycles";
 import {
   addExpense,
   deleteExpense,
@@ -17,7 +12,7 @@ import {
 } from "./expenses";
 import { addIncome, useIncomeTotal } from "./incomes";
 import { useDefaultBudget, setDefaultBudget } from "./settings";
-import { setupData } from "./test-utils";
+import { coverCycles, setupData } from "./test-utils";
 
 let categoryId: string;
 
@@ -100,7 +95,7 @@ describe("live hooks", () => {
   it("cycle hooks follow cycle changes", async () => {
     const { raw } = await setup();
     raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-    ensureCycles("2026-11-16");
+    coverCycles("2026-11-16");
     const { result } = await renderHook(() => ({
       current: useCurrentCycle("2026-11-16"),
       all: useCycles(),

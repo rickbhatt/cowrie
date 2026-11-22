@@ -8,12 +8,15 @@ import { AmountInput } from "@/components/ui/amount-input";
 import {
   Sheet,
   SheetActions,
+  SheetHeaderButton,
   useControlledSheet,
 } from "@/components/ui/bottom-sheet";
 import { Button, StyledPressableScale } from "@/components/ui/button";
 import { CategoryChip, ChipRow, SelectChip } from "@/components/ui/chip";
-import { DateButton } from "@/components/ui/date-button";
+import { DateField } from "@/components/ui/date-field";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
+import { CategoryTile } from "@/components/ui/icon-tile";
+import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
 import { TextField, type TextInputRef } from "@/components/ui/text-input";
@@ -37,7 +40,8 @@ import {
 } from "@/domain/categories";
 import {
   compareDates,
-  formatRelativeDay,
+  formatEntryDate,
+  formatWeekdayDayMonth,
   type CalendarDate,
 } from "@/domain/dates";
 import {
@@ -57,6 +61,7 @@ import { CATEGORY_COLOR_KEYS, ICONS } from "@/theme";
 
 import {
   addedExpenseLabel,
+  expenseRowText,
   expenseSheetTitle,
   type ExpenseSheetPane,
 } from "./labels";
@@ -146,22 +151,61 @@ function NewCategoryChip({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** An expense's details: its tile, amount and title, over its category, date and payment. */
+function ExpenseDetail({ expense }: { expense: ExpenseWithCategory }) {
+  const { title } = expenseRowText(expense);
+  return (
+    <>
+      <View className="items-center gap-1 pt-1">
+        <CategoryTile
+          size="lg"
+          color={expense.category.color}
+          icon={expense.category.icon}
+          className="mb-1"
+        />
+        <Text className="text-[34px] font-extrabold tracking-[-1px] tabular-nums">
+          {formatINR(expense.amountPaise)}
+        </Text>
+        <Text
+          className="text-center text-[15px] font-bold text-muted-foreground"
+          numberOfLines={2}
+        >
+          {title}
+        </Text>
+      </View>
+      <View className="rounded-[20px] bg-raised py-1">
+        <ListRow title="Category" value={expense.category.name} />
+        <ListDivider />
+        <ListRow title="Date" value={formatWeekdayDayMonth(expense.date)} />
+        <ListDivider />
+        <ListRow
+          title="Paid with"
+          value={PAYMENT_METHOD_LABELS[toPaymentMethod(expense.paymentMethod)]}
+        />
+      </View>
+    </>
+  );
+}
+
 /**
- * Add expense / Edit expense (canvas AddExpense, EditExpense). The amount field is focused on
- * the system decimal-pad; under it, the two most recently used categories and "More", the
- * date (Today) with the payment methods, and a note. Save closes the sheet; Save & add another
- * keeps it open for the next one. Editing swaps those for Delete and Save changes.
+ * Add expense, and an expense's details with Edit expense (canvas AddExpense, EditExpense).
+ * The amount field is focused on the system decimal-pad; under it, the two most recently used
+ * categories and "More", the date (Today) with the payment methods, and a note. Save closes
+ * the sheet; Save & add another keeps it open for the next one.
+ *
+ * Opened on an expense (a row tap), it shows the details with Delete and Edit beside the close
+ * button. Edit swaps in the form with Save changes; saving, or Back, returns to the details.
  *
  * "More" swaps the sheet to every category, ending with "New category" (name only: it gets
  * the next unused colour and a tag icon; Manage categories edits the rest). Picking returns
  * to the entry, keeping the keyboard down once an amount is in.
  *
- * Driven by `useEntrySheetStore` (`openAddExpense`, `openEditExpense`); mounted once through
+ * Driven by `useEntrySheetStore` (`openAddExpense`, `openExpenseDetail`); mounted once through
  * `EntrySheets`.
  */
 export function ExpenseSheet() {
   const isOpen = useEntrySheetStore((s) => s.open === "expense");
-  const editId = useEntrySheetStore((s) => s.editExpenseId);
+  const editId = useEntrySheetStore((s) => s.expenseId);
   const hide = useEntrySheetStore((s) => s.hide);
   const saveConfirm = useSaveConfirm();
   const sheet = useControlledSheet(isOpen, () => {
@@ -194,8 +238,8 @@ export function ExpenseSheet() {
     setShownSession(session);
     if (session) {
       setForm(expense && editId ? formFromExpense(expense) : blankForm(today));
-      setPane("entry");
-      setFocusAmount(true);
+      setPane(editId ? "detail" : "entry");
+      setFocusAmount(!editId);
       setPickingDate(false);
       saveConfirm.reset();
       setNewName("");
@@ -243,6 +287,24 @@ export function ExpenseSheet() {
   const update = (changes: Partial<ExpenseForm>) =>
     setForm((f) => ({ ...f, ...changes }));
 
+  /** From the details to the form, filled from the expense as it is now. */
+  const startEdit = () => {
+    if (!expense) return;
+    setForm(formFromExpense(expense));
+    saveConfirm.reset();
+    setFocusAmount(true);
+    setPane("entry");
+  };
+
+  /** Back from the form to the details, dropping unsaved changes. */
+  const backToDetail = () => {
+    saveConfirm.cancel();
+    saveConfirm.reset();
+    Keyboard.dismiss();
+    setPickingDate(false);
+    setPane("detail");
+  };
+
   const showPane = (next: ExpenseSheetPane) => {
     if (next !== "newCategory") Keyboard.dismiss();
     if (next === "entry") setFocusAmount(form.amountText === "");
@@ -273,7 +335,7 @@ export function ExpenseSheet() {
           color: newColor,
         });
       } catch {
-        showSnackbar({ message: "Couldn't add that category" });
+        showSnackbar({ message: "Couldn't add that category", tone: "error" });
         return;
       }
     }
@@ -304,7 +366,7 @@ export function ExpenseSheet() {
         addExpense(input);
       }
     } catch {
-      showSnackbar({ message: "Couldn't save this expense" });
+      showSnackbar({ message: "Couldn't save this expense", tone: "error" });
       return;
     }
 
@@ -315,15 +377,17 @@ export function ExpenseSheet() {
       amountRef.current?.focus();
       return;
     }
-    // The button turns into a check, then the sheet closes.
+    // The button turns into a check, then the sheet closes (or, editing, shows the details).
     saveConfirm.confirm(() => {
-      if (useEntrySheetStore.getState().open !== "expense") return;
+      const { open, expenseId } = useEntrySheetStore.getState();
+      if (open !== "expense") return;
+      if (editing) {
+        if (expenseId === editId) backToDetail();
+        return;
+      }
       Keyboard.dismiss();
       hide();
-      showSnackbar({
-        message: editing ? "Changes saved" : "Expense added",
-        icon: "check",
-      });
+      showSnackbar({ message: "Expense added", tone: "success" });
     });
   };
 
@@ -348,7 +412,27 @@ export function ExpenseSheet() {
 
   let content;
   let actions;
+  let headerActions;
   switch (pane) {
+    case "detail":
+      content = expense ? <ExpenseDetail expense={expense} /> : null;
+      headerActions = (
+        <>
+          <SheetHeaderButton
+            icon="delete"
+            variant="destructive"
+            accessibilityLabel="Delete expense"
+            onPress={confirmDelete}
+          />
+          <SheetHeaderButton
+            icon="edit"
+            accessibilityLabel="Edit expense"
+            onPress={startEdit}
+          />
+        </>
+      );
+      break;
+
     case "categories":
       content = (
         <ScrollView
@@ -471,33 +555,31 @@ export function ExpenseSheet() {
             <MoreChip onPress={() => showPane("categories")} />
           </ChipRow>
 
-          <View className="flex-row items-center gap-1.5">
-            <DateButton
-              label={formatRelativeDay(form.date, today)}
-              onPress={openDate}
-            />
-            <View className="mx-0.5 h-[22px] w-px bg-border" />
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Payment method"
-              className="flex-1 flex-row gap-1.5"
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <SelectChip
-                  key={method}
-                  label={PAYMENT_METHOD_LABELS[method]}
-                  selected={form.paymentMethod === method}
-                  onPress={() => update({ paymentMethod: method })}
-                  className="flex-1 px-0"
-                />
-              ))}
-            </View>
+          <DateField
+            label={formatEntryDate(form.date, today)}
+            onPress={openDate}
+          />
+
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Payment method"
+            className="flex-row gap-1.5"
+          >
+            {PAYMENT_METHODS.map((method) => (
+              <SelectChip
+                key={method}
+                label={PAYMENT_METHOD_LABELS[method]}
+                selected={form.paymentMethod === method}
+                onPress={() => update({ paymentMethod: method })}
+                className="flex-1 px-0"
+              />
+            ))}
           </View>
 
           <TextField
             value={form.note}
             onChangeText={(note) => update({ note })}
-            placeholder="Add a note (optional)"
+            placeholder="What was it? (optional)"
             accessibilityLabel="Note"
             returnKeyType="done"
             maxLength={120}
@@ -516,14 +598,6 @@ export function ExpenseSheet() {
       );
       actions = editing ? (
         <SheetActions>
-          <Button
-            variant="destructiveSoft"
-            size="icon"
-            accessibilityLabel="Delete expense"
-            onPress={confirmDelete}
-          >
-            <DynamicIcon {...ICONS.delete} size={20} />
-          </Button>
           <SaveButton
             saved={saveConfirm.saved}
             size="action"
@@ -564,12 +638,15 @@ export function ExpenseSheet() {
       title={expenseSheetTitle(pane, editing)}
       subtitle={pane === "entry" ? (lastAdded ?? undefined) : undefined}
       onBack={
-        pane === "entry"
+        pane === "detail" || (pane === "entry" && !editing)
           ? undefined
-          : () => showPane(pane === "newCategory" ? "categories" : "entry")
+          : pane === "entry"
+            ? backToDetail
+            : () => showPane(pane === "newCategory" ? "categories" : "entry")
       }
+      headerActions={headerActions}
       actions={actions}
-      className={cn(pane !== "entry" && "pb-1")}
+      className={cn(pane !== "entry" && pane !== "detail" && "pb-1")}
     >
       {content}
     </Sheet>

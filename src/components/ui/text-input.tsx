@@ -4,8 +4,10 @@ import {
 } from "@gorhom/bottom-sheet";
 import { styled } from "nativewind";
 import {
+  startTransition,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -13,10 +15,15 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { TextInput as RNTextInput, View } from "react-native";
+import {
+  TextInput as RNTextInput,
+  View,
+  type TextInputChangeEvent,
+} from "react-native";
 
 import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
 import { useSheetState } from "@/components/ui/sheet-state";
+import { setNativeText } from "@/lib/native-text";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
 
@@ -27,7 +34,98 @@ export type TextInputRef = ComponentRef<typeof RNTextInput>;
 export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
   className?: string;
   ref?: Ref<TextInputRef>;
+  /**
+   * Reformats what was typed (e.g. Indian grouping). The field shows the result straight
+   * away, and `onChangeText` gets it instead of the raw text.
+   */
+  format?: (raw: string) => string;
 };
+
+/**
+ * Lets the native field own its text while the screen still passes `value`.
+ *
+ * A controlled `value` drops keystrokes: each one re-renders the screen (a whole sheet), and
+ * when typing outpaces that, React writes the older `value` back over letters typed in
+ * between (tested on a device: fast taps kept "11" of "15551"). Instead the field mounts with
+ * the first `value` as its default text and is only written to when it must: when `format`
+ * changes the text, and when `value` changes from outside (a sheet clearing its form, or
+ * loading an entry to edit). `onChangeText` runs as a transition, so the re-render yields to
+ * the next keystroke.
+ *
+ * Returns the props for React Native's TextInput in place of `value`/`onChangeText`/`onChange`.
+ */
+function useNativeOwnedText(
+  {
+    value,
+    format,
+    onChangeText,
+    onChange,
+  }: Pick<TextInputProps, "value" | "format" | "onChangeText" | "onChange">,
+  inputRef: { current: TextInputRef | null },
+): Pick<TextInputProps, "defaultValue" | "onChangeText" | "onChange"> | null {
+  const owned = value !== undefined;
+  /**
+   * The text the field mounts with. It must not follow `value`: React Native passes
+   * `defaultValue` to native as the text, so a changing one is a controlled write in disguise.
+   */
+  const [initialText] = useState(value);
+  /** What the native field shows right now. */
+  const nativeText = useRef(value ?? "");
+  /**
+   * Texts reported through `onChangeText` that `value` hasn't caught up with yet. While
+   * typing, `value` trails the field; seeing one of these is that lag, not a new value.
+   */
+  const reported = useRef<string[]>([]);
+  /** The latest keystroke's event count from native. */
+  const eventCount = useRef(0);
+
+  /**
+   * Shows `text` in the native field, as of the keystroke numbered `atEvent`. Native applies a
+   * text write only with that count, and ignores it if more was typed since (the next
+   * keystroke formats again), so a write can't drop letters.
+   */
+  const writeNative = useCallback(
+    (text: string, atEvent = eventCount.current) => {
+      nativeText.current = text;
+      setNativeText(inputRef.current, text, atEvent);
+    },
+    [inputRef],
+  );
+
+  // A value set from outside: show it. One the field reported itself is only the screen
+  // catching up with typing, so leave the field alone.
+  useLayoutEffect(() => {
+    if (value === undefined) return;
+    const echo = reported.current.lastIndexOf(value);
+    if (echo !== -1) {
+      reported.current = reported.current.slice(echo + 1);
+      return;
+    }
+    reported.current = [];
+    if (value !== nativeText.current) writeNative(value);
+  }, [value, writeNative]);
+
+  if (!owned) return null;
+  return {
+    defaultValue: initialText,
+    // React Native calls onChange (with the keystroke's count) just before onChangeText.
+    onChange: (event: TextInputChangeEvent) => {
+      eventCount.current = event.nativeEvent.eventCount;
+      onChange?.(event);
+    },
+    onChangeText: (raw: string) => {
+      const text = format ? format(raw) : raw;
+      if (text === raw) nativeText.current = raw;
+      else writeNative(text);
+      reported.current.push(text);
+      if (onChangeText) {
+        startTransition(() => {
+          onChangeText(text);
+        });
+      }
+    },
+  };
+}
 
 /**
  * `autoFocus` for an input in a sheet. React Native's own autoFocus fires as the content
@@ -80,9 +178,18 @@ function useSheetAutoFocus(
 
 /**
  * A TextInput that uses the bottom sheet's input inside a sheet (so the sheet rides on the
- * keyboard) and React Native's elsewhere. Manrope, foreground text, brand caret.
+ * keyboard) and React Native's elsewhere. Manrope, foreground text, brand caret. With `value`
+ * the native field still owns its text, so fast typing isn't lost (see `useNativeOwnedText`).
  */
-export function TextInput({ className, ref, ...props }: TextInputProps) {
+export function TextInput({
+  className,
+  ref,
+  value,
+  format,
+  onChangeText,
+  onChange,
+  ...props
+}: TextInputProps) {
   const inSheet = useBottomSheetInternal(true) !== null;
   const colors = useThemeColors();
   const Input = inSheet ? StyledSheetTextInput : RNTextInput;
@@ -97,6 +204,10 @@ export function TextInput({ className, ref, ...props }: TextInputProps) {
     [ref],
   );
   const sheetFocuses = useSheetAutoFocus(props.autoFocus, inputRef);
+  const text = useNativeOwnedText(
+    { value, format, onChangeText, onChange },
+    inputRef,
+  ) ?? { onChangeText, onChange };
 
   return (
     <Input
@@ -107,6 +218,7 @@ export function TextInput({ className, ref, ...props }: TextInputProps) {
       cursorColor={colors.brand}
       className={cn("p-0 font-sans text-foreground", className)}
       {...props}
+      {...text}
       autoFocus={sheetFocuses ? false : props.autoFocus}
     />
   );

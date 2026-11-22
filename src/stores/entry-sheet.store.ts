@@ -15,14 +15,14 @@ export type EntryPrefill = { amountPaise?: Paise; date?: CalendarDate };
 type EntrySheetStore = {
   open: EntrySheet | null;
   prefill: EntryPrefill | null;
-  /** The expense the expense sheet edits; null when it adds one. */
-  editExpenseId: string | null;
+  /** The expense the expense sheet shows (details, then Edit); null when it adds one. */
+  expenseId: string | null;
   /** The income the income sheet edits; null when it adds one. */
   editIncomeId: string | null;
   /** Shows that sheet, replacing any that is up. */
   show: (sheet: EntrySheet, prefill?: EntryPrefill) => void;
-  /** Shows the expense sheet editing that expense. */
-  editExpense: (expenseId: string) => void;
+  /** Shows the expense sheet on that expense's details. */
+  showExpense: (expenseId: string) => void;
   /** Shows the income sheet editing that income. */
   editIncome: (incomeId: string) => void;
   /** Called when the sheet has gone (closed by the user or after saving). */
@@ -32,7 +32,7 @@ type EntrySheetStore = {
 const CLOSED = {
   open: null,
   prefill: null,
-  editExpenseId: null,
+  expenseId: null,
   editIncomeId: null,
 } as const;
 
@@ -44,8 +44,8 @@ export const useEntrySheetStore = create<EntrySheetStore>((set) => ({
   ...CLOSED,
   show: (sheet, prefill) =>
     set({ ...CLOSED, open: sheet, prefill: prefill ?? null }),
-  editExpense: (expenseId) =>
-    set({ ...CLOSED, open: "expense", editExpenseId: expenseId }),
+  showExpense: (expenseId) =>
+    set({ ...CLOSED, open: "expense", expenseId }),
   editIncome: (incomeId) =>
     set({ ...CLOSED, open: "income", editIncomeId: incomeId }),
   hide: () => set(CLOSED),
@@ -56,9 +56,9 @@ export function openAddExpense() {
   useEntrySheetStore.getState().show("expense");
 }
 
-/** Opens the expense sheet on an existing expense (Edit expense). */
-export function openEditExpense(expenseId: string) {
-  useEntrySheetStore.getState().editExpense(expenseId);
+/** Opens the expense sheet on an existing expense's details, with Edit and Delete. */
+export function openExpenseDetail(expenseId: string) {
+  useEntrySheetStore.getState().showExpense(expenseId);
 }
 
 /** Opens the Add income sheet, optionally pre-filled. Usable outside React. */

@@ -26,7 +26,8 @@ type DatabaseState =
 /**
  * Applies pending migrations and the idempotent first-launch seed, hands the database to
  * the data layer, and creates the cycles due today, so screens have a current cycle on
- * their first render. The saved theme is applied before the app first renders.
+ * their first render (on a fresh install there's none until the user picks the first cycle).
+ * The saved theme is applied before the app first renders.
  */
 async function prepareDatabase() {
   await migrate(db, migrations);

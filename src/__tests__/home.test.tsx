@@ -5,14 +5,13 @@ import Home from "@/app/(tabs)/index";
 import {
   addExpense,
   addIncome,
-  ensureCycles,
   getCycleForDate,
   listCategories,
   listCycles,
   getDefaultBudget,
   setCycleBudget,
 } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -73,8 +72,8 @@ let travel: string;
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-10-01");
+  coverCycles(TODAY);
   [food, travel] = listCategories().map((c) => c.id);
   return data;
 }

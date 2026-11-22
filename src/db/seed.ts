@@ -18,10 +18,11 @@ export const DEFAULT_CATEGORIES: readonly {
   { name: "Transport", icon: "car", color: "blue" },
   { name: "Rent", icon: "home", color: "violet" },
   { name: "Bills & Utilities", icon: "bolt", color: "amber" },
-  { name: "Shopping", icon: "bag", color: "pink" },
-  { name: "Health", icon: "heart", color: "cyan" },
+  { name: "Shopping", icon: "cart", color: "pink" },
+  { name: "Health", icon: "medkit", color: "cyan" },
   { name: "Entertainment", icon: "play", color: "purple" },
   { name: "Subscriptions", icon: "repeat", color: "indigo" },
+  { name: "Miscellaneous", icon: "misc", color: "indigo" },
 ];
 
 export const DEFAULT_USER_NAME = "Me";

@@ -4,8 +4,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import IncomeScreen from "@/app/income";
 import { DeleteIncomeDialog } from "@/components/income/income-actions";
-import { addIncome, ensureCycles, listCycles, listIncomes } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { addIncome, listCycles, listIncomes } from "@/data";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useDeleteIncomeStore } from "@/stores/delete-income.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
@@ -71,8 +71,8 @@ const METRICS = {
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-10-01");
+  coverCycles(TODAY);
   return data;
 }
 

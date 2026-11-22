@@ -182,10 +182,8 @@ function BoundField({
         </Text>
         <TextInput
           value={value}
-          onChangeText={(raw) => {
-            const text = formatAmountInput(raw);
-            onChange(text, parseRupees(text));
-          }}
+          format={formatAmountInput}
+          onChangeText={(text) => onChange(text, parseRupees(text))}
           placeholder="Any"
           keyboardType="decimal-pad"
           returnKeyType="done"

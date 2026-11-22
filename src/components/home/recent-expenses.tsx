@@ -1,8 +1,6 @@
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { ExpenseMenu } from "@/components/expenses/expense-actions";
-
 import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
@@ -10,6 +8,7 @@ import type { ExpenseWithCategory } from "@/data";
 import type { CalendarDate } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
+import { openExpenseDetail } from "@/stores/entry-sheet.store";
 
 import { expenseMeta } from "./labels";
 import { SectionHeader } from "./top-categories";
@@ -18,8 +17,8 @@ import { SectionHeader } from "./top-categories";
 export const RECENT_COUNT = 5;
 
 /**
- * The newest expenses of the cycle, with "See all" to the Expenses tab. Each row has the ⋯
- * menu (Edit · Delete).
+ * The newest expenses of the cycle, with "See all" to the Expenses tab. A row opens the
+ * expense's details (Edit · Delete).
  */
 export function RecentExpenses({
   expenses,
@@ -56,7 +55,8 @@ export function RecentExpenses({
                   icon={expense.category.icon}
                 />
               }
-              trailing={<ExpenseMenu expense={expense} />}
+              chevron
+              onPress={() => openExpenseDetail(expense.id)}
             />
           </Animated.View>
         ))}

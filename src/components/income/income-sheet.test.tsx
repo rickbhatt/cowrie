@@ -16,6 +16,7 @@ import {
   openEditIncome,
   useEntrySheetStore,
 } from "@/stores/entry-sheet.store";
+import { shownText } from "@/lib/native-text.testing";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
 import { DeleteIncomeDialog } from "./income-actions";
@@ -109,9 +110,9 @@ describe("IncomeSheet: add", () => {
     expect(listIncomes()).toHaveLength(0);
 
     await fireEvent.changeText(screen.getByLabelText("Amount"), "4500");
-    await fireEvent.press(screen.getByLabelText("Date: Today"));
+    await fireEvent.press(screen.getByLabelText("Date: Today · Mon, 16 Nov"));
     await fireEvent.press(screen.getByText("Pick 10 Nov"));
-    expect(screen.getByLabelText("Date: 10 Nov")).toBeTruthy();
+    expect(screen.getByLabelText("Date: Tue, 10 Nov")).toBeTruthy();
     await fireEvent.changeText(
       screen.getByLabelText("Note"),
       "Freelance logo design",
@@ -151,7 +152,7 @@ describe("IncomeSheet: add", () => {
     await setupData();
     await renderSheet();
     await act(async () => openAddIncome({ date: "2026-10-25" }));
-    expect(screen.getByLabelText("Date: 25 Oct")).toBeTruthy();
+    expect(screen.getByLabelText("Date: Sun, 25 Oct")).toBeTruthy();
   });
 });
 
@@ -167,8 +168,8 @@ describe("IncomeSheet: edit", () => {
     await act(async () => openEditIncome(id));
 
     expect(screen.getByText("Edit income")).toBeTruthy();
-    expect(screen.getByLabelText("Date: 14 Nov")).toBeTruthy();
-    expect(screen.getByLabelText("Note").props.value).toBe("Salary");
+    expect(screen.getByLabelText("Date: Sat, 14 Nov")).toBeTruthy();
+    expect(shownText(screen.getByLabelText("Note"))).toBe("Salary");
 
     await fireEvent.changeText(screen.getByLabelText("Amount"), "42000");
     await fireEvent.changeText(screen.getByLabelText("Note"), "");

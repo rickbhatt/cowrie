@@ -14,6 +14,7 @@ import {
 } from "@/components/navigation/tab-bar-metrics";
 import { ADD_INCOME_BAR_HEIGHT } from "@/components/income/income-list";
 import { SnackbarHost } from "@/components/ui/snackbar";
+import { useNeedsFirstCycle } from "@/data";
 import { DatabaseGate } from "@/db/database-gate";
 import { ThemeProvider } from "@/theme";
 
@@ -28,44 +29,7 @@ export default function RootLayout() {
           >
             <BottomSheetModalProvider>
               <DatabaseGate>
-                <Stack>
-                  <Stack.Screen
-                    name="(tabs)"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="income"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="category/[id]"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="cycles"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="settings/cycle"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="settings/income-budget"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="settings/categories"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="settings/appearance"
-                    options={{ headerShown: false }}
-                  />
-                  <Stack.Screen
-                    name="settings/about"
-                    options={{ headerShown: false }}
-                  />
-                </Stack>
+                <AppStack />
               </DatabaseGate>
               <AppSnackbarHost />
             </BottomSheetModalProvider>
@@ -79,6 +43,36 @@ export default function RootLayout() {
         </ThemeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
+  );
+}
+
+const HIDDEN_HEADER = { headerShown: false } as const;
+
+/**
+ * The app's screens. On a fresh install there's no cycle yet, so the only screen is the
+ * first-cycle picker; once it creates the cycle the guard flips and the router moves on to
+ * the tabs. Declare every new route in one of the groups: an undeclared route isn't
+ * guarded, and on a fresh install the router could open it in place of first-cycle.
+ */
+function AppStack() {
+  const needsFirstCycle = useNeedsFirstCycle();
+  return (
+    <Stack>
+      <Stack.Protected guard={needsFirstCycle}>
+        <Stack.Screen name="first-cycle" options={HIDDEN_HEADER} />
+      </Stack.Protected>
+      <Stack.Protected guard={!needsFirstCycle}>
+        <Stack.Screen name="(tabs)" options={HIDDEN_HEADER} />
+        <Stack.Screen name="income" options={HIDDEN_HEADER} />
+        <Stack.Screen name="category/[id]" options={HIDDEN_HEADER} />
+        <Stack.Screen name="cycles" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/cycle" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/income-budget" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/appearance" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/about" options={HIDDEN_HEADER} />
+      </Stack.Protected>
+    </Stack>
   );
 }
 

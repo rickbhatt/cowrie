@@ -65,20 +65,26 @@ export {
   getCycleForDate,
   getCycleRepeat,
   listCycles,
+  needsFirstCycle,
   setCycleBudget,
+  startFirstCycle,
   useCurrentCycle,
   useCycle,
   useCycleRepeat,
   useCycles,
+  useNeedsFirstCycle,
   type Cycle,
   type CycleEndChange,
+  type CycleRange,
   type CycleRepeat,
+  type FirstCycle,
 } from "./cycles";
 export { setDatabase } from "./database";
 export { NotFoundError } from "./errors";
 export {
   addExpense,
   deleteExpense,
+  deleteExpenses,
   getExpense,
   listExpenses,
   restoreExpense,

@@ -33,6 +33,15 @@ const getAppName = () => {
   }
 };
 
+// Production and preview keep separate user-facing versions; bump the one you're releasing.
+// `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
+// update gets the production version (and runtime) and preview builds never receive it.
+const PRODUCTION_VERSION = "1.0.0";
+const PREVIEW_VERSION = "1.2.0";
+
+const getAppVersion = () =>
+  variant === "dev" || variant === "preview" ? PREVIEW_VERSION : PRODUCTION_VERSION;
+
 // Manrope (assets/fonts), embedded at build time as one "Manrope" family so fontWeight picks
 // the face on both platforms (iOS reads the family from the files; Android needs the
 // definitions).
@@ -50,8 +59,8 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // app.json doesn't get silently ignored.
   ...config,
   name: getAppName(),
-  slug: "wallettrace", // must match the EAS project slug
-  version: "1.0.0",
+  slug: "wallet-trace", // must match the EAS project slug
+  version: getAppVersion(),
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wallettrace",
@@ -70,11 +79,7 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
     package: getUniqueIdentifier(),
   },
-  web: {
-    output: "server",
-    favicon: "./assets/images/favicon.png",
-    bundler: "metro",
-  },
+
   plugins: [
     "expo-router",
     "expo-sqlite",

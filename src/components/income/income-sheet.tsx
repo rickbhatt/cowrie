@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -9,7 +9,7 @@ import {
   useControlledSheet,
 } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { DateButton } from "@/components/ui/date-button";
+import { DateField } from "@/components/ui/date-field";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { TextField } from "@/components/ui/text-input";
@@ -24,7 +24,7 @@ import {
 } from "@/data";
 import {
   compareDates,
-  formatRelativeDay,
+  formatEntryDate,
   type CalendarDate,
 } from "@/domain/dates";
 import { formatINR, type Paise } from "@/domain/money";
@@ -139,7 +139,7 @@ export function IncomeSheet() {
       if (editId) updateIncome(editId, input);
       else addIncome(input);
     } catch {
-      showSnackbar({ message: "Couldn't save this income" });
+      showSnackbar({ message: "Couldn't save this income", tone: "error" });
       return;
     }
     // The button turns into a check, then the sheet closes.
@@ -149,7 +149,7 @@ export function IncomeSheet() {
       hide();
       showSnackbar({
         message: editing ? "Changes saved" : "Income added",
-        icon: "check",
+        tone: "success",
       });
     });
   };
@@ -198,13 +198,10 @@ export function IncomeSheet() {
           }
         />
 
-        <View className="flex-row">
-          <DateButton
-            label={formatRelativeDay(form.date, today)}
-            onPress={openDate}
-            className="h-11 rounded-icon-button px-3"
-          />
-        </View>
+        <DateField
+          label={formatEntryDate(form.date, today)}
+          onPress={openDate}
+        />
 
         <TextField
           icon={ICONS.note}
