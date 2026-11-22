@@ -69,8 +69,10 @@ function BudgetRow({
         cycle.budgetPaise === null ? "Sets a budget" : "Edits the budget"
       }
       disabled={!onPress}
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress?.();
+      }}
       hitSlop={{ top: 6, bottom: 6 }}
       className="min-h-8 flex-row items-center gap-2.5 active:opacity-60"
     >

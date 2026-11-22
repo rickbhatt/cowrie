@@ -438,8 +438,10 @@ export function Sheet({
                   accessibilityRole="button"
                   accessibilityLabel={backLabel}
                   hitSlop={4}
-                  onPressIn={() => triggerHaptic("light")}
-                  onPress={onBack}
+                  onPress={() => {
+                    triggerHaptic("light");
+                    onBack();
+                  }}
                   className="-ml-2 size-9 items-center justify-center rounded-chip active:opacity-60"
                 >
                   <DynamicIcon {...ICONS.back} size={22} />
@@ -460,8 +462,10 @@ export function Sheet({
                 accessibilityRole="button"
                 accessibilityLabel={closeLabel}
                 hitSlop={4}
-                onPressIn={() => triggerHaptic("light")}
-                onPress={close}
+                onPress={() => {
+                  triggerHaptic("light");
+                  close();
+                }}
                 className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
               >
                 <DynamicIcon {...ICONS.close} size={18} />
@@ -471,7 +475,10 @@ export function Sheet({
             <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
             <ScrollView
               scrollEnabled={bodyScrolls}
-              keyboardShouldPersistTaps="handled"
+              // A tap anywhere in the sheet keeps the keyboard up. With "handled" a tap on a
+              // pressto chip (a native button, not a JS responder) or on blank space blurred the
+              // input, and the sheet dropped and rose again. Steps that need it gone dismiss it.
+              keyboardShouldPersistTaps="always"
               showsVerticalScrollIndicator={bodyScrolls}
               // Bleed to the sheet's edges so a focus ring or chip shadow isn't clipped.
               style={{ marginHorizontal: -20, flexGrow: 0, flexShrink: 1 }}
@@ -510,8 +517,10 @@ export function SheetHeaderButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
       className={cn(
         "size-9 items-center justify-center rounded-chip active:opacity-60",
         destructive ? "bg-destructive-soft" : "bg-raised",

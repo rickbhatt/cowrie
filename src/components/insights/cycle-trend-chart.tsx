@@ -121,8 +121,10 @@ export function CycleTrendChart({
             accessibilityLabel="All cycles"
             accessibilityHint="Opens the cycle history"
             hitSlop={8}
-            onPressIn={() => triggerHaptic("light")}
-            onPress={onViewAll}
+            onPress={() => {
+              triggerHaptic("light");
+              onViewAll();
+            }}
             className="flex-row items-center gap-0.5"
           >
             <Text className="text-[13px] font-extrabold text-brand-strong">

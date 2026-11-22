@@ -23,8 +23,10 @@ export function CycleSwitcher({
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityLabel={`Switch cycle. ${dates}`}
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
       hitSlop={{ top: 2, bottom: 2 }}
       className={cn(
         "h-10 flex-row items-center gap-1 rounded-full border border-border bg-card pr-3 pl-3.5",

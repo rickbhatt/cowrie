@@ -19,8 +19,10 @@ export function DateButton({
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityLabel={`Date: ${label}`}
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress();
+      }}
       hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 shrink-0 flex-row items-center gap-[5px] rounded-chip border border-border px-2.5",

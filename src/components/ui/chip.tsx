@@ -113,8 +113,10 @@ export function SelectChip({
     <StyledPressableScale
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress?.();
+      }}
       hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
         "h-9 items-center justify-center rounded-chip border px-3",
@@ -169,8 +171,10 @@ export function CategoryChip({
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress?.();
+      }}
       className={cn(
         "h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5",
         className,

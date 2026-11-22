@@ -50,8 +50,10 @@ export function SelectModeHeader({
       <StyledPressableScale
         accessibilityRole="button"
         accessibilityLabel="Cancel selection"
-        onPressIn={() => triggerHaptic("light")}
-        onPress={clear}
+        onPress={() => {
+          triggerHaptic("light");
+          clear();
+        }}
         className="size-10 items-center justify-center rounded-full border border-border bg-card"
       >
         <DynamicIcon {...ICONS.close} size={20} className="text-foreground" />

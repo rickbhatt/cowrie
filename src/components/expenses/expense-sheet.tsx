@@ -118,8 +118,10 @@ function MoreChip({ onPress }: { onPress: () => void }) {
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityLabel="More categories"
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress();
+      }}
       className="h-11 shrink-0 flex-row items-center gap-1.5 rounded-icon-button bg-raised pr-3.5 pl-2.5"
     >
       <DynamicIcon
@@ -137,8 +139,10 @@ function NewCategoryChip({ onPress }: { onPress: () => void }) {
   return (
     <StyledPressableScale
       accessibilityRole="button"
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress();
+      }}
       className="h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] border-dashed border-border-strong pr-3.5 pl-1.5"
     >
       <View className="size-8 items-center justify-center rounded-[10px] bg-brand-soft">

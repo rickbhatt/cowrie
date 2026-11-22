@@ -144,8 +144,10 @@ function SortableRow({
           accessibilityRole="button"
           accessibilityLabel={`Edit ${category.name}`}
           accessibilityHint={category.isHidden ? "Hidden" : undefined}
-          onPressIn={() => triggerHaptic("light")}
-          onPress={onPress}
+          onPress={() => {
+            triggerHaptic("light");
+            onPress();
+          }}
           className="h-full flex-1 flex-row items-center gap-3 pl-4 active:opacity-70"
         >
           <CategoryTile

@@ -135,8 +135,10 @@ export function HeaderActionButton({
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
       className="size-11 items-center justify-center rounded-icon-button bg-primary"
     >
       <DynamicIcon

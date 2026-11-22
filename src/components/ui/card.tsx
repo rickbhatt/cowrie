@@ -47,8 +47,10 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       config={{ minScale: 0.98 }}
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
       className={classes}
     >
       {props.children}

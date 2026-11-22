@@ -26,8 +26,10 @@ export function AddEntryButton() {
     <ScalePressable
       accessibilityRole="button"
       accessibilityLabel="Add expense"
-      onPressIn={() => triggerHaptic("medium")}
-      onPress={openAddExpense}
+      onPress={() => {
+        triggerHaptic("medium");
+        openAddExpense();
+      }}
       className="size-14 items-center justify-center rounded-stat bg-primary"
       style={{
         boxShadow: `0 12px 24px -8px ${colors.fabGlow}, 0 0 0 5px ${colors.background}`,
