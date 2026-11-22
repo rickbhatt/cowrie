@@ -51,7 +51,7 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: getAppName(),
   slug: "wallet-trace", // must match the EAS project slug
-  version: "1.0.0",
+  version: "1.2.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wallettrace",
