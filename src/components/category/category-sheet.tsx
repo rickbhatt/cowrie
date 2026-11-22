@@ -60,7 +60,7 @@ function startForm(
   }
   return {
     name: "",
-    icon: nextCategoryIcon(categories, categoryIconChoices(null)),
+    icon: nextCategoryIcon(categories, categoryIconChoices()),
     color: nextCategoryColor(categories, CATEGORY_COLOR_KEYS),
     isHidden: false,
   };
@@ -152,7 +152,7 @@ export function CategorySheet({
     categories,
     editing?.id ?? null,
   );
-  const icons = categoryIconChoices(editing?.icon ?? null);
+  const icons = categoryIconChoices();
   // Until the row is measured, assume it's wide enough for the canvas's 32 px dots.
   const [swatchRowWidth, setSwatchRowWidth] = useState(350);
   const swatches = swatchLayout(swatchRowWidth, CATEGORY_COLOR_KEYS.length);

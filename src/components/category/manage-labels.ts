@@ -18,28 +18,20 @@ export function swatchLabel(key: string): string {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-/**
- * The icon grid: the canvas's 14 glyphs (two rows of seven). The tag that quick create
- * (Add expense → New category) gives is offered only to a category that has it, so its
- * current icon is always shown.
- */
-export function categoryIconChoices(
-  savedIcon: string | null,
-): readonly CategoryIcon[] {
-  const designed = CATEGORY_ICON_KEYS.filter(
-    (key) => key !== DEFAULT_CATEGORY_ICON,
-  );
-  return savedIcon === DEFAULT_CATEGORY_ICON
-    ? [...designed, DEFAULT_CATEGORY_ICON]
-    : designed;
+/** The icon grid: every category icon, in rows of seven. */
+export function categoryIconChoices(): readonly CategoryIcon[] {
+  return CATEGORY_ICON_KEYS;
 }
 
 /**
- * The New category row in Add expense: the tag quick create gives by default first (picked
- * and in view), then the grid's icons in the grid's order.
+ * The New category row in Add expense: Misc, the icon quick create gives by default, first
+ * (picked and in view), then the grid's other icons in the grid's order.
  */
 export function quickCategoryIconChoices(): readonly CategoryIcon[] {
-  return [DEFAULT_CATEGORY_ICON, ...categoryIconChoices(null)];
+  return [
+    DEFAULT_CATEGORY_ICON,
+    ...CATEGORY_ICON_KEYS.filter((key) => key !== DEFAULT_CATEGORY_ICON),
+  ];
 }
 
 /** Splits `items` into rows of `size` (the icon grid's rows of seven). */

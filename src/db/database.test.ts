@@ -61,6 +61,77 @@ describe("migrations", () => {
   });
 });
 
+describe("0003 category icons", () => {
+  function runMigration(raw: Awaited<ReturnType<typeof createTestDb>>["raw"]) {
+    for (const statement of migrations.migrations.m0003.split(
+      "--> statement-breakpoint",
+    )) {
+      raw.exec(statement);
+    }
+  }
+
+  async function oldInstall() {
+    const handle = await seededDb();
+    // A ledger as seeded before T44: bag/heart icons, a "tag" category, no Miscellaneous.
+    handle.raw.exec(`
+      DELETE FROM categories WHERE name = 'Miscellaneous';
+      UPDATE categories SET icon = 'bag' WHERE name = 'Shopping';
+      UPDATE categories SET icon = 'heart' WHERE name = 'Health';
+      INSERT INTO categories (id, ledger_id, name, icon, color, sort_order, is_hidden, created_at, updated_at)
+        VALUES ('pets', '${handle.seed.ledgerId}', 'Pets', 'tag', 'orange', 20, 0, 0, 0);
+    `);
+    return handle;
+  }
+
+  function iconOf(
+    raw: Awaited<ReturnType<typeof createTestDb>>["raw"],
+    name: string,
+  ) {
+    return (
+      raw.prepare("SELECT icon FROM categories WHERE name = ?").get(name) as {
+        icon: string;
+      }
+    ).icon;
+  }
+
+  it("moves removed icons to their replacements and unknown ones to misc", async () => {
+    const { raw } = await oldInstall();
+    runMigration(raw);
+    expect(iconOf(raw, "Shopping")).toBe("cart");
+    expect(iconOf(raw, "Health")).toBe("medkit");
+    expect(iconOf(raw, "Pets")).toBe("misc");
+    expect(iconOf(raw, "Groceries")).toBe("basket");
+  });
+
+  it("adds Miscellaneous once, last, with a UUID", async () => {
+    const { db, raw, seed } = await oldInstall();
+    runMigration(raw);
+    runMigration(raw);
+    const rows = db
+      .select()
+      .from(schema.categories)
+      .orderBy(schema.categories.sortOrder)
+      .all();
+    const misc = rows.filter((row) => row.name === "Miscellaneous");
+    expect(misc).toHaveLength(1);
+    expect(misc[0]).toMatchObject({
+      ledgerId: seed.ledgerId,
+      icon: "misc",
+      color: "indigo",
+      sortOrder: 21,
+      isHidden: false,
+      deletedAt: null,
+    });
+    expect(misc[0]!.id).toMatch(UUID);
+    expect(rows.at(-1)!.name).toBe("Miscellaneous");
+  });
+
+  it("adds nothing on a fresh database", async () => {
+    const { raw } = await createTestDb();
+    expect(count(raw, "categories")).toBe(0);
+  });
+});
+
 describe("seedDatabase", () => {
   it("creates the local user, the Personal ledger and its owner membership", async () => {
     const { db, seed } = await seededDb();
@@ -106,6 +177,7 @@ describe("seedDatabase", () => {
       "Health",
       "Entertainment",
       "Subscriptions",
+      "Miscellaneous",
     ]);
     for (const row of rows) {
       expect(row.ledgerId).toBe(seed.ledgerId);
@@ -113,8 +185,10 @@ describe("seedDatabase", () => {
       expect(isCategoryIcon(row.icon)).toBe(true);
       expect(CATEGORY_COLOR_KEYS).toContain(row.color);
     }
-    expect(new Set(rows.map((row) => row.color)).size).toBe(
-      DEFAULT_CATEGORIES.length,
+    // Every hue is taken by the others, so Miscellaneous shares one.
+    const named = rows.filter((row) => row.name !== "Miscellaneous");
+    expect(new Set(named.map((row) => row.color)).size).toBe(
+      DEFAULT_CATEGORIES.length - 1,
     );
   });
 

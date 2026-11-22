@@ -239,7 +239,7 @@ describe("ExpenseSheet: add", () => {
 
     const pets = listCategories().find((c) => c.name === "Pets");
     // Every hue is taken once by the defaults, so the first one comes round again.
-    expect(pets).toMatchObject({ icon: "tag", color: "orange" });
+    expect(pets).toMatchObject({ icon: "misc", color: "orange" });
     expect(screen.getByText("Add expense")).toBeTruthy();
     expect(screen.getByLabelText("Pets").props.accessibilityState).toEqual({
       checked: true,
@@ -254,7 +254,7 @@ describe("ExpenseSheet: add", () => {
     await fireEvent.press(screen.getByLabelText("More categories"));
     await fireEvent.press(screen.getByText("New category"));
     // Tag is picked by default and first in the row.
-    expect(screen.getByLabelText("Tag").props.accessibilityState).toEqual({
+    expect(screen.getByLabelText("Misc").props.accessibilityState).toEqual({
       checked: true,
     });
     await fireEvent.changeText(screen.getByLabelText("Category name"), "Fuel");
