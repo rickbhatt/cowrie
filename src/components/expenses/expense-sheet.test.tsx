@@ -20,7 +20,7 @@ import { setupData } from "@/data/test-utils";
 import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
 import {
   openAddExpense,
-  openEditExpense,
+  openExpenseDetail,
   useEntrySheetStore,
 } from "@/stores/entry-sheet.store";
 import { shownText } from "@/lib/native-text.testing";
@@ -104,7 +104,7 @@ const quickChips = () =>
     .map((chip) => chip.props.accessibilityLabel as string);
 
 beforeEach(() => {
-  useEntrySheetStore.setState({ open: null, editExpenseId: null });
+  useEntrySheetStore.setState({ open: null, expenseId: null });
   useDeleteExpenseStore.setState({ expense: null, onDeleted: null });
   useSnackbarStore.setState({ current: null });
 });
@@ -301,10 +301,31 @@ describe("ExpenseSheet: edit", () => {
     return { id, groceries, categories };
   }
 
-  it("opens on the expense and saves changes", async () => {
+  /** Opens the expense's details, then its form with Edit. */
+  async function openEdit(id: string) {
+    await act(async () => openExpenseDetail(id));
+    await fireEvent.press(screen.getByLabelText("Edit expense"));
+  }
+
+  it("opens on the expense's details", async () => {
     const { id } = await setupExpense();
     await renderSheet();
-    await act(async () => openEditExpense(id));
+    await act(async () => openExpenseDetail(id));
+
+    expect(screen.getByText("Expense")).toBeTruthy();
+    expect(screen.getByText("₹2,340")).toBeTruthy();
+    expect(screen.getByText("Big Bazaar groceries")).toBeTruthy();
+    expect(screen.getByText("Groceries")).toBeTruthy();
+    expect(screen.getByText("Sat, 14 Nov")).toBeTruthy();
+    expect(screen.getByText("Card")).toBeTruthy();
+    expect(screen.queryByLabelText("Amount")).toBeNull();
+    expect(screen.queryByText("Save changes")).toBeNull();
+  });
+
+  it("edits from the details, saves, and returns to them", async () => {
+    const { id } = await setupExpense();
+    await renderSheet();
+    await openEdit(id);
 
     expect(screen.getByText("Edit expense")).toBeTruthy();
     expect(shownText(screen.getByLabelText("Note"))).toBe(
@@ -326,17 +347,36 @@ describe("ExpenseSheet: edit", () => {
       paymentMethod: "card",
       category: { name: "Food & Dining" },
     });
-    // The button turns into a check first, then the sheet closes.
+    // The button turns into a check first, then the details show the change.
     expect(screen.getByLabelText("Saved")).toBeTruthy();
-    expect(useEntrySheetStore.getState().open).not.toBeNull();
-    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
-    expect(useSnackbarStore.getState().current?.message).toBe("Changes saved");
+    await waitFor(() => expect(screen.getByText("Expense")).toBeTruthy());
+    expect(screen.getByText("₹2,500")).toBeTruthy();
+    expect(screen.getByText("Food & Dining")).toBeTruthy();
+    expect(useEntrySheetStore.getState()).toMatchObject({
+      open: "expense",
+      expenseId: id,
+    });
+  });
+
+  it("drops unsaved changes on Back to the details", async () => {
+    const { id } = await setupExpense();
+    await renderSheet();
+    await openEdit(id);
+
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "9");
+    await fireEvent.press(screen.getByLabelText("Back"));
+    expect(screen.getByText("Expense")).toBeTruthy();
+    expect(screen.getByText("₹2,340")).toBeTruthy();
+    expect(getExpense(id)?.amountPaise).toBe(234_000);
+
+    await fireEvent.press(screen.getByLabelText("Edit expense"));
+    expect(shownText(screen.getByLabelText("Amount"))).toBe("2,340");
   });
 
   it("keeps the loaded amount when only the note changes", async () => {
     const { id } = await setupExpense();
     await renderSheet();
-    await act(async () => openEditExpense(id));
+    await openEdit(id);
 
     await fireEvent.changeText(screen.getByLabelText("Note"), "Weekly shop");
     await fireEvent.press(screen.getByText("Save changes"));
@@ -350,7 +390,7 @@ describe("ExpenseSheet: edit", () => {
     const { id, groceries } = await setupExpense();
     updateCategory(groceries.id, { isHidden: true });
     await renderSheet();
-    await act(async () => openEditExpense(id));
+    await openEdit(id);
 
     expect(screen.getByLabelText("Groceries").props.accessibilityState).toEqual(
       { checked: true },
@@ -363,10 +403,10 @@ describe("ExpenseSheet: edit", () => {
     });
   });
 
-  it("deletes after confirming, then closes", async () => {
+  it("deletes from the details after confirming, then closes", async () => {
     const { id } = await setupExpense();
     await renderSheet();
-    await act(async () => openEditExpense(id));
+    await act(async () => openExpenseDetail(id));
 
     await fireEvent.press(screen.getByLabelText("Delete expense"));
     expect(useDeleteExpenseStore.getState().expense?.id).toBe(id);

@@ -7,7 +7,6 @@ import {
   deleteExpenseDescription,
   emptyListDescription,
   expenseCountLabel,
-  expenseMenuLabel,
   expenseRowText,
   expenseSheetTitle,
   paymentChipLabel,
@@ -94,15 +93,6 @@ describe("deleteExpenseDescription", () => {
   });
 });
 
-describe("expenseMenuLabel", () => {
-  it("names the row", () => {
-    expect(expenseMenuLabel(expense())).toBe("More options for Zomato dinner");
-    expect(expenseMenuLabel(expense({ note: null }))).toBe(
-      "More options for Food & Dining",
-    );
-  });
-});
-
 describe("showResultsLabel", () => {
   it("counts the matches", () => {
     expect(showResultsLabel(23)).toBe("Show 23 expenses");
@@ -113,6 +103,7 @@ describe("showResultsLabel", () => {
 
 describe("expense sheet labels", () => {
   it("titles each step, Add or Edit on the entry step", () => {
+    expect(expenseSheetTitle("detail", true)).toBe("Expense");
     expect(expenseSheetTitle("entry", false)).toBe("Add expense");
     expect(expenseSheetTitle("entry", true)).toBe("Edit expense");
     expect(expenseSheetTitle("categories", true)).toBe("All categories");

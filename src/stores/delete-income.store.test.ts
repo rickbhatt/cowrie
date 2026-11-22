@@ -4,7 +4,7 @@ import {
 } from "./delete-income.store";
 import {
   openAddIncome,
-  openEditExpense,
+  openExpenseDetail,
   openEditIncome,
   useEntrySheetStore,
 } from "./entry-sheet.store";
@@ -38,7 +38,7 @@ describe("openEditIncome", () => {
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: "income",
       editIncomeId: "i1",
-      editExpenseId: null,
+      expenseId: null,
       prefill: null,
     });
     openAddIncome({ amountPaise: 100, date: "2026-10-25" });
@@ -48,17 +48,17 @@ describe("openEditIncome", () => {
       prefill: { amountPaise: 100, date: "2026-10-25" },
     });
     openEditIncome("i1");
-    openEditExpense("e1");
+    openExpenseDetail("e1");
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: "expense",
       editIncomeId: null,
-      editExpenseId: "e1",
+      expenseId: "e1",
     });
     useEntrySheetStore.getState().hide();
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: null,
       prefill: null,
-      editExpenseId: null,
+      expenseId: null,
       editIncomeId: null,
     });
   });

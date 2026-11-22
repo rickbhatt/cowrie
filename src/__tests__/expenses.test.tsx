@@ -21,7 +21,10 @@ import {
 import { coverCycles, setupData } from "@/data/test-utils";
 import { NO_FILTERS } from "@/domain/expense-list";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
-import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
+import {
+  requestDeleteExpense,
+  useDeleteExpenseStore,
+} from "@/stores/delete-expense.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -144,20 +147,22 @@ async function renderExpenses() {
   );
 }
 
-/** Row titles, top to bottom (from each row's ⋯ label). */
-const rowTitles = () =>
+/** The expense rows, top to bottom: buttons labelled "Title, Category · UPI, ₹420". */
+const rows = () =>
   screen
-    .queryAllByLabelText(/^More options for /)
-    .map((node) =>
-      String(node.props.accessibilityLabel).replace("More options for ", ""),
+    .queryAllByRole("button")
+    .filter((node) =>
+      /, ₹[\d,.]+$/.test(String(node.props.accessibilityLabel ?? "")),
     );
 
-/** The menu item (Edit / Delete) of the row with that title. */
-function menuItem(title: string, item: "Edit" | "Delete") {
-  const index = rowTitles().indexOf(title);
-  return screen.getAllByRole("menuitem", { name: new RegExp(`${item}$`) })[
-    index
-  ];
+/** Row titles, top to bottom. */
+const rowTitles = () =>
+  rows().map((node) => String(node.props.accessibilityLabel).split(", ")[0]);
+
+/** Asks to delete the expense with that note, as its details sheet's Delete does. */
+async function requestDelete(note: string) {
+  const expense = listExpenses().find((e) => e.note === note)!;
+  await act(async () => requestDeleteExpense(expense));
 }
 
 const filters = () => useExpenseFiltersStore.getState();
@@ -166,7 +171,7 @@ beforeEach(() => {
   useEntrySheetStore.setState({
     open: null,
     prefill: null,
-    editExpenseId: null,
+    expenseId: null,
   });
   useDeleteExpenseStore.setState({ expense: null });
   useSelectedCycleStore.setState({ cycleId: null });
@@ -300,19 +305,20 @@ describe("Expenses", () => {
     ).toBeOnTheScreen();
   });
 
-  it("opens Edit expense from a row's menu", async () => {
+  it("opens an expense's details from its row", async () => {
     await setup();
     seedCanvasList();
     await renderExpenses();
 
     const swiggy = listExpenses().find((e) => e.note === "Swiggy order")!;
-    expect(
-      screen.getByRole("button", { name: "More options for Swiggy order" }),
-    ).toBeOnTheScreen();
-    await fireEvent.press(menuItem("Swiggy order", "Edit"));
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: "Swiggy order, Food & Dining · UPI, ₹420",
+      }),
+    );
     expect(useEntrySheetStore.getState()).toMatchObject({
       open: "expense",
-      editExpenseId: swiggy.id,
+      expenseId: swiggy.id,
     });
   });
 
@@ -321,7 +327,7 @@ describe("Expenses", () => {
     seedCanvasList();
     await renderExpenses();
 
-    await fireEvent.press(menuItem("Swiggy order", "Delete"));
+    await requestDelete("Swiggy order");
     expect(screen.getByText("Delete this expense?")).toBeOnTheScreen();
     expect(
       screen.getByText(
@@ -340,7 +346,7 @@ describe("Expenses", () => {
     seedCanvasList();
     await renderExpenses();
 
-    await fireEvent.press(menuItem("Swiggy order", "Delete"));
+    await requestDelete("Swiggy order");
     await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
 
     expect(screen.queryByText("Delete this expense?")).toBeNull();

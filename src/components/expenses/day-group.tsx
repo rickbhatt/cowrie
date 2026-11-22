@@ -11,13 +11,13 @@ import { formatDayHeading, type CalendarDate } from "@/domain/dates";
 import type { DayGroup } from "@/domain/expense-list";
 import { formatINR } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
+import { openExpenseDetail } from "@/stores/entry-sheet.store";
 
-import { ExpenseMenu } from "./expense-actions";
 import { expenseRowText } from "./labels";
 
 /**
- * One day of the Expenses list: "Today" and the day's total over a card of rows, each with a
- * ⋯ menu (Edit · Delete). A deleted row folds away.
+ * One day of the Expenses list: "Today" and the day's total over a card of rows. A row opens
+ * the expense's details (Edit · Delete); a deleted row folds away.
  */
 export function ExpenseDayGroup({
   group,
@@ -63,7 +63,8 @@ export function ExpenseDayGroup({
                     icon={expense.category.icon}
                   />
                 }
-                trailing={<ExpenseMenu expense={expense} />}
+                chevron
+                onPress={() => openExpenseDetail(expense.id)}
               />
             </Animated.View>
           );
