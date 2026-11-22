@@ -14,8 +14,9 @@ the canvas can't be opened, ask for screenshots or exported HTML.
   **budget** is a soft ceiling that only warns.
 - Money is tracked in **cycles**: date ranges with both ends included (e.g. 14 Nov – 13 Dec).
   Never assume the income is a salary: no "salary day" in code or copy. (Decided 2026-11-21.)
-  - **First cycle:** the user picks its start and end dates in onboarding. Until onboarding
-    exists, the first cycle is the calendar month from the 1st that contains today.
+  - **First cycle:** the user picks its start and end dates on first launch (the
+    `first-cycle` screen, shown while no cycle exists). The start can be in the past; the
+    end is today or later.
   - **Each new cycle repeats the range of the cycle before it**, edited or not, and starts
     the day after it ends:
     - A range of exactly one calendar month repeats as a calendar month: 14 Nov – 13 Dec,

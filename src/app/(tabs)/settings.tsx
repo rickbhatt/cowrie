@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { Link, useRouter, useScrollToTop } from "expo-router";
+import { useRouter, useScrollToTop } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -127,8 +127,8 @@ export default function Settings() {
 }
 
 /**
- * Dev only: the theme and UI kit demos, and sample data (expenses, or earlier cycles with
- * income and spending for the cycle history) that can be taken out again.
+ * Dev only: sample data (expenses, or earlier cycles with income and spending for the cycle
+ * history) that can be taken out again.
  */
 function DevTools() {
   const today = useToday();
@@ -137,14 +137,6 @@ function DevTools() {
   return (
     <View className="mt-4 gap-2">
       <ListSectionLabel>Developer</ListSectionLabel>
-      <View className="flex-row gap-4 px-1.5">
-        <Link href="/dev/theme">
-          <Text className="font-bold text-brand-text">Theme demo</Text>
-        </Link>
-        <Link href="/dev/ui">
-          <Text className="font-bold text-brand-text">UI kit demo</Text>
-        </Link>
-      </View>
       <Button
         variant="tonal"
         size="action"

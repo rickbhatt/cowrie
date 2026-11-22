@@ -4,8 +4,12 @@
  */
 import { seedDatabase } from "@/db/seed";
 import { createTestDb } from "@/db/test-db";
+import { naturalCycleFor } from "@/domain/cycles";
+import type { CalendarDate } from "@/domain/dates";
 
+import { ensureCycles, needsFirstCycle, startFirstCycle } from "./cycles";
 import { setDatabase } from "./database";
+import { getActiveLedger } from "./ledgers";
 
 export async function setupData() {
   const handle = await createTestDb();
@@ -22,4 +26,18 @@ export function countRows(
   return (
     raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }
   ).n;
+}
+
+/**
+ * Covers `today` with cycles. On a fresh database it first starts the calendar-month cycle
+ * containing `today` from the ledger's month day, as if the user had picked it, so tests
+ * can lay out history with a couple of calls.
+ */
+export function coverCycles(today: CalendarDate): number {
+  if (!needsFirstCycle()) return ensureCycles(today);
+  startFirstCycle(
+    naturalCycleFor(today, getActiveLedger().cycleStartDay),
+    today,
+  );
+  return 1 + ensureCycles(today);
 }

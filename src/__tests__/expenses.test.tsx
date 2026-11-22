@@ -13,13 +13,12 @@ import Expenses from "@/app/(tabs)/expenses";
 import { DeleteExpenseDialog } from "@/components/expenses/expense-actions";
 import {
   addExpense,
-  ensureCycles,
   listCategories,
   listCycles,
   listExpenses,
   type ExpenseInput,
 } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { NO_FILTERS } from "@/domain/expense-list";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
@@ -104,8 +103,8 @@ let transport: { id: string; name: string };
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-10-01");
+  coverCycles(TODAY);
   [food, transport] = listCategories();
   return data;
 }

@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { getCycleIncomes, useCycleIncomes } from "./cycle-incomes";
-import { ensureCycles, listCycles } from "./cycles";
+import { listCycles } from "./cycles";
 import { addIncome, deleteIncome, updateIncome } from "./incomes";
-import { setupData } from "./test-utils";
+import { coverCycles, setupData } from "./test-utils";
 
 const TODAY = "2026-11-16";
 
@@ -11,8 +11,8 @@ const TODAY = "2026-11-16";
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-10-01");
+  coverCycles(TODAY);
   return data;
 }
 

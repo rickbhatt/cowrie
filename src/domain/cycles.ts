@@ -1,8 +1,7 @@
 /**
  * The cycle engine. A cycle is a date range with both ends included (14 Nov – 13 Dec). The
- * first one is picked by the user (until onboarding exists, the calendar month from the
- * ledger's day of the month); each new cycle starts the day after the previous one ends and
- * repeats its range:
+ * first one is picked by the user on first launch (`planFirstCycle`); each new cycle starts
+ * the day after the previous one ends and repeats its range:
  *
  * - A range of exactly one calendar month repeats as a calendar month. A start on the
  *   29th–31st clamps to the month's last day in shorter months and comes back afterwards
@@ -96,10 +95,7 @@ export function isCycleStartDate(
   return cycleStartDateOnOrBefore(date, startDay) === date;
 }
 
-/**
- * The calendar-month cycle containing `date` for a month day. The first cycle, until the
- * user picks one in onboarding.
- */
+/** The calendar-month cycle containing `date` for a month day. */
 export function naturalCycleFor(
   date: CalendarDate,
   startDay: number,
@@ -113,8 +109,7 @@ export function naturalCycleFor(
 
 /** How a cycle's range repeats: as a calendar month from a day of the month, or as N days. */
 export type CycleRepeat =
-  | { kind: "monthly"; monthDay: number }
-  | { kind: "days"; days: number };
+  { kind: "monthly"; monthDay: number } | { kind: "days"; days: number };
 
 /** The calendar month starting on `startDate`, for a month day it is a start date of. */
 function monthFrom(startDate: CalendarDate, monthDay: number): CycleRange {
@@ -227,10 +222,10 @@ function latest<T extends CycleRange>(cycles: readonly T[]): T | undefined {
 }
 
 /**
- * The cycle rows to create so that `today` is covered. With no cycles yet, that's the
- * calendar month containing today (from `monthDay`). Otherwise it's every cycle from the day
- * after the latest one ends up to the one containing today, each repeating the range before
- * it (none if today is already covered). New cycles get `defaultBudgetPaise`.
+ * The cycle rows to create so that `today` is covered: every cycle from the day after the
+ * latest one ends up to the one containing today, each repeating the range before it (none
+ * if today is already covered). With no cycles yet there's nothing to continue: the first
+ * one is the user's pick (`planFirstCycle`). New cycles get `defaultBudgetPaise`.
  */
 export function planMissingCycles(
   existing: readonly CycleRange[],
@@ -239,20 +234,74 @@ export function planMissingCycles(
   defaultBudgetPaise: Paise | null = null,
 ): PlannedCycle[] {
   assertCycleStartDay(startDay);
-  const withBudget = (range: CycleRange): PlannedCycle => ({
-    ...range,
-    budgetPaise: defaultBudgetPaise,
-  });
-
   let last: CycleRange | undefined = latest(existing);
-  if (!last) return [withBudget(naturalCycleFor(today, startDay))];
+  if (!last) return [];
 
   const planned: PlannedCycle[] = [];
   while (last.endDate < today) {
     last = nextCycleAfter(last, startDay);
-    planned.push(withBudget(last));
+    planned.push({ ...last, budgetPaise: defaultBudgetPaise });
   }
   return planned;
+}
+
+/**
+ * The first cycle's suggested range: from today to the day before the same day next month
+ * (22 Nov – 21 Dec; 31 Jan – 27 Feb).
+ */
+export function defaultFirstCycle(today: CalendarDate): CycleRange {
+  return naturalCycleFor(today, parseDate(today).day);
+}
+
+/**
+ * The first cycle's suggested end for a start: a calendar month from it, or today when that
+ * month is already over (a start long ago), so the cycle still contains today.
+ */
+export function defaultFirstCycleEnd(
+  startDate: CalendarDate,
+  today: CalendarDate,
+): CalendarDate {
+  const { endDate } = naturalCycleFor(startDate, parseDate(startDate).day);
+  return endDate < today ? today : endDate;
+}
+
+export type FirstCycle = {
+  cycle: CycleRange;
+  /** How the cycles after it repeat it. */
+  repeat: CycleRepeat;
+  /** The ledger's month day to keep (changes only for a monthly range). */
+  monthDay: number;
+};
+
+/**
+ * The first cycle, as the user picked it on first launch. It must contain today: the start
+ * can be in the past (income already arrived), the end today or later. Throws a RangeError
+ * otherwise. A one-calendar-month range repeats monthly from its start's day; any other
+ * range repeats with the same number of days.
+ */
+export function planFirstCycle(
+  range: CycleRange,
+  today: CalendarDate,
+  monthDay: number,
+): FirstCycle {
+  assertCycleStartDay(monthDay);
+  if (range.startDate > today) {
+    throw new RangeError(
+      `The first cycle can't start after today (${range.startDate} > ${today})`,
+    );
+  }
+  if (range.endDate < today) {
+    throw new RangeError(
+      `The first cycle can't end before today (${range.endDate} < ${today})`,
+    );
+  }
+  const cycle = { startDate: range.startDate, endDate: range.endDate };
+  const repeat = cycleRepeat(cycle, monthDay);
+  return {
+    cycle,
+    repeat,
+    monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
+  };
 }
 
 export type CycleEndChange = {

@@ -1,5 +1,5 @@
 import { listCategories } from "./categories";
-import { ensureCycles, listCycles } from "./cycles";
+import { listCycles } from "./cycles";
 import { addExpense, deleteExpense, listExpenses } from "./expenses";
 import { getCycleHistory } from "./cycle-list";
 import { listIncomes } from "./incomes";
@@ -9,15 +9,15 @@ import {
   removeSampleExpenses,
   removeSampleHistory,
 } from "./sample-data";
-import { countRows, setupData } from "./test-utils";
+import { countRows, coverCycles, setupData } from "./test-utils";
 
 const TODAY = "2026-11-16";
 
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-10-01");
+  coverCycles(TODAY);
   return data;
 }
 
@@ -36,7 +36,7 @@ describe("sample expenses", () => {
   it("stops at the start of the only cycle", async () => {
     const data = await setupData();
     data.raw.exec("UPDATE ledgers SET cycle_start_day = 1");
-    ensureCycles(TODAY);
+    coverCycles(TODAY);
     addSampleExpenses(TODAY);
     expect(listExpenses().at(-1)!.date).toBe("2026-11-01");
   });

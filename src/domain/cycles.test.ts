@@ -5,6 +5,8 @@ import {
   cycleContains,
   cycleLength,
   daysElapsed,
+  defaultFirstCycle,
+  defaultFirstCycleEnd,
   daysLeft,
   findCycleForDate,
   isCycleStartDate,
@@ -13,6 +15,7 @@ import {
   nextCycleAfter,
   nextCycleStartDate,
   previousCycleBefore,
+  planFirstCycle,
   planMissingCycles,
   cycleStartDateIn,
   cycleStartDateOnOrBefore,
@@ -191,14 +194,8 @@ describe("cycle helpers", () => {
 });
 
 describe("planMissingCycles", () => {
-  it("creates the cycle containing today on first use", () => {
-    expect(planMissingCycles([], 25, "2025-11-16", 3_000_000)).toEqual([
-      {
-        startDate: "2025-10-25",
-        endDate: "2025-11-24",
-        budgetPaise: 3_000_000,
-      },
-    ]);
+  it("creates nothing before the first cycle is picked", () => {
+    expect(planMissingCycles([], 25, "2025-11-16", 3_000_000)).toEqual([]);
   });
 
   it("creates nothing when today is covered", () => {
@@ -284,6 +281,98 @@ describe("planMissingCycles", () => {
     expect(
       planMissingCycles([range("2025-10-25", "2025-11-24")], 25, "2025-10-01"),
     ).toEqual([]);
+  });
+});
+
+describe("defaultFirstCycle", () => {
+  it("runs a calendar month from today", () => {
+    expect(defaultFirstCycle("2026-11-22")).toEqual(
+      range("2026-11-22", "2026-12-21"),
+    );
+    expect(defaultFirstCycle("2026-12-14")).toEqual(
+      range("2026-12-14", "2027-01-13"),
+    );
+  });
+
+  it("clamps a start on the 29th–31st to short months", () => {
+    expect(defaultFirstCycle("2027-01-31")).toEqual(
+      range("2027-01-31", "2027-02-27"),
+    );
+    expect(defaultFirstCycle("2026-10-31")).toEqual(
+      range("2026-10-31", "2026-11-29"),
+    );
+  });
+});
+
+describe("defaultFirstCycleEnd", () => {
+  it("is a calendar month from the start", () => {
+    expect(defaultFirstCycleEnd("2026-11-14", "2026-11-22")).toBe("2026-12-13");
+    expect(defaultFirstCycleEnd("2026-11-22", "2026-11-22")).toBe("2026-12-21");
+  });
+
+  it("is today when that month is already over", () => {
+    expect(defaultFirstCycleEnd("2026-09-01", "2026-11-22")).toBe("2026-11-22");
+    // The month ends today: still a month.
+    expect(defaultFirstCycleEnd("2026-10-23", "2026-11-22")).toBe("2026-11-22");
+  });
+});
+
+describe("planFirstCycle", () => {
+  it("repeats a calendar month monthly from its start's day", () => {
+    expect(
+      planFirstCycle(range("2026-11-14", "2026-12-13"), "2026-11-22", 1),
+    ).toEqual({
+      cycle: range("2026-11-14", "2026-12-13"),
+      repeat: { kind: "monthly", monthDay: 14 },
+      monthDay: 14,
+    });
+  });
+
+  it("keeps a 31st start's day through short months", () => {
+    const first = planFirstCycle(
+      range("2027-01-31", "2027-02-27"),
+      "2027-02-01",
+      1,
+    );
+    expect(first.monthDay).toBe(31);
+    expect(
+      planMissingCycles([first.cycle], first.monthDay, "2027-04-01").map((c) =>
+        range(c.startDate, c.endDate),
+      ),
+    ).toEqual([
+      range("2027-02-28", "2027-03-30"),
+      range("2027-03-31", "2027-04-29"),
+    ]);
+  });
+
+  it("repeats any other range with the same number of days", () => {
+    const first = planFirstCycle(
+      range("2026-11-10", "2026-12-24"),
+      "2026-11-22",
+      1,
+    );
+    expect(first.repeat).toEqual({ kind: "days", days: 45 });
+    expect(first.monthDay).toBe(1);
+    expect(
+      planMissingCycles([first.cycle], first.monthDay, "2026-12-25").map((c) =>
+        range(c.startDate, c.endDate),
+      ),
+    ).toEqual([range("2026-12-25", "2027-02-07")]);
+  });
+
+  it("allows a one-day cycle that is today", () => {
+    expect(
+      planFirstCycle(range("2026-11-22", "2026-11-22"), "2026-11-22", 1).repeat,
+    ).toEqual({ kind: "days", days: 1 });
+  });
+
+  it("refuses a range that doesn't contain today", () => {
+    expect(() =>
+      planFirstCycle(range("2026-11-23", "2026-12-22"), "2026-11-22", 1),
+    ).toThrow(RangeError);
+    expect(() =>
+      planFirstCycle(range("2026-10-01", "2026-11-21"), "2026-11-22", 1),
+    ).toThrow(RangeError);
   });
 });
 

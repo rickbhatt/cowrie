@@ -8,9 +8,12 @@ import type { Executor } from "@/db/types";
 import {
   changeCycleEnd as planEndChange,
   cycleRepeat,
+  planFirstCycle,
   planMissingCycles,
   type CycleEndChange,
+  type CycleRange,
   type CycleRepeat,
+  type FirstCycle,
 } from "@/domain/cycles";
 import type { CalendarDate } from "@/domain/dates";
 import type { Paise } from "@/domain/money";
@@ -22,7 +25,7 @@ import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 import { readDefaultBudget } from "./settings";
 
-export type { Cycle, CycleEndChange, CycleRepeat };
+export type { Cycle, CycleEndChange, CycleRange, CycleRepeat, FirstCycle };
 
 /** Inserts the cycles needed to cover `today`. Returns how many were added. */
 function insertMissingCycles(tx: Executor, today: CalendarDate): number {
@@ -48,10 +51,10 @@ function currentCycleIn(tx: Executor, today: CalendarDate): Cycle {
 }
 
 /**
- * Creates cycle rows on demand so that today has one: the first cycle on first launch,
- * then every cycle the app wasn't opened for. New cycles get the default budget. Called
- * when the app opens and whenever the date changes or the app comes back to the
- * foreground. Returns how many cycles were added.
+ * Creates cycle rows on demand so that today has one: every cycle the app wasn't opened
+ * for. New cycles get the default budget. Called when the app opens and whenever the date
+ * changes or the app comes back to the foreground. Does nothing before the first cycle is
+ * picked (`startFirstCycle`). Returns how many cycles were added.
  */
 export function ensureCycles(today: CalendarDate): number {
   assertDate(today);
@@ -64,6 +67,52 @@ export function ensureCycles(today: CalendarDate): number {
   );
   if (missing.length === 0) return 0;
   return write(["cycles"], (tx) => insertMissingCycles(tx, today));
+}
+
+function hasCycles(db: Executor): boolean {
+  return queries.listCycles(db, getSession(db).ledgerId).length > 0;
+}
+
+/**
+ * Creates the first cycle from the range the user picked on first launch (it must contain
+ * today) and keeps its day of the month on the ledger when it's a calendar month, so later
+ * cycles repeat it. Gets the default budget. Throws a RangeError for a range without today,
+ * or an Error once cycles exist (the first cycle is picked once).
+ */
+export function startFirstCycle(
+  range: CycleRange,
+  today: CalendarDate,
+): FirstCycle {
+  assertDate(range.startDate);
+  assertDate(range.endDate);
+  assertDate(today);
+  return write(["cycles", "ledgers"], (tx) => {
+    if (hasCycles(tx)) throw new Error("The first cycle already exists");
+    const ledger = readActiveLedger(tx);
+    const first = planFirstCycle(range, today, ledger.cycleStartDay);
+    mutations.insertCycles(tx, [
+      {
+        id: newId(),
+        ledgerId: ledger.id,
+        ...first.cycle,
+        budgetPaise: readDefaultBudget(tx),
+      },
+    ]);
+    if (first.monthDay !== ledger.cycleStartDay) {
+      updateLedger(tx, ledger.id, { cycleStartDay: first.monthDay });
+    }
+    return first;
+  });
+}
+
+/** True until the first cycle is picked (a fresh install). */
+export function needsFirstCycle(): boolean {
+  return !hasCycles(getDatabase());
+}
+
+/** `needsFirstCycle`, live: the app shows the first-cycle screen while it's true. */
+export function useNeedsFirstCycle(): boolean {
+  return useLiveQuery(["cycles", "settings"], (db) => !hasCycles(db), []);
 }
 
 /** All cycles, newest first. */

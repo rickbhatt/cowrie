@@ -11,7 +11,6 @@ import IncomeBudgetSettings from "@/app/settings/income-budget";
 import {
   changeCycleEnd,
   addIncome,
-  ensureCycles,
   getDefaultBudget,
   getThemePreference,
   listCategories,
@@ -21,7 +20,7 @@ import {
   updateCategory,
   getCycleForDate,
 } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
@@ -114,8 +113,8 @@ const METRICS = {
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-10-01");
-  ensureCycles(mockToday);
+  coverCycles("2026-10-01");
+  coverCycles(mockToday);
   return data;
 }
 

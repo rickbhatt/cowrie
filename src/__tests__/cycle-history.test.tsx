@@ -5,11 +5,10 @@ import CycleHistoryScreen from "@/app/cycles";
 import {
   addExpense,
   addIncome,
-  ensureCycles,
   getCycleForDate,
   listCategories,
 } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
 const TODAY = "2026-11-16";
@@ -62,8 +61,8 @@ let food: string;
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-09-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-09-01");
+  coverCycles(TODAY);
   [food] = listCategories().map((c) => c.id);
   return data;
 }

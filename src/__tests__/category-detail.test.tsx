@@ -5,11 +5,10 @@ import CategoryDetailScreen from "@/app/category/[id]";
 import {
   addExpense,
   addIncome,
-  ensureCycles,
   getCycleForDate,
   listCategories,
 } from "@/data";
-import { setupData } from "@/data/test-utils";
+import { coverCycles, setupData } from "@/data/test-utils";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
@@ -64,8 +63,8 @@ let travel: string;
 async function setup() {
   const data = await setupData();
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
-  ensureCycles("2026-09-01");
-  ensureCycles(TODAY);
+  coverCycles("2026-09-01");
+  coverCycles(TODAY);
   [food, travel] = listCategories().map((c) => c.id);
   mockId = food;
   return data;
