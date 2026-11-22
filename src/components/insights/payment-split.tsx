@@ -62,7 +62,10 @@ export function PaymentSplit({
               <Text className="text-sm font-semibold text-muted-foreground tabular-nums">
                 {amount}
               </Text>
-              <Text className="w-11 text-right text-sm font-extrabold tabular-nums">
+              <Text
+                className="min-w-11 shrink-0 text-right text-sm font-extrabold tabular-nums"
+                numberOfLines={1}
+              >
                 {pct}
               </Text>
             </View>

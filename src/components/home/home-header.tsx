@@ -58,8 +58,10 @@ export function HomeHeader({
         <StyledPressableScale
           accessibilityRole="button"
           accessibilityLabel={`Switch cycle. ${dates}, ${subtitle}`}
-          onPressIn={() => triggerHaptic("light")}
-          onPress={onCyclePress}
+          onPress={() => {
+            triggerHaptic("light");
+            onCyclePress();
+          }}
           className={switcherClass}
         >
           {switcher}
@@ -79,8 +81,10 @@ export function HomeHeader({
         <StyledPressableScale
           accessibilityRole="button"
           accessibilityLabel="Income"
-          onPressIn={() => triggerHaptic("light")}
-          onPress={onIncomePress}
+          onPress={() => {
+            triggerHaptic("light");
+            onIncomePress();
+          }}
           className={incomeClass}
         >
           {income}

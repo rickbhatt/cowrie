@@ -1,5 +1,6 @@
-import type { Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { TextInput, type TextInputRef } from "@/components/ui/text-input";
 import { Text } from "@/components/ui/text";
@@ -9,6 +10,7 @@ import {
   RUPEE,
   type Paise,
 } from "@/domain/money";
+import { GLIDE_MS, glideX } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +23,9 @@ import { cn } from "@/lib/utils";
  * pair stays centred in the same frame as each keystroke.
  *
  * Typing fast keeps every digit: the native field owns its text and only takes `value` when
- * it changes from outside (see `TextInput`).
+ * it changes from outside (see `TextInput`). Then the field measures itself again a couple of
+ * frames later, and the pair glides to its new centre (e.g. back from the left after Save &
+ * add another clears a long amount) instead of jumping there. Typing moves it at once.
  */
 export function AmountInput({
   value,
@@ -43,6 +47,15 @@ export function AmountInput({
   className?: string;
   ref?: Ref<TextInputRef>;
 }) {
+  /** On for the re-measure after an outside write, until its glide has run. */
+  const [gliding, setGliding] = useState(false);
+  useEffect(() => {
+    if (!gliding) return;
+    const timer = setTimeout(() => setGliding(false), GLIDE_MS + 50);
+    return () => clearTimeout(timer);
+  }, [gliding]);
+  const layout = gliding ? glideX : undefined;
+
   return (
     <View
       className={cn(
@@ -50,24 +63,29 @@ export function AmountInput({
         className,
       )}
     >
-      <Text className="text-[30px] font-bold text-muted-foreground">
-        {RUPEE}
-      </Text>
-      <TextInput
-        ref={ref}
-        value={value}
-        format={formatAmountInput}
-        onChangeText={(text) => onChangeValue(text, parseRupees(text))}
-        placeholder={placeholder}
-        keyboardType="decimal-pad"
-        returnKeyType="done"
-        autoFocus={autoFocus}
-        onSubmitEditing={onSubmitEditing}
-        accessibilityLabel={accessibilityLabel}
-        // The measured width ends at the last glyph (less the −2 tracking): leave room for
-        // the caret so it isn't clipped. `shrink` keeps a huge amount inside the row.
-        className="h-[60px] shrink pr-1 text-[54px] font-extrabold tracking-[-2px] tabular-nums"
-      />
+      <Animated.View layout={layout}>
+        <Text className="text-[30px] font-bold text-muted-foreground">
+          {RUPEE}
+        </Text>
+      </Animated.View>
+      <Animated.View layout={layout} className="shrink">
+        <TextInput
+          ref={ref}
+          value={value}
+          format={formatAmountInput}
+          onChangeText={(text) => onChangeValue(text, parseRupees(text))}
+          placeholder={placeholder}
+          keyboardType="decimal-pad"
+          returnKeyType="done"
+          autoFocus={autoFocus}
+          onSubmitEditing={onSubmitEditing}
+          onRemeasure={() => setGliding(true)}
+          accessibilityLabel={accessibilityLabel}
+          // The measured width ends at the last glyph (less the −2 tracking): leave room for
+          // the caret so it isn't clipped. `shrink` keeps a huge amount inside the row.
+          className="h-[60px] shrink pr-1 text-[54px] font-extrabold tracking-[-2px] tabular-nums"
+        />
+      </Animated.View>
     </View>
   );
 }

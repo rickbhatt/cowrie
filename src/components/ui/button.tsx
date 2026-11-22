@@ -80,7 +80,10 @@ export type ButtonProps = Omit<
   VariantProps<typeof buttonVariants> & {
     className?: string;
     labelClassName?: string;
-    /** Haptic fired on press-in. Defaults to "light"; `false` turns it off. */
+    /**
+     * Haptic fired on press, not press-in, so a touch that turns into a scroll stays silent.
+     * Defaults to "light"; `false` turns it off.
+     */
     haptic?: HapticFeedback | false;
     /** A string is rendered as the button label; anything else is rendered as-is. */
     children?: ReactNode;
@@ -93,7 +96,7 @@ export function Button({
   labelClassName,
   disabled,
   haptic = "light",
-  onPressIn,
+  onPress,
   children,
   ...props
 }: ButtonProps) {
@@ -104,10 +107,9 @@ export function Button({
       <StyledPressableScale
         accessibilityRole="button"
         disabled={disabled}
-        onPressIn={(options) => {
-          // Fire on press-in, not press, so the tap is felt as the button sinks.
+        onPress={(options) => {
           if (haptic && !disabled) triggerHaptic(haptic);
-          onPressIn?.(options);
+          onPress?.(options);
         }}
         className={cn(
           buttonVariants({ variant, size }),

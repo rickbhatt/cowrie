@@ -1,8 +1,10 @@
 import {
+  Easing,
   useReducedMotion,
   withTiming,
   type ExitAnimationsValues,
   type LayoutAnimation,
+  type LayoutAnimationsValues,
   type WithSpringConfig,
 } from "react-native-reanimated";
 
@@ -30,6 +32,32 @@ export function collapseOut(values: ExitAnimationsValues): LayoutAnimation {
     animations: {
       height: withTiming(0, { duration: COLLAPSE_MS }),
       opacity: withTiming(0, { duration: COLLAPSE_MS * 0.6 }),
+    },
+  };
+}
+
+/** How long the amount field takes to glide back to the centre after it's cleared. */
+export const GLIDE_MS = 220;
+
+/**
+ * Layout transition that slides a view sideways to its new place while its size changes at
+ * once (a text field shouldn't animate its width: its text would scroll inside it). For the
+ * amount field re-centring after the sheet clears or loads it.
+ */
+export function glideX(values: LayoutAnimationsValues): LayoutAnimation {
+  "worklet";
+  return {
+    initialValues: {
+      originX: values.currentOriginX,
+      originY: values.targetOriginY,
+      width: values.targetWidth,
+      height: values.targetHeight,
+    },
+    animations: {
+      originX: withTiming(values.targetOriginX, {
+        duration: GLIDE_MS,
+        easing: Easing.out(Easing.cubic),
+      }),
     },
   };
 }

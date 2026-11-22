@@ -27,8 +27,10 @@ export function DateField({
       accessibilityRole="button"
       accessibilityLabel={`Date: ${label}`}
       accessibilityHint="Opens the calendar"
-      onPressIn={() => triggerHaptic("selection")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("selection");
+        onPress();
+      }}
       className={cn(
         "h-[52px] flex-row items-center gap-2.5 rounded-icon-button bg-raised pr-3 pl-2.5",
         className,

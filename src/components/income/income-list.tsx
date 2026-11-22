@@ -30,8 +30,10 @@ export function BackButton({ onPress }: { onPress: () => void }) {
     <StyledPressableScale
       accessibilityRole="button"
       accessibilityLabel="Back"
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
       className="size-11 items-center justify-center rounded-icon-button border border-border bg-card"
     >
       <DynamicIcon {...ICONS.back} size={20} className="text-foreground" />

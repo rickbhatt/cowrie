@@ -100,8 +100,14 @@ export function ListRow({
         accessibilityLabel ??
         [title, subtitle, amount ?? value].filter(Boolean).join(", ")
       }
-      onPressIn={() => triggerHaptic("light")}
-      onPress={onPress}
+      // A long-press-only row stays silent on a plain tap.
+      onPress={
+        onPress &&
+        (() => {
+          triggerHaptic("light");
+          onPress();
+        })
+      }
       onLongPress={onLongPress}
       className={classes}
     >
