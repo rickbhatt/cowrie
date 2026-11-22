@@ -118,7 +118,7 @@ describe("ExpenseSheet: add", () => {
     expect(screen.getByText("Add expense")).toBeTruthy();
     // No history yet: the first three categories, then More.
     expect(quickChips()).toEqual(["Food & Dining", "Groceries", "Transport"]);
-    expect(screen.getByText("Today")).toBeTruthy();
+    expect(screen.getByText("Today · Mon, 16 Nov")).toBeTruthy();
 
     const save = screen.getByText("Save");
     await fireEvent.press(save);
@@ -154,7 +154,7 @@ describe("ExpenseSheet: add", () => {
     await fireEvent.changeText(screen.getByLabelText("Amount"), "420");
     await fireEvent.press(screen.getByLabelText("Food & Dining"));
     await fireEvent.press(screen.getByText("Cash"));
-    await fireEvent.press(screen.getByLabelText("Date: Today"));
+    await fireEvent.press(screen.getByLabelText("Date: Today · Mon, 16 Nov"));
     await fireEvent.press(screen.getByText("Pick 10 Nov"));
     await fireEvent.changeText(screen.getByLabelText("Note"), " Swiggy ");
     await fireEvent.press(screen.getByText("Save & add another"));
@@ -173,7 +173,7 @@ describe("ExpenseSheet: add", () => {
     await fireEvent.press(screen.getByText("Save"));
     expect(listExpenses()).toHaveLength(1);
     expect(shownText(screen.getByLabelText("Note"))).toBe("");
-    expect(screen.getByLabelText("Date: 10 Nov")).toBeTruthy();
+    expect(screen.getByLabelText("Date: Tue, 10 Nov")).toBeTruthy();
     expect(
       screen.getByRole("radio", { name: "Cash" }).props.accessibilityState,
     ).toEqual({ checked: true });
@@ -310,7 +310,7 @@ describe("ExpenseSheet: edit", () => {
     expect(shownText(screen.getByLabelText("Note"))).toBe(
       "Big Bazaar groceries",
     );
-    expect(screen.getByLabelText("Date: 14 Nov")).toBeTruthy();
+    expect(screen.getByLabelText("Date: Sat, 14 Nov")).toBeTruthy();
     expect(screen.getByLabelText("Groceries").props.accessibilityState).toEqual(
       { checked: true },
     );

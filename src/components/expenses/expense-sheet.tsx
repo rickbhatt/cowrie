@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button, StyledPressableScale } from "@/components/ui/button";
 import { CategoryChip, ChipRow, SelectChip } from "@/components/ui/chip";
-import { DateButton } from "@/components/ui/date-button";
+import { DateField } from "@/components/ui/date-field";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
@@ -37,7 +37,7 @@ import {
 } from "@/domain/categories";
 import {
   compareDates,
-  formatRelativeDay,
+  formatEntryDate,
   type CalendarDate,
 } from "@/domain/dates";
 import {
@@ -471,27 +471,25 @@ export function ExpenseSheet() {
             <MoreChip onPress={() => showPane("categories")} />
           </ChipRow>
 
-          <View className="flex-row items-center gap-1.5">
-            <DateButton
-              label={formatRelativeDay(form.date, today)}
-              onPress={openDate}
-            />
-            <View className="mx-0.5 h-[22px] w-px bg-border" />
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Payment method"
-              className="flex-1 flex-row gap-1.5"
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <SelectChip
-                  key={method}
-                  label={PAYMENT_METHOD_LABELS[method]}
-                  selected={form.paymentMethod === method}
-                  onPress={() => update({ paymentMethod: method })}
-                  className="flex-1 px-0"
-                />
-              ))}
-            </View>
+          <DateField
+            label={formatEntryDate(form.date, today)}
+            onPress={openDate}
+          />
+
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Payment method"
+            className="flex-row gap-1.5"
+          >
+            {PAYMENT_METHODS.map((method) => (
+              <SelectChip
+                key={method}
+                label={PAYMENT_METHOD_LABELS[method]}
+                selected={form.paymentMethod === method}
+                onPress={() => update({ paymentMethod: method })}
+                className="flex-1 px-0"
+              />
+            ))}
           </View>
 
           <TextField

@@ -6,6 +6,7 @@ import {
   formatDateRange,
   formatDayHeading,
   formatDayMonth,
+  formatEntryDate,
   formatMonthSpan,
   cycleAxisLabels,
   formatOrdinalDay,
@@ -133,6 +134,27 @@ describe("formatDayHeading", () => {
     expect(formatDayHeading("2026-11-15", "2026-11-16")).toBe("Yesterday");
     expect(formatDayHeading("2026-11-13", "2026-11-16")).toBe("Fri, 13 Nov");
     expect(formatDayHeading("2026-12-31", "2027-01-01")).toBe("Yesterday");
+  });
+});
+
+describe("formatEntryDate", () => {
+  it("names today and yesterday alongside the full date", () => {
+    expect(formatEntryDate("2026-11-22", "2026-11-22")).toBe(
+      "Today · Sun, 22 Nov",
+    );
+    expect(formatEntryDate("2026-11-21", "2026-11-22")).toBe(
+      "Yesterday · Sat, 21 Nov",
+    );
+  });
+
+  it("shows only the full date for older days", () => {
+    expect(formatEntryDate("2026-11-13", "2026-11-22")).toBe("Fri, 13 Nov");
+  });
+
+  it("handles a year boundary", () => {
+    expect(formatEntryDate("2026-12-31", "2027-01-01")).toBe(
+      "Yesterday · Thu, 31 Dec",
+    );
   });
 });
 
