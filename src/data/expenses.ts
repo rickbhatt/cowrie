@@ -99,6 +99,21 @@ export function deleteExpense(id: string): void {
   });
 }
 
+/**
+ * Soft-deletes several expenses at once (the Expenses list's select mode). All or nothing:
+ * if one is unknown or already deleted, none are deleted.
+ */
+export function deleteExpenses(ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  write(["expenses"], (tx) => {
+    for (const id of ids) {
+      if (!mutations.softDeleteExpense(tx, id)) {
+        throw new NotFoundError("Expense", id);
+      }
+    }
+  });
+}
+
 export function restoreExpense(id: string): void {
   write(["expenses"], (tx) => {
     if (!mutations.restoreExpense(tx, id)) {

@@ -3,6 +3,7 @@ import { subscribe } from "./changes";
 import {
   addExpense,
   deleteExpense,
+  deleteExpenses,
   getExpense,
   listExpenses,
   restoreExpense,
@@ -147,6 +148,38 @@ describe("expenses repository", () => {
     expect(listExpenses({ includeDeleted: true }).map((e) => e.id)).toEqual([
       id,
     ]);
+  });
+
+  it("deletes several expenses in one go", async () => {
+    await setup();
+    const a = addExpense(expense());
+    const b = addExpense(expense({ amountPaise: 10_000 }));
+    const kept = addExpense(expense({ amountPaise: 5_000 }));
+
+    deleteExpenses([a, b]);
+
+    expect(listExpenses().map((e) => e.id)).toEqual([kept]);
+    expect(sumExpenses()).toBe(5_000);
+    expect(getExpense(a)?.deletedAt).toBeInstanceOf(Date);
+    expect(getExpense(b)?.deletedAt).toBeInstanceOf(Date);
+  });
+
+  it("deletes none of them if one can't be deleted", async () => {
+    await setup();
+    const a = addExpense(expense());
+    const gone = addExpense(expense());
+    deleteExpense(gone);
+
+    expect(() => deleteExpenses([a, gone])).toThrow(NotFoundError);
+    expect(() => deleteExpenses([a, "nope"])).toThrow(NotFoundError);
+    expect(getExpense(a)?.deletedAt).toBeNull();
+  });
+
+  it("does nothing for an empty list", async () => {
+    await setup();
+    const a = addExpense(expense());
+    deleteExpenses([]);
+    expect(listExpenses().map((e) => e.id)).toEqual([a]);
   });
 
   it("restores a deleted expense (Undo)", async () => {

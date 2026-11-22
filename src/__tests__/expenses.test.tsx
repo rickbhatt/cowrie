@@ -11,6 +11,7 @@ import { PortalHost } from "@rn-primitives/portal";
 
 import Expenses from "@/app/(tabs)/expenses";
 import { DeleteExpenseDialog } from "@/components/expenses/expense-actions";
+import { ExpenseSelectionBar } from "@/components/expenses/selection";
 import {
   addExpense,
   listCategories,
@@ -27,15 +28,17 @@ import {
 } from "@/stores/delete-expense.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
+import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
 const TODAY = "2026-11-16";
 
-// Rendered outside a navigator: tap-to-top needs the tab route, so it's a no-op here.
+// Rendered outside a navigator: tap-to-top and focus need the tab route, so they're no-ops here.
 jest.mock("expo-router", () => ({
   ...jest.requireActual("expo-router"),
   useScrollToTop: () => {},
+  useFocusEffect: () => {},
 }));
 
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
@@ -141,6 +144,8 @@ async function renderExpenses() {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <Expenses />
+      {/* The tab bar shows this in select mode. */}
+      <ExpenseSelectionBar />
       <DeleteExpenseDialog />
       <PortalHost />
     </SafeAreaProvider>,
@@ -181,7 +186,14 @@ beforeEach(() => {
     sheet: null,
   });
   useSnackbarStore.setState({ current: null });
+  useExpenseSelectionStore.getState().clear();
 });
+
+/** The row for the expense with that note, in or out of select mode. */
+const rowFor = (note: string) =>
+  rows().find((node) =>
+    String(node.props.accessibilityLabel).includes(`${note}, `),
+  )!;
 
 describe("Expenses", () => {
   it("shows the empty state for a cycle with no expenses", async () => {
@@ -363,6 +375,107 @@ describe("Expenses", () => {
       message: "Expense deleted",
     });
     expect(useSnackbarStore.getState().current?.actionLabel).toBeUndefined();
+  });
+
+  it("long-press starts select mode, and taps then select or unselect rows", async () => {
+    await setup();
+    seedCanvasList();
+    await renderExpenses();
+
+    await fireEvent(rowFor("Swiggy order"), "longPress");
+    expect(screen.getAllByText("1 selected")).toHaveLength(2);
+    expect(rowFor("Swiggy order").props.accessibilityLabel).toBe(
+      "Selected, Swiggy order, Food & Dining · UPI, ₹420",
+    );
+    expect(rowFor("Chai").props.accessibilityLabel).toMatch(/^Not selected, /);
+    expect(screen.queryByRole("button", { name: /^Switch cycle/ })).toBeNull();
+
+    // A tap selects instead of opening the details.
+    await fireEvent.press(rowFor("Chai"));
+    expect(useEntrySheetStore.getState().open).toBeNull();
+    expect(screen.getAllByText("2 selected")).toHaveLength(2);
+
+    await fireEvent.press(rowFor("Chai"));
+    await fireEvent.press(rowFor("Swiggy order"));
+    // Unselecting the last one ends select mode.
+    expect(
+      screen.queryByRole("button", { name: "Cancel selection" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /^Switch cycle/ }),
+    ).toBeOnTheScreen();
+    await fireEvent.press(rowFor("Chai"));
+    expect(useEntrySheetStore.getState().open).toBe("expense");
+  });
+
+  it("selects all listed expenses, and Cancel leaves select mode", async () => {
+    await setup();
+    seedCanvasList();
+    await renderExpenses();
+
+    await fireEvent(rowFor("Chai"), "longPress");
+    await fireEvent.press(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getAllByText("5 selected")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Select all" })).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Cancel selection" }),
+    );
+    expect(useExpenseSelectionStore.getState().selected).toEqual({});
+    expect(rowFor("Chai").props.accessibilityLabel).toMatch(/^Chai, /);
+  });
+
+  it("keeps only listed expenses selected when the search narrows the list", async () => {
+    await setup();
+    seedCanvasList();
+    await renderExpenses();
+
+    await fireEvent(rowFor("Chai"), "longPress");
+    await fireEvent.press(rowFor("Metro card"));
+    await fireEvent.changeText(
+      screen.getByLabelText("Search expenses"),
+      "metro",
+    );
+    expect(Object.keys(useExpenseSelectionStore.getState().selected)).toEqual([
+      listExpenses().find((e) => e.note === "Metro card")!.id,
+    ]);
+  });
+
+  it("deletes the selected expenses at once, after confirming", async () => {
+    await setup();
+    seedCanvasList();
+    await renderExpenses();
+
+    await fireEvent(rowFor("Swiggy order"), "longPress");
+    await fireEvent.press(rowFor("Metro card"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Delete 2 expenses" }),
+    );
+    expect(screen.getByText("Delete 2 expenses?")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "2 expenses totalling ₹1,180 will be removed from this cycle.",
+      ),
+    ).toBeOnTheScreen();
+
+    // Cancel keeps them, still selected.
+    await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Delete 2 expenses?")).toBeNull();
+    expect(rows()).toHaveLength(5);
+    expect(screen.getAllByText("2 selected")).toHaveLength(2);
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Delete 2 expenses" }),
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+
+    expect(screen.queryByText("Delete 2 expenses?")).toBeNull();
+    expect(rowTitles()).toEqual(["Rapido ride", "Chai", "Electricity bill"]);
+    expect(screen.getByText("3 expenses")).toBeOnTheScreen();
+    expect(useExpenseSelectionStore.getState().selected).toEqual({});
+    expect(useSnackbarStore.getState().current).toMatchObject({
+      message: "2 expenses deleted",
+    });
   });
 
   it("shows the cycle picked in the cycle picker, and opens the picker", async () => {

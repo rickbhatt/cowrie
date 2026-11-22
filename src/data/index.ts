@@ -84,6 +84,7 @@ export { NotFoundError } from "./errors";
 export {
   addExpense,
   deleteExpense,
+  deleteExpenses,
   getExpense,
   listExpenses,
   restoreExpense,

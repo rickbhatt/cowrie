@@ -1,6 +1,7 @@
 import { View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
 
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { money } from "@/components/home/labels";
 import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
@@ -10,14 +11,19 @@ import type { ExpenseWithCategory } from "@/data";
 import { formatDayHeading, type CalendarDate } from "@/domain/dates";
 import type { DayGroup } from "@/domain/expense-list";
 import { formatINR } from "@/domain/money";
+import { triggerHaptic } from "@/lib/haptics";
 import { collapseOut } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { openExpenseDetail } from "@/stores/entry-sheet.store";
+import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
+import { ICONS } from "@/theme";
 
 import { expenseRowText } from "./labels";
 
 /**
  * One day of the Expenses list: "Today" and the day's total over a card of rows. A row opens
- * the expense's details (Edit · Delete); a deleted row folds away.
+ * the expense's details (Edit · Delete); a deleted row folds away. Long-pressing a row starts
+ * select mode: every row shows a check circle on its left, and a tap selects or unselects.
  */
 export function ExpenseDayGroup({
   group,
@@ -26,6 +32,9 @@ export function ExpenseDayGroup({
   group: DayGroup<ExpenseWithCategory>;
   today: CalendarDate;
 }) {
+  const selected = useExpenseSelectionStore((s) => s.selected);
+  const toggle = useExpenseSelectionStore((s) => s.toggle);
+  const selecting = Object.keys(selected).length > 0;
   const heading = formatDayHeading(group.date, today);
   const total = money(group.totalPaise);
   return (
@@ -43,10 +52,15 @@ export function ExpenseDayGroup({
           {total}
         </Text>
       </View>
-      <Card variant="list" className="overflow-hidden">
-        {group.expenses.map((expense) => {
+      {/* The card's 4 px top/bottom padding moves into the first and last rows, so a
+          selected row's tint reaches the card's rounded edge. */}
+      <Card variant="list" className="overflow-hidden py-0">
+        {group.expenses.map((expense, index) => {
+          const first = index === 0;
+          const last = index === group.expenses.length - 1;
           const { title, subtitle } = expenseRowText(expense);
           const amount = formatINR(expense.amountPaise);
+          const isSelected = expense.id in selected;
           return (
             <Animated.View
               key={expense.id}
@@ -58,18 +72,68 @@ export function ExpenseDayGroup({
                 subtitle={subtitle}
                 amount={amount}
                 leading={
-                  <CategoryTile
-                    color={expense.category.color}
-                    icon={expense.category.icon}
-                  />
+                  <>
+                    {selecting ? <SelectCheck checked={isSelected} /> : null}
+                    <CategoryTile
+                      color={expense.category.color}
+                      icon={expense.category.icon}
+                    />
+                  </>
                 }
-                chevron
-                onPress={() => openExpenseDetail(expense.id)}
+                chevron={!selecting}
+                className={cn(
+                  first && "rounded-t-[19px] pt-3.5",
+                  last && "rounded-b-[19px] pb-3.5",
+                  isSelected && "bg-brand-soft",
+                )}
+                accessibilityLabel={
+                  selecting
+                    ? [
+                        isSelected ? "Selected" : "Not selected",
+                        title,
+                        subtitle,
+                        amount,
+                      ].join(", ")
+                    : undefined
+                }
+                onPress={() => {
+                  if (!selecting) {
+                    openExpenseDetail(expense.id);
+                    return;
+                  }
+                  toggle(expense);
+                }}
+                onLongPress={() => {
+                  triggerHaptic(selecting ? "selection" : "medium");
+                  toggle(expense);
+                }}
               />
             </Animated.View>
           );
         })}
       </Card>
     </View>
+  );
+}
+
+/** The round check left of a row in select mode: an empty ring, or filled with a tick. */
+function SelectCheck({ checked }: { checked: boolean }) {
+  return (
+    <Animated.View
+      entering={ZoomIn.duration(150)}
+      exiting={ZoomOut.duration(120)}
+      className={cn(
+        "size-6 items-center justify-center rounded-full",
+        checked ? "bg-primary" : "border-2 border-faint",
+      )}
+    >
+      {checked ? (
+        <DynamicIcon
+          {...ICONS.check}
+          size={16}
+          className="text-primary-foreground"
+        />
+      ) : null}
+    </Animated.View>
   );
 }

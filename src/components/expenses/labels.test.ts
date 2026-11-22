@@ -5,11 +5,15 @@ import {
   amountChipLabel,
   categoryChipLabel,
   deleteExpenseDescription,
+  deleteExpensesDescription,
+  deleteExpensesTitle,
   emptyListDescription,
   expenseCountLabel,
   expenseRowText,
   expenseSheetTitle,
+  expensesDeletedLabel,
   paymentChipLabel,
+  selectedCountLabel,
   showResultsLabel,
 } from "./labels";
 
@@ -90,6 +94,32 @@ describe("deleteExpenseDescription", () => {
     ).toBe(
       "Food & Dining · ₹120.50 on Mon, 16 Nov will be removed from this cycle.",
     );
+  });
+});
+
+describe("select mode copy", () => {
+  it("counts the selection", () => {
+    expect(selectedCountLabel(3)).toBe("3 selected");
+    expect(selectedCountLabel(1)).toBe("1 selected");
+  });
+
+  it("asks to delete one or several expenses", () => {
+    expect(deleteExpensesTitle(3)).toBe("Delete 3 expenses?");
+    expect(deleteExpensesTitle(1)).toBe("Delete 1 expense?");
+  });
+
+  it("says how much will be removed", () => {
+    expect(deleteExpensesDescription(3, 160_500)).toBe(
+      "3 expenses totalling ₹1,605 will be removed from this cycle.",
+    );
+    expect(deleteExpensesDescription(1, 12_050)).toBe(
+      "1 expense totalling ₹120.50 will be removed from this cycle.",
+    );
+  });
+
+  it("confirms the delete", () => {
+    expect(expensesDeletedLabel(3)).toBe("3 expenses deleted");
+    expect(expensesDeletedLabel(1)).toBe("Expense deleted");
   });
 });
 
