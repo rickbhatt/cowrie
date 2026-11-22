@@ -16,6 +16,7 @@ import {
   openEditIncome,
   useEntrySheetStore,
 } from "@/stores/entry-sheet.store";
+import { shownText } from "@/lib/native-text.testing";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
 import { DeleteIncomeDialog } from "./income-actions";
@@ -168,7 +169,7 @@ describe("IncomeSheet: edit", () => {
 
     expect(screen.getByText("Edit income")).toBeTruthy();
     expect(screen.getByLabelText("Date: 14 Nov")).toBeTruthy();
-    expect(screen.getByLabelText("Note").props.value).toBe("Salary");
+    expect(shownText(screen.getByLabelText("Note"))).toBe("Salary");
 
     await fireEvent.changeText(screen.getByLabelText("Amount"), "42000");
     await fireEvent.changeText(screen.getByLabelText("Note"), "");

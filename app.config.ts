@@ -50,7 +50,7 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // app.json doesn't get silently ignored.
   ...config,
   name: getAppName(),
-  slug: "wallettrace", // must match the EAS project slug
+  slug: "wallet-trace", // must match the EAS project slug
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
@@ -70,11 +70,7 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
     package: getUniqueIdentifier(),
   },
-  web: {
-    output: "server",
-    favicon: "./assets/images/favicon.png",
-    bundler: "metro",
-  },
+
   plugins: [
     "expo-router",
     "expo-sqlite",

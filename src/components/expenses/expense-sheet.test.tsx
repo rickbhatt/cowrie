@@ -23,6 +23,7 @@ import {
   openEditExpense,
   useEntrySheetStore,
 } from "@/stores/entry-sheet.store";
+import { shownText } from "@/lib/native-text.testing";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
 import { DeleteExpenseDialog } from "./expense-actions";
@@ -171,7 +172,7 @@ describe("ExpenseSheet: add", () => {
     // The amount is cleared: Save does nothing until a new one is typed.
     await fireEvent.press(screen.getByText("Save"));
     expect(listExpenses()).toHaveLength(1);
-    expect(screen.getByLabelText("Note").props.value).toBe("");
+    expect(shownText(screen.getByLabelText("Note"))).toBe("");
     expect(screen.getByLabelText("Date: 10 Nov")).toBeTruthy();
     expect(
       screen.getByRole("radio", { name: "Cash" }).props.accessibilityState,
@@ -306,7 +307,7 @@ describe("ExpenseSheet: edit", () => {
     await act(async () => openEditExpense(id));
 
     expect(screen.getByText("Edit expense")).toBeTruthy();
-    expect(screen.getByLabelText("Note").props.value).toBe(
+    expect(shownText(screen.getByLabelText("Note"))).toBe(
       "Big Bazaar groceries",
     );
     expect(screen.getByLabelText("Date: 14 Nov")).toBeTruthy();
