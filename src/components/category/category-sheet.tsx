@@ -147,11 +147,11 @@ export function CategorySheet({
   }
 
   const editing = target.kind === "edit" ? target.category : null;
-  const problem = categoryNameProblem(
-    form.name,
-    categories,
-    editing?.id ?? null,
-  );
+  // Only while open: once Add saves, the new category joins `categories` while the sheet is
+  // still sliding away, and its name would clash with itself.
+  const problem = open
+    ? categoryNameProblem(form.name, categories, editing?.id ?? null)
+    : null;
   const icons = categoryIconChoices();
   // Until the row is measured, assume it's wide enough for the canvas's 32 px dots.
   const [swatchRowWidth, setSwatchRowWidth] = useState(350);

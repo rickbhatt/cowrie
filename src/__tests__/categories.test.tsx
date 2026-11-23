@@ -86,6 +86,8 @@ describe("Manage categories", () => {
     const pets = listCategories().at(-1)!;
     expect(pets).toMatchObject({ name: "Pets", icon: "paw", color: "teal" });
     expect(useSnackbarStore.getState().current?.message).toBe("Pets added");
+    // The sheet closing over the saved name doesn't call it a duplicate of itself.
+    expect(screen.queryByText("You already have Pets")).toBeNull();
   });
 
   it("won't save a name another category has", async () => {
