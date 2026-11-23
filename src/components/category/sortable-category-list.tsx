@@ -24,6 +24,9 @@ import { categoryRowCaption } from "./manage-labels";
 /** Canvas row: 8 px above and below a 36 px tile. Every row is this tall, so a slot = index. */
 export const CATEGORY_ROW_HEIGHT = 52;
 
+/** The `list` Card's vertical padding (`py-1`) around the rows. */
+const CARD_PADDING_Y = 4;
+
 type Positions = Record<string, number>;
 
 function positionsOf(ids: readonly string[]): Positions {
@@ -80,6 +83,8 @@ function SortableRow({
   onMove: (to: number) => void;
 }) {
   const { id } = category;
+  const first = index === 0;
+  const last = index === count - 1;
   const startTop = useSharedValue(0);
   const haptic = (feedback: HapticFeedback) => triggerHaptic(feedback);
 
@@ -134,10 +139,26 @@ function SortableRow({
       className="absolute inset-x-0"
       style={[{ height: CATEGORY_ROW_HEIGHT }, rowStyle]}
     >
+      {/* The list card's 4 px top/bottom padding sits outside the rows, so the selected tint
+          reaches past the first and last rows to the card's rounded edge. */}
+      {selected ? (
+        <View
+          pointerEvents="none"
+          className={cn(
+            "absolute inset-x-0 bg-brand-soft",
+            first && "rounded-t-[19px]",
+            last && "rounded-b-[19px]",
+          )}
+          style={{
+            top: first ? -CARD_PADDING_Y : 0,
+            bottom: last ? -CARD_PADDING_Y : 0,
+          }}
+        />
+      ) : null}
       <View
         className={cn(
-          "h-full flex-row items-center bg-card",
-          selected && "bg-brand-soft",
+          "h-full flex-row items-center",
+          !selected && "bg-card",
         )}
       >
         <Pressable
