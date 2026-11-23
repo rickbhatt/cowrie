@@ -39,6 +39,8 @@ export const CATEGORY_ICONS = {
   work: { family: "Ionicons", name: "briefcase-outline" },
   laptop: { family: "Ionicons", name: "laptop-outline" },
   tools: { family: "Ionicons", name: "construct-outline" },
+  // Ionicons has no cigarette.
+  smoking: { family: "MaterialCommunityIcons", name: "smoking" },
   misc: { family: "Ionicons", name: "shapes-outline" },
 } as const satisfies Record<CategoryIcon, IconGlyph>;
 

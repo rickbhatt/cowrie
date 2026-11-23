@@ -48,6 +48,7 @@ export const CATEGORY_ICON_KEYS = [
   "work",
   "laptop",
   "tools",
+  "smoking",
   "misc",
 ] as const;
 export type CategoryIcon = (typeof CATEGORY_ICON_KEYS)[number];
