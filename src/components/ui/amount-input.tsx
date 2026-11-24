@@ -1,6 +1,5 @@
-import { useEffect, useState, type Ref } from "react";
+import { useState, type Ref } from "react";
 import { View } from "react-native";
-import Animated from "react-native-reanimated";
 
 import { TextInput, type TextInputRef } from "@/components/ui/text-input";
 import { Text } from "@/components/ui/text";
@@ -10,22 +9,28 @@ import {
   RUPEE,
   type Paise,
 } from "@/domain/money";
-import { GLIDE_MS, glideX } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+/** The amount's type: shared by the field and the hidden copy that sizes it. */
+const AMOUNT_TEXT =
+  "text-[54px] font-extrabold tracking-[-2px] tabular-nums";
 
 /**
  * The big amount field of the Add/Edit sheets: "₹" then the amount in 54 ExtraBold, centred,
  * on the system decimal-pad. Groups the Indian way as you type (1,25,000) and reports paise
  * (null while empty or invalid).
  *
- * The input has no fixed width: the New Architecture measures a TextInput by its text (or
- * its placeholder when empty) during native layout, so it hugs the digits and the "₹" + amount
- * pair stays centred in the same frame as each keystroke.
+ * The field is as wide as its digits, so the "₹" + amount pair stays centred. That width comes
+ * from a hidden `Text` holding a copy of what the field shows (or the placeholder), with the
+ * field laid over it. The field can't size itself: on Android a text input is measured from a
+ * copy of its text that lags behind (React Native measures it before syncing that copy, and
+ * text written from JS, like the grouping commas or a cleared form, never reaches it), so its
+ * width went stale: digits pushed off to the left, an empty field that stayed wide. A `Text` is
+ * measured from its own children, always the current text.
  *
  * Typing fast keeps every digit: the native field owns its text and only takes `value` when
- * it changes from outside (see `TextInput`). Then the field measures itself again a couple of
- * frames later, and the pair glides to its new centre (e.g. back from the left after Save &
- * add another clears a long amount) instead of jumping there. Typing moves it at once.
+ * it changes from outside (see `TextInput`). The copy follows the field straight away, through
+ * `onShownText`.
  */
 export function AmountInput({
   value,
@@ -47,14 +52,8 @@ export function AmountInput({
   className?: string;
   ref?: Ref<TextInputRef>;
 }) {
-  /** On for the re-measure after an outside write, until its glide has run. */
-  const [gliding, setGliding] = useState(false);
-  useEffect(() => {
-    if (!gliding) return;
-    const timer = setTimeout(() => setGliding(false), GLIDE_MS + 50);
-    return () => clearTimeout(timer);
-  }, [gliding]);
-  const layout = gliding ? glideX : undefined;
+  /** What the field shows right now. */
+  const [shown, setShown] = useState(value);
 
   return (
     <View
@@ -63,29 +62,37 @@ export function AmountInput({
         className,
       )}
     >
-      <Animated.View layout={layout}>
-        <Text className="text-[30px] font-bold text-muted-foreground">
-          {RUPEE}
+      <Text className="text-[30px] font-bold text-muted-foreground">
+        {RUPEE}
+      </Text>
+      {/* `shrink` keeps a huge amount inside the row (the field then scrolls). */}
+      <View className="h-[60px] shrink justify-center">
+        <Text
+          testID="amount-sizer"
+          numberOfLines={1}
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          // The measured width ends at the last glyph (less the −2 tracking): leave room for
+          // the caret so it isn't clipped.
+          className={cn("pr-1 opacity-0", AMOUNT_TEXT)}
+        >
+          {shown || placeholder}
         </Text>
-      </Animated.View>
-      <Animated.View layout={layout} className="shrink">
         <TextInput
           ref={ref}
           value={value}
           format={formatAmountInput}
+          onShownText={setShown}
           onChangeText={(text) => onChangeValue(text, parseRupees(text))}
           placeholder={placeholder}
           keyboardType="decimal-pad"
           returnKeyType="done"
           autoFocus={autoFocus}
           onSubmitEditing={onSubmitEditing}
-          onRemeasure={() => setGliding(true)}
           accessibilityLabel={accessibilityLabel}
-          // The measured width ends at the last glyph (less the −2 tracking): leave room for
-          // the caret so it isn't clipped. `shrink` keeps a huge amount inside the row.
-          className="h-[60px] shrink pr-1 text-[54px] font-extrabold tracking-[-2px] tabular-nums"
+          className={cn("absolute inset-0 h-[60px] pr-1", AMOUNT_TEXT)}
         />
-      </Animated.View>
+      </View>
     </View>
   );
 }
