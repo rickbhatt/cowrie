@@ -19,9 +19,12 @@ describe("swatchLabel", () => {
 describe("categoryIconChoices", () => {
   it("offers every category icon, Misc included", () => {
     const icons = categoryIconChoices();
-    expect(icons).toHaveLength(33);
+    expect(icons).toHaveLength(36);
     expect(icons).toContain("misc");
     expect(icons).toContain("smoking");
+    expect(icons).toContain("bank");
+    expect(icons).toContain("sack");
+    expect(icons).toContain("emi");
     expect(new Set(icons).size).toBe(icons.length);
   });
 });
