@@ -5,7 +5,7 @@ import { TextInput as RNTextInput } from "react-native";
 import { shownText } from "@/lib/native-text.testing";
 
 import { SheetStateContext, type SheetState } from "./sheet-state";
-import { TextInput, type TextInputRef } from "./text-input";
+import { replayOnto, TextInput, type TextInputRef } from "./text-input";
 
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
@@ -224,6 +224,46 @@ describe("TextInput with a value", () => {
     expect(writes).not.toHaveBeenCalled();
   });
 
+  it("clears even when a keystroke beats the clear to the native field", async () => {
+    const { type, rerender, onChangeText, writes } = await setupValue();
+    await type("266", 3);
+    await rerender("266");
+
+    // Save & add another clears the form, but the next amount's first digit reached native
+    // first: it turned the clear down (older event count) and typed onto the old amount.
+    await rerender("");
+    await type("2662", 4);
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "2",
+      mostRecentEventCount: 4,
+    });
+    expect(onChangeText).toHaveBeenLastCalledWith("2");
+
+    // Another digit before that write landed: native turned it down too.
+    await type("26623", 5);
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "23",
+      mostRecentEventCount: 5,
+    });
+    // Once a keystroke lands on top of the written text, typing is plain again.
+    writes.mockClear();
+    await type("234", 6);
+    expect(onChangeText).toHaveBeenLastCalledWith("234");
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it("leaves typing alone after a clear native took", async () => {
+    const { type, rerender, onChangeText, writes } = await setupValue();
+    await type("5", 1);
+    await rerender("5");
+    await rerender("");
+    writes.mockClear();
+    // The same digit again, typed onto the cleared field.
+    await type("5", 2);
+    expect(onChangeText).toHaveBeenLastCalledWith("5");
+    expect(writes).not.toHaveBeenCalled();
+  });
+
   it("stays a plain uncontrolled input without a value", async () => {
     const onChangeText = jest.fn();
     const screen = await render(
@@ -232,5 +272,31 @@ describe("TextInput with a value", () => {
     await fireEvent.changeText(screen.getByLabelText("Field"), "x");
     expect(onChangeText).toHaveBeenCalledWith("x");
     expect(screen.getByLabelText("Field").props.defaultValue).toBeUndefined();
+  });
+});
+
+describe("replayOnto", () => {
+  it("moves a keystroke native typed onto the replaced text over to the written text", () => {
+    expect(replayOnto("2662", { from: "266", to: "", atEvent: 0 })).toBe("2");
+    expect(replayOnto("5,6262", { from: "5,626", to: "", atEvent: 0 })).toBe(
+      "2",
+    );
+  });
+
+  it("leaves a keystroke typed onto the written text alone", () => {
+    expect(replayOnto("2", { from: "266", to: "", atEvent: 0 })).toBe("2");
+    // Typing the old text's first digit again isn't the old text.
+    expect(replayOnto("5", { from: "5", to: "", atEvent: 0 })).toBe("5");
+  });
+
+  it("goes by the longer text when both fit", () => {
+    // An entry loaded into an empty field: native took it, then a digit was typed.
+    expect(replayOnto("45,0003", { from: "", to: "45,000", atEvent: 0 })).toBe(
+      "45,0003",
+    );
+    // Native turned it down: the digit went into the empty field.
+    expect(replayOnto("3", { from: "", to: "45,000", atEvent: 0 })).toBe(
+      "45,0003",
+    );
   });
 });

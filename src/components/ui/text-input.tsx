@@ -40,12 +40,36 @@ export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
    */
   format?: (raw: string) => string;
   /**
-   * Called when the field is about to measure itself again after `value` changed from outside
-   * (not after formatting a keystroke), in the same render, so a parent can animate the move
-   * (the amount field glides back to the centre).
+   * Called with the text the field shows each time it changes: every keystroke (after
+   * `format`) and every write of a `value` set from outside. Unlike `onChangeText` it runs
+   * straight away, not as a transition, so a parent can keep something in step with the field
+   * (the amount field sizes itself from a copy of its text).
    */
-  onRemeasure?: () => void;
+  onShownText?: (text: string) => void;
 };
+
+/** A write of a `value` set from outside: the text it replaced, and as of which keystroke. */
+type OutsideWrite = { from: string; to: string; atEvent: number };
+
+/**
+ * The text a keystroke meant, given the last outside write before it.
+ *
+ * Native turns down a write if a keystroke reached it first (its event count is newer). That
+ * keystroke can come after the user asked for the write: tap Save & add another, then the
+ * next amount's first digit while the save is still running, and native typed it onto the old
+ * amount ("266" + "2" = "2662") and kept that instead of clearing. Such a keystroke's text
+ * starts with the replaced text and adds to it: put what was added on top of the written text
+ * instead ("2"). A keystroke on top of the written text is left alone. When both fit, the
+ * longer one decides (an empty field matches anything).
+ */
+export function replayOnto(raw: string, { from, to }: OutsideWrite): string {
+  const turnedDown = raw.length > from.length && raw.startsWith(from);
+  const tookIt = raw.startsWith(to);
+  if (turnedDown && (!tookIt || from.length > to.length)) {
+    return to + raw.slice(from.length);
+  }
+  return raw;
+}
 
 /**
  * Lets the native field own its text while the screen still passes `value`.
@@ -56,7 +80,8 @@ export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
  * the first `value` as its default text and is only written to when it must: when `format`
  * changes the text, and when `value` changes from outside (a sheet clearing its form, or
  * loading an entry to edit). `onChangeText` runs as a transition, so the re-render yields to
- * the next keystroke.
+ * the next keystroke. A keystroke that beats an outside write to native is moved onto the
+ * written text (see `replayOnto`), so a clear can't be lost to fast typing.
  *
  * Returns the props for React Native's TextInput in place of `value`/`onChangeText`/`onChange`.
  */
@@ -66,16 +91,13 @@ function useNativeOwnedText(
     format,
     onChangeText,
     onChange,
-    onRemeasure,
+    onShownText,
   }: Pick<
     TextInputProps,
-    "value" | "format" | "onChangeText" | "onChange" | "onRemeasure"
+    "value" | "format" | "onChangeText" | "onChange" | "onShownText"
   >,
   inputRef: { current: TextInputRef | null },
-): Pick<
-  TextInputProps,
-  "defaultValue" | "onChangeText" | "onChange" | "selectTextOnFocus"
-> | null {
+): Pick<TextInputProps, "defaultValue" | "onChangeText" | "onChange"> | null {
   const owned = value !== undefined;
   /**
    * The text the field mounts with. It must not follow `value`: React Native passes
@@ -91,8 +113,15 @@ function useNativeOwnedText(
   const reported = useRef<string[]>([]);
   /** The latest keystroke's event count from native. */
   const eventCount = useRef(0);
-  const { toggle: remeasureToggle, schedule: scheduleRemeasure } =
-    useRemeasureAfterWrite(onRemeasure);
+  /**
+   * The last write of a `value` set from outside, until a keystroke shows whether native took
+   * it (see `replayOnto`).
+   */
+  const outsideWrite = useRef<OutsideWrite | null>(null);
+  const onShownTextRef = useRef(onShownText);
+  useLayoutEffect(() => {
+    onShownTextRef.current = onShownText;
+  });
 
   /**
    * Shows `text` in the native field, as of the keystroke numbered `atEvent`. Native applies a
@@ -100,12 +129,11 @@ function useNativeOwnedText(
    * keystroke formats again), so a write can't drop letters.
    */
   const writeNative = useCallback(
-    (text: string, fromOutside: boolean, atEvent = eventCount.current) => {
+    (text: string, atEvent = eventCount.current) => {
       nativeText.current = text;
       setNativeText(inputRef.current, text, atEvent);
-      scheduleRemeasure(fromOutside);
     },
-    [inputRef, scheduleRemeasure],
+    [inputRef],
   );
 
   // A value set from outside: show it. One the field reported itself is only the screen
@@ -118,22 +146,41 @@ function useNativeOwnedText(
       return;
     }
     reported.current = [];
-    if (value !== nativeText.current) writeNative(value, true);
+    if (value !== nativeText.current) {
+      outsideWrite.current = {
+        from: nativeText.current,
+        to: value,
+        atEvent: eventCount.current,
+      };
+      writeNative(value);
+      onShownTextRef.current?.(value);
+    }
   }, [value, writeNative]);
 
   if (!owned) return null;
   return {
     defaultValue: initialText,
-    selectTextOnFocus: remeasureToggle,
     // React Native calls onChange (with the keystroke's count) just before onChangeText.
     onChange: (event: TextInputChangeEvent) => {
       eventCount.current = event.nativeEvent.eventCount;
       onChange?.(event);
     },
     onChangeText: (raw: string) => {
-      const text = format ? format(raw) : raw;
+      const pending = outsideWrite.current;
+      const replay = pending !== null && eventCount.current > pending.atEvent;
+      const typed = replay ? replayOnto(raw, pending) : raw;
+      const text = format ? format(typed) : typed;
+      if (replay) {
+        // Native may turn down the corrected text too, if more was typed since: keep
+        // replaying until a keystroke lands on top of what was written.
+        outsideWrite.current =
+          typed === raw
+            ? null
+            : { from: raw, to: text, atEvent: eventCount.current };
+      }
       if (text === raw) nativeText.current = raw;
-      else writeNative(text, false);
+      else writeNative(text);
+      onShownText?.(text);
       reported.current.push(text);
       if (onChangeText) {
         startTransition(() => {
@@ -142,65 +189,6 @@ function useNativeOwnedText(
       }
     },
   };
-}
-
-/**
- * Makes the field measure itself again after a text write, so an input sized by its text
- * (the amount field) fits the new text.
- *
- * A write from JS (`setNativeText`) updates the native text, but on Android it doesn't tell
- * the shadow tree, which only re-measures the field when native reports typing. So clearing
- * a long amount left the field at the old amount's width, the empty field's caret and "0"
- * at its left end and the "₹" pushed left (tested on a device). Re-measuring from outside
- * React (`setNativeProps`) doesn't hold: React's next commit lays out its own copy of the
- * field, still at the old width. So this re-renders the field instead, flipping a prop that
- * changes nothing on screen (`selectTextOnFocus` between `undefined` and its default,
- * `false`), and any change of props makes Fabric measure the field again.
- *
- * The re-render waits two frames, until native has run the queued write; measured before
- * that, the field would still have the old text. Several writes in a row re-render once.
- * If any of them came from outside, `onRemeasure` runs in that render's batch.
- */
-function useRemeasureAfterWrite(onRemeasure: (() => void) | undefined) {
-  const [toggle, setToggle] = useState<false | undefined>(undefined);
-  const frames = useRef<number[]>([]);
-  /** Whether a write waiting to be measured came from outside. */
-  const outside = useRef(false);
-  const onRemeasureRef = useRef(onRemeasure);
-  useLayoutEffect(() => {
-    onRemeasureRef.current = onRemeasure;
-  });
-
-  const cancel = useCallback(() => {
-    frames.current.forEach(cancelAnimationFrame);
-    frames.current = [];
-  }, []);
-
-  const schedule = useCallback(
-    (fromOutside: boolean) => {
-      cancel();
-      if (fromOutside) outside.current = true;
-      frames.current.push(
-        requestAnimationFrame(() => {
-          frames.current = [
-            requestAnimationFrame(() => {
-              frames.current = [];
-              setToggle((t) => (t === undefined ? false : undefined));
-              if (outside.current) {
-                outside.current = false;
-                onRemeasureRef.current?.();
-              }
-            }),
-          ];
-        }),
-      );
-    },
-    [cancel],
-  );
-
-  useEffect(() => cancel, [cancel]);
-
-  return { toggle, schedule };
 }
 
 /**
@@ -264,7 +252,7 @@ export function TextInput({
   format,
   onChangeText,
   onChange,
-  onRemeasure,
+  onShownText,
   ...props
 }: TextInputProps) {
   const inSheet = useBottomSheetInternal(true) !== null;
@@ -282,7 +270,7 @@ export function TextInput({
   );
   const sheetFocuses = useSheetAutoFocus(props.autoFocus, inputRef);
   const text = useNativeOwnedText(
-    { value, format, onChangeText, onChange, onRemeasure },
+    { value, format, onChangeText, onChange, onShownText },
     inputRef,
   ) ?? { onChangeText, onChange };
 

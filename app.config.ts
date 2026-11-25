@@ -37,10 +37,12 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.2.0";
+const PREVIEW_VERSION = "1.3.0";
 
 const getAppVersion = () =>
-  variant === "dev" || variant === "preview" ? PREVIEW_VERSION : PRODUCTION_VERSION;
+  variant === "dev" || variant === "preview"
+    ? PREVIEW_VERSION
+    : PRODUCTION_VERSION;
 
 // Manrope (assets/fonts), embedded at build time as one "Manrope" family so fontWeight picks
 // the face on both platforms (iOS reads the family from the files; Android needs the

@@ -32,7 +32,10 @@ async function setup(value = "") {
     await fireEvent.changeText(input(), raw);
   };
   const rerender = (v: string) => act(() => screen.rerender(view(v)));
-  return { input, type, rerender, onChangeValue, setNativeProps };
+  /** The hidden copy that gives the field its width. */
+  const sizer = () =>
+    screen.getByTestId("amount-sizer", { includeHiddenElements: true });
+  return { input, type, rerender, sizer, onChangeValue, setNativeProps };
 }
 
 describe("AmountInput", () => {
@@ -90,5 +93,33 @@ describe("AmountInput", () => {
       mostRecentEventCount: 3,
     });
     expect(input().props.defaultValue).toBe("");
+  });
+
+  it("sizes the field from what it shows, keystroke by keystroke", async () => {
+    const { type, sizer } = await setup();
+    expect(sizer()).toHaveTextContent("0");
+
+    await type("2", 1);
+    expect(sizer()).toHaveTextContent("2");
+    await type("2980", 4);
+    // The grouped text the field shows, not the raw keystrokes.
+    expect(sizer()).toHaveTextContent("2,980");
+  });
+
+  it("resizes when the value is set from outside, back to the placeholder when cleared", async () => {
+    const { type, rerender, sizer } = await setup();
+    await type("125000", 6);
+    await rerender("1,25,000");
+    expect(sizer()).toHaveTextContent("1,25,000");
+
+    await rerender("");
+    expect(sizer()).toHaveTextContent("0");
+    await rerender("2,340");
+    expect(sizer()).toHaveTextContent("2,340");
+  });
+
+  it("starts at the width of the value it's loaded with", async () => {
+    const { sizer } = await setup("45,000");
+    expect(sizer()).toHaveTextContent("45,000");
   });
 });
