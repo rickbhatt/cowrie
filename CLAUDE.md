@@ -79,7 +79,8 @@ Expo SDK 58, TypeScript strict, Expo Router · expo-sqlite + Drizzle ORM (drizzl
 migrations) · Zustand for UI state only (data is derived from the DB through hooks) ·
 react-native-reanimated, react-native-gesture-handler, expo-haptics · expo-navigation-bar
 (transparent Android nav bar, button style from the theme) · @gorhom/bottom-sheet +
-react-native-keyboard-controller · react-native-svg or victory-native for charts · Manrope (TTFs in
+react-native-keyboard-controller · react-native-svg or victory-native for charts · expo-file-system, expo-sharing,
+expo-document-picker (backup and restore) · Manrope (TTFs in
 `assets/fonts`, embedded by the expo-font config plugin) · NativeWind v5, react-native-reusables, pressto · Jest (jest-expo)
 + @testing-library/react-native.
 
