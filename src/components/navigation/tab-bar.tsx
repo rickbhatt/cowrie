@@ -3,8 +3,9 @@ import {
   type BottomTabBarProps,
   type BottomTabViewRoute,
 } from "expo-router/tabs";
-import { use, useEffect } from "react";
-import { View } from "react-native";
+import { use, useEffect, useState } from "react";
+import { Dimensions, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
 import { ExpenseSelectionBar } from "@/components/expenses/selection";
@@ -13,19 +14,18 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSelectedExpenseCount } from "@/stores/expense-selection.store";
-import { ICONS } from "@/theme";
+import { ICONS, useThemeColors } from "@/theme";
 
 import { AddEntryButton } from "./add-entry-button";
 import {
+  ADD_RAISE,
   TAB_BAR_OVERHANG as OVERHANG,
   TAB_BAR_PADDING_TOP as PADDING_TOP,
   TAB_ITEM_HEIGHT as ITEM_HEIGHT,
   tabBarBottomPadding,
   tabBarHeight,
 } from "./tab-bar-metrics";
-
-/** The raised "+" sits this far above its cell. */
-const ADD_RAISE = 18;
+import { tabBarEdgePath, tabBarFillPath } from "./tab-bar-shape";
 
 type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 type TabIcon = { active: IconGlyph; inactive: IconGlyph };
@@ -110,9 +110,9 @@ export function TabBar({
       className="absolute right-0 bottom-0 left-0"
       style={{ height: barHeight + OVERHANG }}
     >
-      <View
-        className="absolute right-0 bottom-0 left-0 border-t border-tab-bar-border bg-tab-bar"
-        style={{ top: OVERHANG }}
+      <TabBarBackground
+        height={barHeight + OVERHANG}
+        notched={!selecting}
       />
       {selecting ? (
         <View
@@ -145,6 +145,38 @@ export function TabBar({
           {state.routes.slice(half).map(renderTab)}
         </View>
       )}
+    </View>
+  );
+}
+
+/**
+ * The bar's surface and its top hairline, drawn as one SVG so the edge can dip into a
+ * notch carved around the "+". The notch is a real hole: the screen shows through it.
+ */
+function TabBarBackground({
+  height,
+  notched,
+}: {
+  height: number;
+  notched: boolean;
+}) {
+  const colors = useThemeColors();
+  const [width, setWidth] = useState(() => Dimensions.get("window").width);
+  return (
+    <View
+      pointerEvents="none"
+      className="absolute inset-0"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      <Svg width={width} height={height}>
+        <Path d={tabBarFillPath(width, height, notched)} fill={colors.tabBar} />
+        <Path
+          d={tabBarEdgePath(width, notched)}
+          fill="none"
+          stroke={colors.tabBarBorder}
+          strokeWidth={1}
+        />
+      </Svg>
     </View>
   );
 }
