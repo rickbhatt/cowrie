@@ -7,7 +7,7 @@ import { use, useEffect, useState } from "react";
 import { Dimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { ExpenseSelectionBar } from "@/components/expenses/selection";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -15,6 +15,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSelectedExpenseCount } from "@/stores/expense-selection.store";
 import { ICONS, useThemeColors } from "@/theme";
+import type { DynamicIconProps } from "@/types";
 
 import { AddEntryButton } from "./add-entry-button";
 import {
@@ -110,10 +111,7 @@ export function TabBar({
       className="absolute right-0 bottom-0 left-0"
       style={{ height: barHeight + OVERHANG }}
     >
-      <TabBarBackground
-        height={barHeight + OVERHANG}
-        notched={!selecting}
-      />
+      <TabBarBackground height={barHeight + OVERHANG} notched={!selecting} />
       {selecting ? (
         <View
           className="flex-row px-2"

@@ -19,7 +19,7 @@ import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
-import { TextField, type TextInputRef } from "@/components/ui/text-input";
+import { TextField } from "@/components/ui/text-input";
 import {
   addCategory,
   addExpense,
@@ -29,8 +29,6 @@ import {
   useExpense,
   useRecentCategoryIds,
   useToday,
-  type ExpenseInput,
-  type ExpenseWithCategory,
 } from "@/data";
 import {
   findCategoryByName,
@@ -42,29 +40,31 @@ import {
   compareDates,
   formatEntryDate,
   formatWeekdayDayMonth,
-  type CalendarDate,
 } from "@/domain/dates";
 import {
   DEFAULT_CATEGORY_ICON,
   PAYMENT_METHOD_LABELS,
-  type CategoryIcon,
   PAYMENT_METHODS,
-  type PaymentMethod,
 } from "@/domain/entries";
-import { formatINR, type Paise } from "@/domain/money";
+import { formatINR } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { requestDeleteExpense } from "@/stores/delete-expense.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { CATEGORY_COLOR_KEYS, ICONS } from "@/theme";
+import type {
+  CalendarDate,
+  CategoryIcon,
+  ExpenseInput,
+  ExpenseSheetPane,
+  ExpenseWithCategory,
+  Paise,
+  PaymentMethod,
+  TextInputRef,
+} from "@/types";
 
-import {
-  addedExpenseLabel,
-  expenseRowText,
-  expenseSheetTitle,
-  type ExpenseSheetPane,
-} from "./labels";
+import { addedExpenseLabel, expenseRowText, expenseSheetTitle } from "./labels";
 
 /** What the sheet needs from a category. */
 type PickerCategory = { id: string; name: string; icon: string; color: string };

@@ -1,3 +1,5 @@
+import type { CycleRange } from "@/types";
+
 import {
   calendarMonthDay,
   changeCycleEnd,
@@ -19,7 +21,6 @@ import {
   planMissingCycles,
   cycleStartDateIn,
   cycleStartDateOnOrBefore,
-  type CycleRange,
 } from "./cycles";
 
 const range = (startDate: string, endDate: string): CycleRange => ({

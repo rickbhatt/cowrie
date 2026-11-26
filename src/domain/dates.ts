@@ -1,10 +1,4 @@
-/**
- * Calendar dates as `YYYY-MM-DD` strings: sortable with plain string comparison and free of
- * time zones. Arithmetic goes through UTC so DST and the device zone never shift a day.
- */
-
-/** A calendar date, `YYYY-MM-DD`. */
-export type CalendarDate = string;
+import type { CalendarDate, DateParts } from "@/types";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -88,8 +82,6 @@ export function isCalendarDate(value: string): boolean {
     day <= daysInMonth(year, month)
   );
 }
-
-export type DateParts = { year: number; month: number; day: number };
 
 /** Splits a date into parts (`month` 1–12). Throws on anything that isn't a real date. */
 export function parseDate(date: CalendarDate): DateParts {

@@ -3,11 +3,8 @@
  * functions so every state is unit-tested.
  */
 import { findCategoryByName } from "@/domain/categories";
-import {
-  CATEGORY_ICON_KEYS,
-  DEFAULT_CATEGORY_ICON,
-  type CategoryIcon,
-} from "@/domain/entries";
+import { CATEGORY_ICON_KEYS, DEFAULT_CATEGORY_ICON } from "@/domain/entries";
+import type { CategoryIcon } from "@/types";
 
 /** The line over the list. The Add expense row leads with the most recently used. */
 export const CATEGORY_LIST_HINT =

@@ -3,9 +3,10 @@ import { createRef } from "react";
 import { TextInput as RNTextInput } from "react-native";
 
 import { shownText } from "@/lib/native-text.testing";
+import type { SheetState, TextInputRef } from "@/types";
 
-import { SheetStateContext, type SheetState } from "./sheet-state";
-import { replayOnto, TextInput, type TextInputRef } from "./text-input";
+import { SheetStateContext } from "./sheet-state";
+import { replayOnto, TextInput } from "./text-input";
 
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),

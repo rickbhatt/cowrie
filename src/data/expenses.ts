@@ -1,28 +1,20 @@
 import { newId } from "@/db/id";
 import * as mutations from "@/db/mutations/expenses.mutations";
 import * as queries from "@/db/queries/expenses.queries";
-import type { DateRange } from "@/db/types";
-import type { CalendarDate } from "@/domain/dates";
-import type { PaymentMethod } from "@/domain/entries";
 import { PAYMENT_METHODS } from "@/domain/entries";
-import type { Paise } from "@/domain/money";
+import type {
+  DateRange,
+  ExpenseInput,
+  ExpenseQuery,
+  ExpenseWithCategory,
+  Paise,
+} from "@/types";
 
 import { assertUsableCategory } from "./categories";
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-export type ExpenseWithCategory = queries.ExpenseWithCategory;
-export type ExpenseQuery = queries.ExpenseQuery;
-
-export type ExpenseInput = {
-  amountPaise: Paise;
-  date: CalendarDate;
-  categoryId: string;
-  paymentMethod: PaymentMethod;
-  note?: string | null;
-};
 
 function assertPaymentMethod(method: string): void {
   if (!(PAYMENT_METHODS as readonly string[]).includes(method)) {

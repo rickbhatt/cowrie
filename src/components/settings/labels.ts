@@ -4,10 +4,14 @@
  */
 import { money } from "@/components/home/labels";
 import { cycleRepeatLabel } from "@/components/cycles/labels";
-import type { ThemePreference } from "@/data";
-import type { CycleEndChange, CycleRepeat } from "@/domain/cycles";
-import { formatDateRange, type CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import { formatDateRange } from "@/domain/dates";
+import type {
+  CalendarDate,
+  CycleEndChange,
+  CycleRepeat,
+  Paise,
+  ThemePreference,
+} from "@/types";
 
 /** A budget row's value: "₹30,000", or "Not set" without one. */
 export function budgetValue(budgetPaise: Paise | null): string {

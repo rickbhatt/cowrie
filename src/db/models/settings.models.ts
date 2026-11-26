@@ -20,7 +20,3 @@ export const SETTING_KEYS = {
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */
   devSampleHistory: "dev_sample_history",
 } as const;
-
-export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
-
-export type Setting = typeof settings.$inferSelect;

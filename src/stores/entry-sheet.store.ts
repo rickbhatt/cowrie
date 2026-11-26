@@ -1,16 +1,6 @@
 import { create } from "zustand";
 
-import type { CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
-
-/** Which add/edit entry sheet is up. */
-export type EntrySheet = "expense" | "income";
-
-/**
- * Values a sheet opens with: the amount Home's income prompt suggests, or the date the
- * Income list adds to when it shows a finished cycle.
- */
-export type EntryPrefill = { amountPaise?: Paise; date?: CalendarDate };
+import type { EntryPrefill, EntrySheet } from "@/types";
 
 type EntrySheetStore = {
   open: EntrySheet | null;
@@ -44,8 +34,7 @@ export const useEntrySheetStore = create<EntrySheetStore>((set) => ({
   ...CLOSED,
   show: (sheet, prefill) =>
     set({ ...CLOSED, open: sheet, prefill: prefill ?? null }),
-  showExpense: (expenseId) =>
-    set({ ...CLOSED, open: "expense", expenseId }),
+  showExpense: (expenseId) => set({ ...CLOSED, open: "expense", expenseId }),
   editIncome: (incomeId) =>
     set({ ...CLOSED, open: "income", editIncomeId: incomeId }),
   hide: () => set(CLOSED),

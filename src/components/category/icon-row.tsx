@@ -2,9 +2,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
-import type { CategoryIcon } from "@/domain/entries";
 import { triggerHaptic } from "@/lib/haptics";
-import type { CategoryColor } from "@/theme/categories";
+import type { CategoryColor, CategoryIcon } from "@/types";
 
 import { IconChoice } from "./icon-choice";
 import { quickCategoryIconChoices } from "./manage-labels";

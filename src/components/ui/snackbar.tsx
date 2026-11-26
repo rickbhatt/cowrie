@@ -19,11 +19,9 @@ import { cn } from "@/lib/utils";
 import {
   SNACKBAR_DURATION_MS,
   useSnackbarStore,
-  type Snackbar as SnackbarData,
-  type SnackbarTone,
 } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
-import type { AppIcon } from "@/theme/icons";
+import type { AppIcon, Snackbar as SnackbarData, SnackbarTone } from "@/types";
 
 /** Per tone: the default icon, its badge, and the accent for the icon and countdown. */
 const TONES: Record<

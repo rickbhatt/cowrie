@@ -1,4 +1,6 @@
-import { COLORS, type ColorScheme } from "./colors";
+import type { CategoryColor, ColorScheme } from "@/types";
+
+import { COLORS } from "./colors";
 
 /**
  * Category hues from the design canvas. Each category owns one hue, used for its icon tile,
@@ -19,8 +21,6 @@ export const CATEGORY_COLORS = {
   purple: { base: "#A43FC6", dark: "#D88CF2", soft: "#F6E7FB" }, // Entertainment
   indigo: { base: "#4F5AA6", dark: "#9AA4F0", soft: "#E8EAF6" }, // Subscriptions
 } as const;
-
-export type CategoryColor = keyof typeof CATEGORY_COLORS;
 
 export const CATEGORY_COLOR_KEYS = Object.keys(
   CATEGORY_COLORS,

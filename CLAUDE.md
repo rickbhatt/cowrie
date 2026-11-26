@@ -99,6 +99,7 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
   `src/db`. Screens import data only from `@/data`.
 - `src/stores/`: Zustand stores for UI state (selected cycle, sheet visibility, theme override).
 - `src/lib/`: small helpers (`cn`, haptics).
+- `src/types.ts`: every exported type in the app (see Conventions).
 
 ## Instructions for ui components
 
@@ -117,6 +118,13 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
 - After changing models, run `bun run db:generate` and commit the new files in `src/db/migrations`.
 
 ## Conventions
+
+- **Types live in `src/types.ts`.** Any type or interface used outside the file that needs it
+  goes there, under the section for the module it describes, and is imported with
+  `import type { … } from "@/types"`. Don't export types from other modules or re-export them
+  from barrels. Types private to one file (a component's form shape) may stay in that file.
+  It's a `.ts`, not a `.d.ts`: Expo's `skipLibCheck` would hide errors in a `.d.ts`. Types
+  built from runtime values (`typeof cycles.$inferSelect`) use `import type` of that value.
 
 - Tests sit next to the code as `*.test.ts(x)`. Every date, cycle, money and analytics function
   gets unit tests.

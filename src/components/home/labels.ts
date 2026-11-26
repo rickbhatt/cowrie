@@ -1,10 +1,13 @@
-/*
- * Copy for the Home screen, as pure functions of the data so every state is unit-tested.
- */
-import type { BudgetStatus, CycleStatus } from "@/domain/analytics";
-import { formatRelativeDay, type CalendarDate } from "@/domain/dates";
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/domain/entries";
+import { formatRelativeDay } from "@/domain/dates";
+import { PAYMENT_METHOD_LABELS } from "@/domain/entries";
 import { formatINR } from "@/domain/money";
+import type {
+  BadgeTone,
+  BudgetStatus,
+  CalendarDate,
+  CycleStatus,
+  PaymentMethod,
+} from "@/types";
 
 /** Header line under the cycle dates: "9 days left", "Last day", "Finished". */
 export function daysLeftLabel(
@@ -20,9 +23,6 @@ export function daysLeftLabel(
 export function leftLabel(status: CycleStatus): string {
   return status === "finished" ? "Saved" : "Left so far";
 }
-
-export type BadgeTone =
-  "success" | "warning" | "destructive" | "brand" | "neutral";
 
 /** The budget row's pill, and the tone of it and its dot. */
 export function budgetBadge(status: BudgetStatus): {

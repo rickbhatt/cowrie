@@ -11,20 +11,14 @@ import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import type { Cycle } from "@/data";
-import type { CycleTrendPoint } from "@/domain/analytics";
 import { cycleAxisLabels } from "@/domain/dates";
 import { formatINRCompact } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
+import type { Cycle, CycleTrendPoint, Point } from "@/types";
 
-import {
-  axisLabelPlacement,
-  smoothPath,
-  spreadX,
-  type Point,
-} from "./chart-math";
+import { axisLabelPlacement, smoothPath, spreadX } from "./chart-math";
 import { trendIncomeLabel, trendSpentLabel } from "./labels";
 import { InsightsSection } from "./section";
 

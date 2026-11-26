@@ -12,12 +12,12 @@ import { scheduleOnRN } from "react-native-worklets";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { Text } from "@/components/ui/text";
-import type { Category } from "@/data";
 import { moveItem } from "@/domain/categories";
-import { triggerHaptic, type HapticFeedback } from "@/lib/haptics";
+import { triggerHaptic } from "@/lib/haptics";
 import { CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
+import type { Category, HapticFeedback } from "@/types";
 
 import { categoryRowCaption } from "./manage-labels";
 
@@ -156,10 +156,7 @@ function SortableRow({
         />
       ) : null}
       <View
-        className={cn(
-          "h-full flex-row items-center",
-          !selected && "bg-card",
-        )}
+        className={cn("h-full flex-row items-center", !selected && "bg-card")}
       >
         <Pressable
           accessibilityRole="button"

@@ -1,14 +1,14 @@
 import { View } from "react-native";
 
-import { money, type BadgeTone } from "@/components/home/labels";
+import { money } from "@/components/home/labels";
 import { Card, StatCard } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
-import type { CycleListItem } from "@/data";
-import { formatPercent, type HistoryTotals } from "@/domain/analytics";
+import { formatPercent } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
 import { cn } from "@/lib/utils";
+import type { BadgeTone, CycleListItem, HistoryTotals } from "@/types";
 
 import { historyRateBadge, historySavedLabel, savingsTone } from "./labels";
 

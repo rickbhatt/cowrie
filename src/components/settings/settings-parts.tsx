@@ -14,8 +14,8 @@ import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ICONS, useCategoryColor, type AppIcon } from "@/theme";
-import type { CategoryColor } from "@/theme/categories";
+import { ICONS, useCategoryColor } from "@/theme";
+import type { AppIcon, CategoryColor } from "@/types";
 
 /**
  * A Settings hub row: a tinted icon tile, the section's name with a one-line summary under

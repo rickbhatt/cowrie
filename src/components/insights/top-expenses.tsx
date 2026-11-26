@@ -3,9 +3,8 @@ import { View } from "react-native";
 import { expenseMeta } from "@/components/home/labels";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { Text } from "@/components/ui/text";
-import type { ExpenseWithCategory } from "@/data";
-import type { CalendarDate } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
+import type { CalendarDate, ExpenseWithCategory } from "@/types";
 
 import { InsightsSection } from "./section";
 

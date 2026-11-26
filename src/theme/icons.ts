@@ -1,4 +1,4 @@
-import type { DynamicIconProps } from "@/components/dynamic-icon";
+import type { DynamicIconProps } from "@/types";
 
 type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 
@@ -38,5 +38,3 @@ export const ICONS = {
   settings: { family: "Ionicons", name: "settings-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;
-
-export type AppIcon = keyof typeof ICONS;

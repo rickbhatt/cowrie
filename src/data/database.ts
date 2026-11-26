@@ -1,6 +1,6 @@
-import type { Db } from "@/db/types";
+import type { DataTable, Db } from "@/types";
 
-import { notifyChanged, type DataTable } from "./changes";
+import { notifyChanged } from "./changes";
 
 /*
  * The data layer doesn't open the database itself: DatabaseGate hands it the app's client

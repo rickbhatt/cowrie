@@ -1,28 +1,21 @@
 import { newId } from "@/db/id";
-import type { Category } from "@/db/models/categories.models";
 import * as mutations from "@/db/mutations/categories.mutations";
 import * as queries from "@/db/queries/categories.queries";
 import { recentCategoryIds } from "@/db/queries/expenses.queries";
-import type { Executor } from "@/db/types";
-import type { CategoryIcon } from "@/domain/entries";
-import { isCategoryColor, type CategoryColor } from "@/theme/categories";
+import { isCategoryColor } from "@/theme/categories";
 import { isCategoryIcon } from "@/theme/category-icons";
+import type {
+  Category,
+  CategoryChanges,
+  CategoryInput,
+  CategoryQuery,
+  Executor,
+} from "@/types";
 
 import { getDatabase, write } from "./database";
 import { NotFoundError } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-export type { Category };
-export type CategoryQuery = queries.CategoryQuery;
-
-export type CategoryInput = {
-  name: string;
-  icon: CategoryIcon;
-  color: CategoryColor;
-};
-
-export type CategoryChanges = Partial<CategoryInput> & { isHidden?: boolean };
 
 function cleanName(name: string): string {
   const trimmed = name.trim();

@@ -4,8 +4,7 @@ import { View } from "react-native";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-
-import type { Tone } from "./labels";
+import type { Tone } from "@/types";
 
 /** Text colour for each tone of a figure or delta. */
 export const TONE_TEXT: Record<Tone, string> = {

@@ -1,8 +1,7 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/settings.queries";
-import type { Executor } from "@/db/types";
-import type { Paise } from "@/domain/money";
+import type { Executor, Paise, ThemePreference } from "@/types";
 
 import { getDatabase, write } from "./database";
 import { assertBudget } from "./errors";
@@ -46,9 +45,6 @@ export function setDefaultBudget(budgetPaise: Paise | null): void {
 export function useDefaultBudget(): Paise | null {
   return useLiveQuery(["settings"], readDefaultBudget, []);
 }
-
-/** "system" follows the OS setting; "light" / "dark" override it for the app. */
-export type ThemePreference = "system" | "light" | "dark";
 
 export function readThemePreference(db: Executor): ThemePreference {
   const raw = queries.getSetting(db, SETTING_KEYS.themePreference);

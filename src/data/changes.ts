@@ -1,13 +1,4 @@
-/*
- * Change notifications for live hooks. Every write in the data layer reports the tables it
- * touched; hooks subscribe to the tables they read and re-run when one changes. This
- * replaces drizzle's `useLiveQuery`, which watches a single table (so it misses joins and
- * totals) and relies on expo-sqlite's native listener (absent under Jest). Sync (Phase 2)
- * will report the tables it writes the same way.
- */
-
-export type DataTable =
-  "expenses" | "incomes" | "categories" | "cycles" | "ledgers" | "settings";
+import type { DataTable } from "@/types";
 
 type Listener = { tables: ReadonlySet<DataTable>; onChange: () => void };
 

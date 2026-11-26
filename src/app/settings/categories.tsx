@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import {
-  CategorySheet,
-  type CategorySheetTarget,
-} from "@/components/category/category-sheet";
+import { CategorySheet } from "@/components/category/category-sheet";
 import { CATEGORY_LIST_HINT } from "@/components/category/manage-labels";
 import { SortableCategoryList } from "@/components/category/sortable-category-list";
 import {
@@ -14,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { reorderCategories, useCategories } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
+import type { CategorySheetTarget } from "@/types";
 
 /**
  * Settings → Categories (canvas Manage categories): every category in display order, hidden

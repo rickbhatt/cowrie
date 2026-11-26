@@ -5,18 +5,14 @@ import { Sheet, useControlledSheet } from "@/components/ui/bottom-sheet";
 import { StyledPressableScale } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
-import {
-  useCycleList,
-  useCycleRepeat,
-  useToday,
-  type CycleListItem,
-} from "@/data";
+import { useCycleList, useCycleRepeat, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { ICONS } from "@/theme";
+import type { CycleListItem } from "@/types";
 
 import { cyclePickerSubtitle, cycleSpentCaption } from "./labels";
 

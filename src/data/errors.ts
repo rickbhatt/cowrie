@@ -1,5 +1,5 @@
 import { isCalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import type { Paise } from "@/types";
 
 /** Thrown when a write names a row that doesn't exist (or is deleted, where that matters). */
 export class NotFoundError extends Error {

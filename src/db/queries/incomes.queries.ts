@@ -1,7 +1,8 @@
 import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 
+import type { DateRange, DeletedOption, Executor } from "@/types";
+
 import { incomes } from "../models/incomes.models";
-import type { DateRange, DeletedOption, Executor } from "../types";
 
 function incomeFilter(
   ledgerId: string,

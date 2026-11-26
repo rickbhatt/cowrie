@@ -1,9 +1,8 @@
 import { eq } from "drizzle-orm";
 
-import { ledgers, type NewLedger } from "../models/ledgers.models";
-import type { Executor } from "../types";
+import type { Executor, LedgerChanges } from "@/types";
 
-export type LedgerChanges = Partial<Pick<NewLedger, "name" | "cycleStartDay">>;
+import { ledgers } from "../models/ledgers.models";
 
 /** Returns false if the ledger doesn't exist. */
 export function updateLedger(

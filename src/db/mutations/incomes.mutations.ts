@@ -1,12 +1,9 @@
 import { eq, inArray } from "drizzle-orm";
 
-import { incomes, type NewIncome } from "../models/incomes.models";
-import type { Executor } from "../types";
-import { restore, softDelete } from "./soft-delete";
+import type { Executor, IncomeChanges, NewIncome } from "@/types";
 
-export type IncomeChanges = Partial<
-  Pick<NewIncome, "amountPaise" | "date" | "note">
->;
+import { incomes } from "../models/incomes.models";
+import { restore, softDelete } from "./soft-delete";
 
 export function insertIncome(db: Executor, values: NewIncome): void {
   db.insert(incomes).values(values).run();

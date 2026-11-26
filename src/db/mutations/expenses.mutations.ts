@@ -1,15 +1,9 @@
 import { eq, inArray } from "drizzle-orm";
 
-import { expenses, type NewExpense } from "../models/expenses.models";
-import type { Executor } from "../types";
-import { restore, softDelete } from "./soft-delete";
+import type { Executor, ExpenseChanges, NewExpense } from "@/types";
 
-export type ExpenseChanges = Partial<
-  Pick<
-    NewExpense,
-    "amountPaise" | "date" | "categoryId" | "paymentMethod" | "note"
-  >
->;
+import { expenses } from "../models/expenses.models";
+import { restore, softDelete } from "./soft-delete";
 
 export function insertExpense(db: Executor, values: NewExpense): void {
   db.insert(expenses).values(values).run();

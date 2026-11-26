@@ -23,11 +23,11 @@ import { triggerHaptic } from "@/lib/haptics";
 import {
   requestDeleteIncome,
   useDeleteIncomeStore,
-  type IncomeToDelete,
 } from "@/stores/delete-income.store";
 import { openEditIncome } from "@/stores/entry-sheet.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type { IncomeToDelete } from "@/types";
 
 import { deleteIncomeDescription, incomeMenuLabel } from "./labels";
 

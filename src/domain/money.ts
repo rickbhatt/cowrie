@@ -1,10 +1,4 @@
-/**
- * Money is stored and computed as integer paise (₹1 = 100 paise) and shown as INR with
- * Indian digit grouping: ₹1,25,000. Pure functions, no Intl (Hermes locale data varies).
- */
-
-/** An amount in paise. Always a safe integer. */
-export type Paise = number;
+import type { FormatINROptions, Paise } from "@/types";
 
 export const RUPEE = "₹";
 
@@ -40,18 +34,6 @@ export function groupIndian(digits: string): string {
   const rest = digits.slice(0, -3);
   return rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
 }
-
-export type FormatINROptions = {
-  /**
-   * "auto" (default) shows paise only when there are some (₹420, ₹420.50);
-   * "always" always shows two decimals; "never" rounds to the nearest rupee.
-   */
-  decimals?: "auto" | "always" | "never";
-  /** "always" prefixes positive amounts with "+" (income rows: +₹40,000). */
-  sign?: "auto" | "always";
-  /** Leave out the ₹ symbol (amount inputs, compact labels). */
-  symbol?: boolean;
-};
 
 /** Formats paise as INR: 12500000 → "₹1,25,000"; 12345 → "₹123.45"; -145000 → "-₹1,450". */
 export function formatINR(

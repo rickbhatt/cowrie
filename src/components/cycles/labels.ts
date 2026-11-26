@@ -2,14 +2,9 @@
  * Copy for the cycle picker and the cycle history, as pure functions so every state
  * is unit-tested.
  */
-import { money, type BadgeTone } from "@/components/home/labels";
-import {
-  formatPercent,
-  formatSpentOfIncome,
-  type CycleStatus,
-} from "@/domain/analytics";
-import type { CycleRepeat } from "@/domain/cycles";
-import type { Paise } from "@/domain/money";
+import { money } from "@/components/home/labels";
+import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
+import type { BadgeTone, CycleRepeat, CycleStatus, Paise } from "@/types";
 
 /** How cycles repeat: "Repeats monthly", "Repeats every 45 days". */
 export function cycleRepeatLabel(repeat: CycleRepeat): string {

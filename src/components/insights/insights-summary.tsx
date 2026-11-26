@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
-import type { CycleInsights } from "@/data";
 import { cn } from "@/lib/utils";
+import type { CycleInsights } from "@/types";
 
 import { summaryFootnote, summaryItems } from "./labels";
 import { TONE_TEXT } from "./section";

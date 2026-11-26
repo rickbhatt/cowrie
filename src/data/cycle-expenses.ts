@@ -1,18 +1,10 @@
-import type { Cycle } from "@/db/models/cycles.models";
 import * as expenseQueries from "@/db/queries/expenses.queries";
-import type { Executor } from "@/db/types";
-import type { CalendarDate } from "@/domain/dates";
+import type { CalendarDate, CycleExpenses, Executor } from "@/types";
 
 import { resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-/** A cycle and its expenses (with their category), newest first. */
-export type CycleExpenses = {
-  cycle: Cycle;
-  expenses: expenseQueries.ExpenseWithCategory[];
-};
 
 function readCycleExpenses(
   db: Executor,

@@ -5,7 +5,7 @@
 import { seedDatabase } from "@/db/seed";
 import { createTestDb } from "@/db/test-db";
 import { naturalCycleFor } from "@/domain/cycles";
-import type { CalendarDate } from "@/domain/dates";
+import type { CalendarDate } from "@/types";
 
 import { ensureCycles, needsFirstCycle, startFirstCycle } from "./cycles";
 import { setDatabase } from "./database";

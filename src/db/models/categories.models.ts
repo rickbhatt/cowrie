@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-import type { CategoryIcon } from "../../domain/entries";
-import type { CategoryColor } from "../../theme/categories";
+import type { CategoryColor, CategoryIcon } from "@/types";
+
 import { id, timestamps } from "./columns";
 import { ledgers } from "./ledgers.models";
 
@@ -33,6 +33,3 @@ export const categories = sqliteTable(
       .where(sql`${t.deletedAt} IS NULL`),
   ],
 );
-
-export type Category = typeof categories.$inferSelect;
-export type NewCategory = typeof categories.$inferInsert;

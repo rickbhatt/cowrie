@@ -19,5 +19,3 @@ export const TYPE_SCALE = {
   /** 12 / SemiBold, row meta and captions (canvas allows 12–13). */
   caption: "text-xs font-semibold text-muted-foreground",
 } as const;
-
-export type TypeScaleVariant = keyof typeof TYPE_SCALE;

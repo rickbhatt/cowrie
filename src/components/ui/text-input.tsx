@@ -10,10 +10,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentRef,
   type ReactNode,
-  type Ref,
 } from "react";
 import {
   TextInput as RNTextInput,
@@ -21,32 +18,14 @@ import {
   type TextInputChangeEvent,
 } from "react-native";
 
-import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { useSheetState } from "@/components/ui/sheet-state";
 import { setNativeText } from "@/lib/native-text";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
+import type { DynamicIconProps, TextInputProps, TextInputRef } from "@/types";
 
 const StyledSheetTextInput = styled(BottomSheetTextInput);
-
-export type TextInputRef = ComponentRef<typeof RNTextInput>;
-
-export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
-  className?: string;
-  ref?: Ref<TextInputRef>;
-  /**
-   * Reformats what was typed (e.g. Indian grouping). The field shows the result straight
-   * away, and `onChangeText` gets it instead of the raw text.
-   */
-  format?: (raw: string) => string;
-  /**
-   * Called with the text the field shows each time it changes: every keystroke (after
-   * `format`) and every write of a `value` set from outside. Unlike `onChangeText` it runs
-   * straight away, not as a transition, so a parent can keep something in step with the field
-   * (the amount field sizes itself from a copy of its text).
-   */
-  onShownText?: (text: string) => void;
-};
 
 /** A write of a `value` set from outside: the text it replaced, and as of which keystroke. */
 type OutsideWrite = { from: string; to: string; atEvent: number };

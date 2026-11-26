@@ -5,13 +5,13 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
-import type { CycleOverview } from "@/data";
 import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
 import { triggerHaptic } from "@/lib/haptics";
 import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
+import type { BadgeTone, CycleOverview } from "@/types";
 
-import { budgetBadge, money, type BadgeTone } from "./labels";
+import { budgetBadge, money } from "./labels";
 
 const DOT: Record<BadgeTone, string> = {
   success: "bg-success",

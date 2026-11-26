@@ -19,24 +19,23 @@ import {
   useCycles,
   useIncome,
   useToday,
-  type Income,
-  type IncomeInput,
 } from "@/data";
-import {
-  compareDates,
-  formatEntryDate,
-  type CalendarDate,
-} from "@/domain/dates";
-import { formatINR, type Paise } from "@/domain/money";
+import { compareDates, formatEntryDate } from "@/domain/dates";
+import { formatINR } from "@/domain/money";
 import { requestDeleteIncome } from "@/stores/delete-income.store";
-import {
-  useEntrySheetStore,
-  type EntryPrefill,
-} from "@/stores/entry-sheet.store";
+import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type {
+  CalendarDate,
+  EntryPrefill,
+  Income,
+  IncomeInput,
+  IncomeSheetPane,
+  Paise,
+} from "@/types";
 
-import { incomeSheetTitle, type IncomeSheetPane } from "./labels";
+import { incomeSheetTitle } from "./labels";
 
 type IncomeForm = {
   amountText: string;
