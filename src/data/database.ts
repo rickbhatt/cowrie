@@ -1,4 +1,4 @@
-import type { DataTable, Db } from "@/types";
+import type { BackupFiles, DataTable, Db } from "@/types";
 
 import { notifyChanged } from "./changes";
 
@@ -17,6 +17,21 @@ export function setDatabase(db: Db | null): void {
 export function getDatabase(): Db {
   if (!current) throw new Error("The database isn't open yet");
   return current;
+}
+
+let backupFiles: BackupFiles | null = null;
+
+/**
+ * The file work behind backup and restore (expo-sqlite and expo-file-system in the app,
+ * node in tests). DatabaseGate sets it with the database.
+ */
+export function setBackupFiles(files: BackupFiles | null): void {
+  backupFiles = files;
+}
+
+export function getBackupFiles(): BackupFiles {
+  if (!backupFiles) throw new Error("Backup files aren't set up yet");
+  return backupFiles;
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

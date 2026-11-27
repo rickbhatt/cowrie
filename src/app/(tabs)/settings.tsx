@@ -36,7 +36,8 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
 
 /**
  * Settings: one row per section, each with a summary of where it stands, opening the
- * section's own screen (Cycle, Income & budget, Categories, Appearance, About).
+ * section's own screen (Cycle, Income & budget, Categories, Appearance, Backup & restore,
+ * About).
  */
 export default function Settings() {
   const router = useRouter();
@@ -104,6 +105,14 @@ export default function Settings() {
             title="Appearance"
             subtitle={THEME_LABELS[theme]}
             onPress={() => router.push("/settings/appearance")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="backup"
+            hue="amber"
+            title="Backup & restore"
+            subtitle="Export or restore a file"
+            onPress={() => router.push("/settings/backup")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow

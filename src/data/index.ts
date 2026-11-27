@@ -18,6 +18,13 @@ export {
   useCategory,
   useRecentCategoryIds,
 } from "./categories";
+export {
+  applyRestore,
+  cancelRestore,
+  exportBackup,
+  prepareRestore,
+  takeRestoreNotice,
+} from "./backup";
 export { getCategoryDetail, useCategoryDetail } from "./category-detail";
 export { getCycleExpenses, useCycleExpenses } from "./cycle-expenses";
 export { getCycleIncomes, useCycleIncomes } from "./cycle-incomes";
@@ -50,8 +57,8 @@ export {
   useCycles,
   useNeedsFirstCycle,
 } from "./cycles";
-export { setDatabase } from "./database";
-export { NotFoundError } from "./errors";
+export { setBackupFiles, setDatabase } from "./database";
+export { BackupError, NotFoundError } from "./errors";
 export {
   addExpense,
   deleteExpense,

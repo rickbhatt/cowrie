@@ -13,6 +13,7 @@ export const ICONS = {
   alert: { family: "Ionicons", name: "alert-circle-outline" },
   appearance: { family: "Ionicons", name: "contrast-outline" },
   back: { family: "Ionicons", name: "chevron-back" },
+  backup: { family: "Ionicons", name: "archive-outline" },
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
@@ -25,6 +26,7 @@ export const ICONS = {
   /** Six-dot grip on rows that drag to reorder. */
   drag: { family: "MaterialIcons", name: "drag-indicator" },
   expenses: { family: "Ionicons", name: "receipt-outline" },
+  export: { family: "Ionicons", name: "share-outline" },
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
@@ -34,6 +36,7 @@ export const ICONS = {
   note: { family: "Ionicons", name: "pencil-outline" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
+  restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },
   settings: { family: "Ionicons", name: "settings-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },

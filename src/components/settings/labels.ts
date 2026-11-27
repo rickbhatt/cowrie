@@ -4,8 +4,13 @@
  */
 import { money } from "@/components/home/labels";
 import { cycleRepeatLabel } from "@/components/cycles/labels";
-import { formatDateRange } from "@/domain/dates";
+import {
+  formatDateRange,
+  formatDayMonth,
+  toCalendarDate,
+} from "@/domain/dates";
 import type {
+  BackupPreview,
   CalendarDate,
   CycleEndChange,
   CycleRepeat,
@@ -99,4 +104,15 @@ export function cycleEndPreview(change: CycleEndChange): {
 /** "Cycle history" row's value: "5 cycles", "1 cycle". */
 export function cycleCountLabel(count: number): string {
   return `${count} ${count === 1 ? "cycle" : "cycles"}`;
+}
+
+/**
+ * "Restore this backup?" body: "Backup from 26 Nov 2026. Your data on this phone is kept,
+ * and the app restarts." Without an export date, just the second sentence.
+ */
+export function restoreDescription(preview: BackupPreview): string {
+  const note = "Your data on this phone is kept, and the app restarts.";
+  if (!preview.exportedAt) return note;
+  const day = toCalendarDate(preview.exportedAt);
+  return `Backup from ${formatDayMonth(day)} ${day.slice(0, 4)}. ${note}`;
 }

@@ -446,11 +446,25 @@ export type Db = ExpoSQLiteDatabase<typeof schema>;
  */
 export type Executor = Pick<Db, "select" | "insert" | "update" | "delete">;
 
+/** Runs raw SQL (backups read and write whole tables): the database or a transaction. */
+export type RawExecutor = Pick<Db, "all" | "run">;
+
 /** A date range, both ends inclusive (`YYYY-MM-DD`). Either end may be left open. */
 export type DateRange = { from?: string; to?: string };
 
 /** Soft-deleted rows are left out unless a query is asked for them. */
 export type DeletedOption = { includeDeleted?: boolean };
+
+// ── data/backup ───────────────────────────────────────────────────────────────────────────
+
+/** What the "Restore this backup?" check shows. */
+export type BackupPreview = {
+  /** When it was exported; null for a database file this app didn't export. */
+  exportedAt: Date | null;
+};
+
+/** A backup database file restore has checked and migrated, ready to swap in. */
+export type PreparedRestore = { uri: string; preview: BackupPreview };
 
 // ── data/categories ───────────────────────────────────────────────────────────────────────
 
@@ -579,6 +593,31 @@ export type CycleOverview = {
   expenses: ExpenseWithCategory[];
   /** The previous cycle's largest income, for the "Income received?" prompt. */
   suggestedIncomePaise: Paise | null;
+};
+
+// ── data/database ─────────────────────────────────────────────────────────────────────────
+
+/** A database file opened on its own (a backup being made or checked). */
+export type BackupDatabase = { db: Db; close: () => void };
+
+/**
+ * The file work behind backup and restore, set by DatabaseGate (expo-sqlite and
+ * expo-file-system) and by tests (node:sqlite), so the data layer stays testable.
+ * Uris are `file://` in the app and plain paths in tests.
+ */
+export type BackupFiles = {
+  /** Writes a consistent copy of the live database to a new file named `fileName`. */
+  snapshot: (fileName: string) => string;
+  /** Moves a picked file (the picker's cache copy) to where restore works on it. */
+  stage: (uri: string) => string;
+  open: (uri: string) => BackupDatabase;
+  /** Deletes a staged file. */
+  discard: (uri: string) => void;
+  /**
+   * Closes the live database and puts the staged file in its place (rolled back if it
+   * fails). The app must restart afterwards either way.
+   */
+  replaceLive: (uri: string) => void;
 };
 
 // ── data/expenses ─────────────────────────────────────────────────────────────────────────

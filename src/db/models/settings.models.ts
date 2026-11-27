@@ -15,6 +15,10 @@ export const SETTING_KEYS = {
   defaultBudgetPaise: "default_budget_paise",
   /** Theme override: "light" or "dark"; absent = follow the system. */
   themePreference: "theme_preference",
+  /** Only inside a backup file: when it was exported (ISO). Removed when it's restored. */
+  backupExportedAt: "backup_exported_at",
+  /** Set in a restored backup; the next launch says "Backup restored" and removes it. */
+  backupRestored: "backup_restored",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
   devSampleExpenseIds: "dev_sample_expense_ids",
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */

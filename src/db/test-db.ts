@@ -53,6 +53,16 @@ function adapt(raw: DatabaseSync) {
   } as unknown as SQLiteDatabase;
 }
 
+/**
+ * A database file opened as is (no pragmas, which would fail on a file that isn't a
+ * database): what restore's checks see.
+ */
+export function openTestDbFile(path: string) {
+  const raw = new DatabaseSync(path);
+  const db = drizzle(adapt(raw), { schema });
+  return { db, raw };
+}
+
 /** A fresh in-memory database, opened like the app's (foreign keys on). */
 export function openTestDb() {
   const raw = new DatabaseSync(":memory:");

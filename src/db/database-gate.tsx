@@ -7,13 +7,17 @@ import { Text } from "@/components/ui/text";
 import {
   ensureCycles,
   getThemePreference,
+  setBackupFiles,
   setDatabase,
+  takeRestoreNotice,
   useCycleKeeper,
   useThemePreference,
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
+import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
 
+import { deviceBackupFiles } from "./backup-files";
 import { db, expoDb } from "./client";
 import migrations from "./migrations/migrations";
 import { seedDatabase } from "./seed";
@@ -27,14 +31,19 @@ type DatabaseState =
  * Applies pending migrations and the idempotent first-launch seed, hands the database to
  * the data layer, and creates the cycles due today, so screens have a current cycle on
  * their first render (on a fresh install there's none until the user picks the first cycle).
- * The saved theme is applied before the app first renders.
+ * The saved theme is applied before the app first renders. After a restore (which restarts
+ * the app) it says "Backup restored".
  */
 async function prepareDatabase() {
   await migrate(db, migrations);
   seedDatabase(db);
   setDatabase(db);
+  setBackupFiles(deviceBackupFiles);
   ensureCycles(toCalendarDate());
   useThemeStore.getState().setPreference(getThemePreference());
+  if (takeRestoreNotice()) {
+    showSnackbar({ message: "Backup restored", tone: "success" });
+  }
 }
 
 /** Keeps the theme store on the saved theme (Settings → Appearance writes it). */

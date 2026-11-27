@@ -8,6 +8,7 @@ import {
   cycleRowCaption,
   incomeBudgetRowCaption,
   repeatValue,
+  restoreDescription,
   thisCycleLabel,
   versionLabel,
 } from "./labels";
@@ -105,5 +106,21 @@ describe("cycleEndPreview", () => {
     });
     expect(preview.note).toMatch(/new one starts today/);
     expect(preview.note).toMatch(/range from before/);
+  });
+});
+
+describe("restoreDescription", () => {
+  it("says when the backup is from, that this phone's data is kept, and the restart", () => {
+    expect(
+      restoreDescription({ exportedAt: new Date(2026, 10, 26, 18, 30) }),
+    ).toBe(
+      "Backup from 26 Nov 2026. Your data on this phone is kept, and the app restarts.",
+    );
+  });
+
+  it("leaves out the date when the backup has none", () => {
+    expect(restoreDescription({ exportedAt: null })).toBe(
+      "Your data on this phone is kept, and the app restarts.",
+    );
   });
 });

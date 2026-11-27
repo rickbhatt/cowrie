@@ -9,6 +9,17 @@ export class NotFoundError extends Error {
   }
 }
 
+/**
+ * A backup file that can't be restored. The message is written for the user (it's shown as
+ * is); the database is left as it was.
+ */
+export class BackupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackupError";
+  }
+}
+
 /** Amounts are positive whole paise. */
 export function assertAmount(amountPaise: Paise): void {
   if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
