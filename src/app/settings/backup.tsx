@@ -34,6 +34,7 @@ import {
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
+import { useThemeColors } from "@/theme";
 import type { PreparedRestore } from "@/types";
 
 /** Long enough to read the failure before the restart. */
@@ -54,6 +55,7 @@ function showFailure(error: unknown, fallback: string) {
  */
 export default function BackupSettings() {
   const today = useToday();
+  const colors = useThemeColors();
   const [pending, setPending] = useState<PreparedRestore | null>(null);
   // One file operation at a time (the share sheet and picker can take a while to return).
   const busy = useRef(false);
@@ -115,12 +117,14 @@ export default function BackupSettings() {
   const confirmRestore = () => {
     if (!pending || restoring.current) return;
     restoring.current = true;
+    const restart = () =>
+      void restartApp({ background: colors.background, spinner: colors.brand });
     try {
       applyRestore(pending);
-      void restartApp();
+      restart();
     } catch (error) {
       showFailure(error, "Couldn’t restore the backup. The app will restart.");
-      setTimeout(() => void restartApp(), RESTART_AFTER_FAILURE_MS);
+      setTimeout(restart, RESTART_AFTER_FAILURE_MS);
     }
   };
 

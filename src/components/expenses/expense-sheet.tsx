@@ -235,7 +235,7 @@ export function ExpenseSheet() {
   const amountRef = useRef<TextInputRef>(null);
 
   // Start fresh each time the sheet opens (or opens on another expense), once the expense
-  // being edited has loaded. Closing keeps the form as it was while the sheet slides away.
+  // being edited has loaded. Closing otherwise keeps the form while the sheet slides away.
   const session = !isOpen ? null : editId ? (expense ? editId : null) : "add";
   const [shownSession, setShownSession] = useState<string | null>(null);
   if (session !== shownSession) {
@@ -390,6 +390,8 @@ export function ExpenseSheet() {
         return;
       }
       Keyboard.dismiss();
+      // Empty the form as the sheet slides away, like Save & add another.
+      setForm(blankForm(today));
       hide();
       showSnackbar({ message: "Expense added", tone: "success" });
     });

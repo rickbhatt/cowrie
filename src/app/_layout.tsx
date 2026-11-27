@@ -16,7 +16,7 @@ import { ADD_INCOME_BAR_HEIGHT } from "@/components/income/income-list";
 import { SnackbarHost } from "@/components/ui/snackbar";
 import { useNeedsFirstCycle } from "@/data";
 import { DatabaseGate } from "@/db/database-gate";
-import { ThemeProvider } from "@/theme";
+import { ThemeProvider, useThemeColors } from "@/theme";
 
 export default function RootLayout() {
   return (
@@ -56,8 +56,14 @@ const HIDDEN_HEADER = { headerShown: false } as const;
  */
 function AppStack() {
   const needsFirstCycle = useNeedsFirstCycle();
+  const colors = useThemeColors();
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        // Paints behind every screen, so transitions don't flash the navigator's own colour.
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Protected guard={needsFirstCycle}>
         <Stack.Screen name="first-cycle" options={HIDDEN_HEADER} />
       </Stack.Protected>

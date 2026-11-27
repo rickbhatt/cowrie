@@ -100,7 +100,7 @@ export function IncomeSheet() {
   const [pickingDate, setPickingDate] = useState(false);
 
   // Start fresh each time the sheet opens (or opens on another income), once the income
-  // being edited has loaded. Closing keeps the form as it was while the sheet slides away.
+  // being edited has loaded. Closing otherwise keeps the form while the sheet slides away.
   const session = !isOpen ? null : editId ? (income ? editId : null) : "add";
   const [shownSession, setShownSession] = useState<string | null>(null);
   if (session !== shownSession) {
@@ -145,6 +145,8 @@ export function IncomeSheet() {
     saveConfirm.confirm(() => {
       if (useEntrySheetStore.getState().open !== "income") return;
       Keyboard.dismiss();
+      // Empty the form as the sheet slides away.
+      setForm(blankForm(today, null));
       hide();
       showSnackbar({
         message: editing ? "Changes saved" : "Income added",

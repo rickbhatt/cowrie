@@ -2,11 +2,12 @@ import { act, fireEvent, render } from "@testing-library/react-native";
 import { createRef } from "react";
 import { TextInput as RNTextInput } from "react-native";
 
+import { formatAmountInput } from "@/domain/money";
 import { shownText } from "@/lib/native-text.testing";
 import type { SheetState, TextInputRef } from "@/types";
 
 import { SheetStateContext } from "./sheet-state";
-import { replayOnto, TextInput } from "./text-input";
+import { caretAfterFormat, replayOnto, TextInput } from "./text-input";
 
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),
@@ -140,8 +141,11 @@ describe("TextInput with a value", () => {
   async function setupValue(value = "", format?: (raw: string) => string) {
     const onChangeText = jest.fn();
     const writes = jest.fn();
+    const selects = jest.fn();
     const setRef = (instance: TextInputRef | null) => {
-      if (instance) instance.setNativeProps = writes;
+      if (!instance) return;
+      instance.setNativeProps = writes;
+      instance.setSelection = selects;
     };
     const view = (v: string) => (
       <TextInput
@@ -162,7 +166,7 @@ describe("TextInput with a value", () => {
       await fireEvent.changeText(input(), raw);
     };
     const rerender = (v: string) => act(() => screen.rerender(view(v)));
-    return { input, type, rerender, onChangeText, writes };
+    return { input, type, rerender, onChangeText, writes, selects };
   }
 
   it("lets the native field own its text, starting from the value", async () => {
@@ -265,6 +269,34 @@ describe("TextInput with a value", () => {
     expect(writes).not.toHaveBeenCalled();
   });
 
+  it("moves the mount text with a value set from outside before any keystroke", async () => {
+    // A field mounted with text (the amount, back from the category picker): native would
+    // put that text back over a write, so the clear goes through the mount text as well.
+    const { input, rerender, writes } = await setupValue("500");
+    await rerender("");
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "",
+      mostRecentEventCount: 0,
+    });
+    expect(input().props.defaultValue).toBe("");
+  });
+
+  it("puts the caret back by the edit when formatting moves the commas", async () => {
+    const { type, rerender, writes, selects } = await setupValue(
+      "",
+      formatAmountInput,
+    );
+    await type("1,234.5", 1);
+    await rerender("1,234.5");
+    // Deleting the "2" drops the comma: the caret stays after the "1".
+    await type("1,34.5", 2);
+    expect(writes).toHaveBeenLastCalledWith({
+      text: "134.5",
+      mostRecentEventCount: 2,
+    });
+    expect(selects).toHaveBeenLastCalledWith(1, 1);
+  });
+
   it("stays a plain uncontrolled input without a value", async () => {
     const onChangeText = jest.fn();
     const screen = await render(
@@ -299,5 +331,26 @@ describe("replayOnto", () => {
     expect(replayOnto("3", { from: "", to: "45,000", atEvent: 0 })).toBe(
       "45,0003",
     );
+  });
+});
+
+describe("caretAfterFormat", () => {
+  it("keeps the caret after the edit as commas come and go", () => {
+    // Deleting the "2" of "1,234.5" (caret after it).
+    expect(caretAfterFormat("1,234.5", "1,34.5", "134.5")).toBe(1);
+    // Typing "7" after the "1" of "134.5".
+    expect(caretAfterFormat("134.5", "1734.5", "1,734.5")).toBe(3);
+    // Typing "8" after the "7" of "1,734.5".
+    expect(caretAfterFormat("1,734.5", "1,7834.5", "17,834.5")).toBe(4);
+  });
+
+  it("ends up at the end when typing at the end", () => {
+    expect(caretAfterFormat("1,234", "1,2345", "12,345")).toBe(6);
+    expect(caretAfterFormat("12.34", "12.345", "12.34")).toBe(5);
+  });
+
+  it("goes to the start when everything after it was formatted away", () => {
+    expect(caretAfterFormat("", "1", "1")).toBe(1);
+    expect(caretAfterFormat("100", "00", "0")).toBe(0);
   });
 });
