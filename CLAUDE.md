@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# WalletTrace
+# Cowrie
 
 An offline-first, single-user Expo app for tracking personal expenses against income.
 Design canvas: https://claude.ai/artifact/CkJovxiQHzqKhRmBxZ2bSB (boards under `project/`,

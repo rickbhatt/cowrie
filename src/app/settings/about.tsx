@@ -23,7 +23,7 @@ export default function AboutSettings() {
           iconClassName="text-brand"
         />
         <Text variant="section" className="mt-1 text-xl">
-          WalletTrace
+          Cowrie
         </Text>
         <Text className="text-center text-[15px] leading-[22px] text-muted-foreground">
           Track your expenses against your income, one cycle at a time.

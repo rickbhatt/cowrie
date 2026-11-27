@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "wallettrace",
+      "name": "cowrie",
       "dependencies": {
         "@expo/ui": "~58.0.30",
         "@expo/vector-icons": "^15.0.2",

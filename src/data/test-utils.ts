@@ -30,7 +30,7 @@ let fileCount = 0;
 
 /** A new path in this test run's temp folder. */
 export function tempPath(name: string): string {
-  folder ??= mkdtempSync(join(tmpdir(), "wallettrace-backup-"));
+  folder ??= mkdtempSync(join(tmpdir(), "cowrie-backup-"));
   return join(folder, `${++fileCount}-${name}`);
 }
 

@@ -6,10 +6,10 @@ import { ConfigContext, ExpoConfig } from "expo/config";
 // builds install side by side on one phone.
 const variant = process.env.APP_VARIANT;
 
-const BASE_ID = "com.ritankar.wallettrace";
-const BASE_NAME = "WalletTrace";
+const BASE_ID = "com.ritankar.cowrie";
+const BASE_NAME = "Cowrie";
 
-const EAS_PROJECT_ID = "f0b4c120-0a12-42f2-95fd-478f259d5399";
+const EAS_PROJECT_ID = "96bf9783-8f8c-467d-b1ce-f5b581c661b6";
 
 const getUniqueIdentifier = () => {
   switch (variant) {
@@ -60,13 +60,13 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // app.json doesn't get silently ignored.
   ...config,
   name: getAppName(),
-  slug: "wallet-trace", // must match the EAS project slug
+  slug: "cowrie", // must match the EAS project slug
   version: getAppVersion(),
   // Android only for now; iOS and web are off until they're set up.
   platforms: ["android"],
   orientation: "portrait",
   icon: "./assets/images/cowrie-adaptive-icon.png",
-  scheme: "wallettrace",
+  scheme: "cowrie",
   userInterfaceStyle: "automatic",
   android: {
     adaptiveIcon: {
