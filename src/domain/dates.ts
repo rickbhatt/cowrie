@@ -1,10 +1,4 @@
-/**
- * Calendar dates as `YYYY-MM-DD` strings: sortable with plain string comparison and free of
- * time zones. Arithmetic goes through UTC so DST and the device zone never shift a day.
- */
-
-/** A calendar date, `YYYY-MM-DD`. */
-export type CalendarDate = string;
+import type { CalendarDate, DateParts } from "@/types";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -88,8 +82,6 @@ export function isCalendarDate(value: string): boolean {
     day <= daysInMonth(year, month)
   );
 }
-
-export type DateParts = { year: number; month: number; day: number };
 
 /** Splits a date into parts (`month` 1–12). Throws on anything that isn't a real date. */
 export function parseDate(date: CalendarDate): DateParts {
@@ -234,4 +226,11 @@ export function formatOrdinalDay(day: number): string {
   if (lastTwo >= 11 && lastTwo <= 13) return `${day}th`;
   const suffix = ["th", "st", "nd", "rd"][day % 10] ?? "th";
   return `${day}${suffix}`;
+}
+
+/** A moment's local clock time: "9:05 am", "12:30 pm". */
+export function formatClockTime(moment: Date): string {
+  const hours = moment.getHours();
+  const minutes = String(moment.getMinutes()).padStart(2, "0");
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "am" : "pm"}`;
 }

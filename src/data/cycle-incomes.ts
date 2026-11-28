@@ -1,21 +1,10 @@
-import type { Cycle } from "@/db/models/cycles.models";
-import type { Income } from "@/db/models/incomes.models";
 import * as incomeQueries from "@/db/queries/incomes.queries";
-import type { Executor } from "@/db/types";
-import type { CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import type { CalendarDate, CycleIncomes, Executor } from "@/types";
 
 import { resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-/** A cycle, its incomes oldest first, and their total. */
-export type CycleIncomes = {
-  cycle: Cycle;
-  incomes: Income[];
-  totalPaise: Paise;
-};
 
 function readCycleIncomes(
   db: Executor,

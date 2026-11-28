@@ -1,9 +1,8 @@
 /*
  * Copy for the Set budget sheet, as pure functions so every state is unit-tested.
  */
-import { budgetBadge, money, type BadgeTone } from "@/components/home/labels";
-import type { BudgetStatus } from "@/domain/analytics";
-import type { Paise } from "@/domain/money";
+import { budgetBadge, money } from "@/components/home/labels";
+import type { BadgeTone, BudgetStatus, Paise } from "@/types";
 
 /**
  * The pill under the amount: what's spent and where it stands against the typed budget,

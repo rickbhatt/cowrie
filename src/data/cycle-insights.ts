@@ -1,8 +1,6 @@
-import type { Cycle } from "@/db/models/cycles.models";
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
-import type { Executor } from "@/db/types";
 import {
   categoryBreakdown,
   cycleProgress,
@@ -11,44 +9,17 @@ import {
   dailySpending,
   paymentMethodSplit,
   topExpenses,
-  type CycleProgress,
-  type CycleSummary,
-  type CycleTrendPoint,
-  type DailySpending,
-  type PaymentMethodShare,
 } from "@/domain/analytics";
-import { addDays, type CalendarDate } from "@/domain/dates";
+import { addDays } from "@/domain/dates";
+import type { CalendarDate, CycleInsights, Executor } from "@/types";
 
-import type { CategorySpending } from "./cycle-overview";
 import { resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
-type ExpenseWithCategory = expenseQueries.ExpenseWithCategory;
-
 /** How many cycles the trend chart shows, ending with the cycle on screen. */
 export const TREND_CYCLES = 6;
-
-/** Everything the Insights screen shows for one cycle. */
-export type CycleInsights = {
-  cycle: Cycle;
-  /** The cycle right before it, if any (what the deltas compare with). */
-  previous: Cycle | null;
-  summary: CycleSummary;
-  progress: CycleProgress;
-  /** Spending per category, largest first. */
-  categories: CategorySpending[];
-  daily: DailySpending;
-  /** Up to six cycles ending with this one, oldest first. */
-  trend: CycleTrendPoint<Cycle>[];
-  /** Spending per payment method, largest first. */
-  payments: PaymentMethodShare[];
-  /** The five largest expenses, largest first. */
-  topExpenses: ExpenseWithCategory[];
-  /** Number of expenses in the cycle. */
-  expenseCount: number;
-};
 
 function readInsights(
   db: Executor,

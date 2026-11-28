@@ -1,11 +1,22 @@
 import { isCalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import type { Paise } from "@/types";
 
 /** Thrown when a write names a row that doesn't exist (or is deleted, where that matters). */
 export class NotFoundError extends Error {
   constructor(what: string, id: string) {
     super(`${what} ${id} not found`);
     this.name = "NotFoundError";
+  }
+}
+
+/**
+ * A backup file that can't be restored. The message is written for the user (it's shown as
+ * is); the database is left as it was.
+ */
+export class BackupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackupError";
   }
 }
 

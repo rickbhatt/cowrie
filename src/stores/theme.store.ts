@@ -1,8 +1,6 @@
 import { create } from "zustand";
 
-import type { ThemePreference } from "@/data";
-
-export type { ThemePreference };
+import type { ThemePreference } from "@/types";
 
 type ThemeStore = {
   preference: ThemePreference;

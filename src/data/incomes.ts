@@ -1,25 +1,18 @@
 import { newId } from "@/db/id";
-import type { Income } from "@/db/models/incomes.models";
 import * as mutations from "@/db/mutations/incomes.mutations";
 import * as queries from "@/db/queries/incomes.queries";
-import type { DateRange, DeletedOption } from "@/db/types";
-import type { CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import type {
+  DateRange,
+  Income,
+  IncomeInput,
+  IncomeQuery,
+  Paise,
+} from "@/types";
 
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-export type { Income };
-export type IncomeQuery = DateRange & DeletedOption;
-
-/** Income is a plain credit with no type; the note says what it was. */
-export type IncomeInput = {
-  amountPaise: Paise;
-  date: CalendarDate;
-  note?: string | null;
-};
 
 export function listIncomes(query?: IncomeQuery): Income[] {
   const db = getDatabase();

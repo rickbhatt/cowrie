@@ -9,10 +9,10 @@ import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import type { Income } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import { collapseOut } from "@/lib/motion";
 import { ICONS } from "@/theme";
+import type { Income } from "@/types";
 
 import { IncomeMenu } from "./income-actions";
 import {

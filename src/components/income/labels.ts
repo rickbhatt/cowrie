@@ -2,19 +2,9 @@
  * Copy for the Income list and the Add / Edit income sheet, as pure functions so every state
  * is unit-tested.
  */
-import {
-  formatDayMonth,
-  formatWeekdayDayMonth,
-  type CalendarDate,
-} from "@/domain/dates";
-import { formatINR, type Paise } from "@/domain/money";
-
-/** What the income copy needs from an income. */
-export type ListedIncome = {
-  amountPaise: Paise;
-  date: CalendarDate;
-  note: string | null;
-};
+import { formatDayMonth, formatWeekdayDayMonth } from "@/domain/dates";
+import { formatINR } from "@/domain/money";
+import type { IncomeSheetPane, ListedIncome } from "@/types";
 
 /** Income has no type: the note says what it was, or it's just "Income". */
 export function incomeTitle(income: Pick<ListedIncome, "note">): string {
@@ -55,9 +45,6 @@ export function emptyIncomeDescription(finished: boolean): string {
     ? "No income was added in this cycle. Add it here if it came in and was missed."
     : "Income is the baseline for everything in Insights. Add what came in this cycle, like your salary, freelance work or refunds.";
 }
-
-/** The steps of the Add / Edit income sheet (iOS picks the date inline, as a step). */
-export type IncomeSheetPane = "entry" | "date";
 
 export function incomeSheetTitle(
   pane: IncomeSheetPane,

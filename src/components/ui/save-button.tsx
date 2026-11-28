@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import Animated, { ReduceMotion, ZoomIn } from "react-native-reanimated";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { SAVE_CONFIRM_MS } from "@/lib/motion";
 import { ICONS } from "@/theme";
+import type { ButtonProps } from "@/types";
 
 const CHECK_IN = ZoomIn.springify()
   .damping(14)

@@ -10,13 +10,14 @@ import {
   Octicons,
 } from "@expo/vector-icons";
 import { styled } from "nativewind";
-import { useContext, type ComponentProps, type ComponentType } from "react";
+import { useContext, type ComponentType } from "react";
 import type { ColorValue } from "react-native";
 
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import type { DynamicIconProps } from "@/types";
 
-const ICON_FAMILIES = {
+export const ICON_FAMILIES = {
   MaterialCommunityIcons,
   Ionicons,
   FontAwesome6,
@@ -27,23 +28,6 @@ const ICON_FAMILIES = {
   Foundation,
   Octicons,
 };
-
-type IconFamilies = typeof ICON_FAMILIES;
-export type IconFamily = keyof IconFamilies;
-
-/** `name` is checked against the glyphs of the chosen `family`. */
-export type DynamicIconProps = {
-  [F in IconFamily]: {
-    family: F;
-    name: ComponentProps<IconFamilies[F]>["name"];
-    /** Defaults to 24. A `size-*` class also works. */
-    size?: number;
-    /** Defaults to the theme's foreground. A `text-*` class also works. */
-    color?: ColorValue;
-    /** `text-*` sets the colour and `size-*` the size. Explicit props win. */
-    className?: string;
-  };
-}[IconFamily];
 
 type AnyIcon = ComponentType<{
   name: string;

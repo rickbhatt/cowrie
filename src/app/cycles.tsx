@@ -8,8 +8,9 @@ import {
 } from "@/components/cycles/cycle-history";
 import { BackButton } from "@/components/income/income-list";
 import { Text } from "@/components/ui/text";
-import { useCycleHistory, useToday, type CycleListItem } from "@/data";
+import { useCycleHistory, useToday } from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import type { CycleListItem } from "@/types";
 
 /**
  * Cycle history (canvas CycleHistory): every cycle so far, newest first, with its savings,

@@ -5,9 +5,10 @@ import { useEffect, type ReactNode } from "react";
 import { Appearance, useColorScheme as useRNColorScheme } from "react-native";
 
 import { useThemeStore } from "@/stores/theme.store";
+import type { ColorScheme, ThemeColors } from "@/types";
 
 import { categoryColor } from "./categories";
-import { COLORS, type ColorScheme, type ThemeColors } from "./colors";
+import { COLORS } from "./colors";
 import { NAV_THEME } from "./navigation";
 
 /** The active scheme, after the app's override. */

@@ -12,13 +12,7 @@ import { PortalHost } from "@rn-primitives/portal";
 import Expenses from "@/app/(tabs)/expenses";
 import { DeleteExpenseDialog } from "@/components/expenses/expense-actions";
 import { ExpenseSelectionBar } from "@/components/expenses/selection";
-import {
-  addExpense,
-  listCategories,
-  listCycles,
-  listExpenses,
-  type ExpenseInput,
-} from "@/data";
+import { addExpense, listCategories, listCycles, listExpenses } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
 import { NO_FILTERS } from "@/domain/expense-list";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
@@ -31,6 +25,7 @@ import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
 import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { useSnackbarStore } from "@/stores/snackbar.store";
+import type { ExpenseInput } from "@/types";
 
 const TODAY = "2026-11-16";
 

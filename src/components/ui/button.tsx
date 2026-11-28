@@ -1,11 +1,11 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { styled } from "nativewind";
 import { PressableOpacity, PressableScale } from "pressto";
-import type { ComponentProps, ReactNode } from "react";
 
 import { Text, TextClassContext } from "@/components/ui/text";
-import { triggerHaptic, type HapticFeedback } from "@/lib/haptics";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
+import type { ButtonProps } from "@/types";
 
 // Pressto pressables don't take `className` on their own; `styled` maps it
 // onto their `style` prop so NativeWind classes work on them. The default
@@ -72,22 +72,6 @@ const buttonLabelVariants = cva("font-semibold", {
   ],
   defaultVariants: { variant: "default", size: "md" },
 });
-
-export type ButtonProps = Omit<
-  ComponentProps<typeof StyledPressableScale>,
-  "children"
-> &
-  VariantProps<typeof buttonVariants> & {
-    className?: string;
-    labelClassName?: string;
-    /**
-     * Haptic fired on press, not press-in, so a touch that turns into a scroll stays silent.
-     * Defaults to "light"; `false` turns it off.
-     */
-    haptic?: HapticFeedback | false;
-    /** A string is rendered as the button label; anything else is rendered as-is. */
-    children?: ReactNode;
-  };
 
 export function Button({
   variant,

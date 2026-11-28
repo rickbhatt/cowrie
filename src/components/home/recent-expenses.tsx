@@ -4,11 +4,10 @@ import Animated from "react-native-reanimated";
 import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
-import type { ExpenseWithCategory } from "@/data";
-import type { CalendarDate } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
 import { openExpenseDetail } from "@/stores/entry-sheet.store";
+import type { CalendarDate, ExpenseWithCategory } from "@/types";
 
 import { expenseMeta } from "./labels";
 import { SectionHeader } from "./top-categories";

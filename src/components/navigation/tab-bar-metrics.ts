@@ -1,7 +1,11 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** Space above the bar's top edge for the raised "+" and its ring. */
+/** Space above the bar's top edge for the raised "+". */
 export const TAB_BAR_OVERHANG = 16;
+/** Size of the centre "+" (`size-14`). */
+export const ADD_BUTTON_SIZE = 56;
+/** The raised "+" sits this far above its cell. */
+export const ADD_RAISE = 18;
 /** Bar padding above the tabs. */
 export const TAB_BAR_PADDING_TOP = 8;
 /** Height of a tab cell (icon, 4 gap, label). */

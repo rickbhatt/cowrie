@@ -1,11 +1,8 @@
 import { eq, inArray } from "drizzle-orm";
 
-import { cycles, type NewCycle } from "../models/cycles.models";
-import type { Executor } from "../types";
+import type { CycleChanges, Executor, NewCycle } from "@/types";
 
-export type CycleChanges = Partial<
-  Pick<NewCycle, "startDate" | "endDate" | "budgetPaise">
->;
+import { cycles } from "../models/cycles.models";
 
 /*
  * Cycles are never deleted by the user: the current cycle's end moves and new ones are

@@ -12,17 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
-import {
-  setCycleBudget,
-  setDefaultBudget,
-  useDefaultBudget,
-  type CycleOverview,
-} from "@/data";
+import { setCycleBudget, setDefaultBudget, useDefaultBudget } from "@/data";
 import { budgetStatus } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
-import { formatINR, type Paise } from "@/domain/money";
+import { formatINR } from "@/domain/money";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type { BudgetTarget, Paise } from "@/types";
 
 import {
   BUDGET_HELPER,
@@ -30,10 +26,6 @@ import {
   budgetSavedMessage,
   budgetSheetBadge,
 } from "./labels";
-
-/** Whose budget the sheet sets: one cycle's (Home, Settings › This cycle) or the default. */
-export type BudgetTarget =
-  { kind: "cycle"; overview: CycleOverview } | { kind: "default" };
 
 type BudgetForm = {
   amountText: string;

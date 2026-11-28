@@ -1,12 +1,9 @@
-import type { Ledger } from "@/db/models/ledgers.models";
 import * as queries from "@/db/queries/ledgers.queries";
-import type { Executor } from "@/db/types";
+import type { Executor, Ledger } from "@/types";
 
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-export type { Ledger };
 
 export function readActiveLedger(db: Executor): Ledger {
   const { ledgerId } = getSession(db);

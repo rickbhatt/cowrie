@@ -1,11 +1,12 @@
 import { create } from "zustand";
 
-import type { PaymentMethod } from "@/domain/entries";
-import { NO_FILTERS, type ExpenseFilters } from "@/domain/expense-list";
-import type { Paise } from "@/domain/money";
-
-/** The Expenses filter chips, each with its own sheet. */
-export type ExpenseFilterSheet = "category" | "payment" | "amount";
+import { NO_FILTERS } from "@/domain/expense-list";
+import type {
+  ExpenseFilters,
+  ExpenseFilterSheet,
+  Paise,
+  PaymentMethod,
+} from "@/types";
 
 type ExpenseFiltersStore = {
   search: string;

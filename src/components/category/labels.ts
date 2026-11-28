@@ -1,10 +1,6 @@
-/*
- * Copy for the category drill-down, as pure functions of the data so every state is
- * unit-tested.
- */
-import type { BadgeTone } from "@/components/home/labels";
 import { money } from "@/components/home/labels";
-import { formatPercent, type MoneyDelta } from "@/domain/analytics";
+import { formatPercent } from "@/domain/analytics";
+import type { BadgeTone, MoneyDelta } from "@/types";
 
 /** "14 expenses this cycle", "1 expense this cycle", "No expenses this cycle". */
 export function categoryCountLabel(count: number): string {

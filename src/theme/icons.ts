@@ -1,4 +1,4 @@
-import type { DynamicIconProps } from "@/components/dynamic-icon";
+import type { DynamicIconProps } from "@/types";
 
 type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 
@@ -9,13 +9,19 @@ type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
  */
 export const ICONS = {
   about: { family: "Ionicons", name: "information-circle-outline" },
+  account: { family: "Ionicons", name: "person-circle-outline" },
   add: { family: "Ionicons", name: "add" },
   alert: { family: "Ionicons", name: "alert-circle-outline" },
   appearance: { family: "Ionicons", name: "contrast-outline" },
   back: { family: "Ionicons", name: "chevron-back" },
+  backup: { family: "Ionicons", name: "archive-outline" },
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
+  cloud: { family: "Ionicons", name: "cloud-outline" },
+  cloudDone: { family: "Ionicons", name: "cloud-done-outline" },
+  cloudOff: { family: "Ionicons", name: "cloud-offline-outline" },
+  cloudUpload: { family: "Ionicons", name: "cloud-upload-outline" },
   chevronDown: { family: "Ionicons", name: "chevron-down" },
   chevronRight: { family: "Ionicons", name: "chevron-forward" },
   close: { family: "Ionicons", name: "close" },
@@ -34,9 +40,8 @@ export const ICONS = {
   note: { family: "Ionicons", name: "pencil-outline" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
+  restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },
   settings: { family: "Ionicons", name: "settings-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;
-
-export type AppIcon = keyof typeof ICONS;

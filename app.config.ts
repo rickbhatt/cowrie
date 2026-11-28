@@ -6,10 +6,10 @@ import { ConfigContext, ExpoConfig } from "expo/config";
 // builds install side by side on one phone.
 const variant = process.env.APP_VARIANT;
 
-const BASE_ID = "com.ritankar.wallettrace";
-const BASE_NAME = "WalletTrace";
+const BASE_ID = "com.ritankar.cowrie";
+const BASE_NAME = "Cowrie";
 
-const EAS_PROJECT_ID = "f0b4c120-0a12-42f2-95fd-478f259d5399";
+const EAS_PROJECT_ID = "96bf9783-8f8c-467d-b1ce-f5b581c661b6";
 
 const getUniqueIdentifier = () => {
   switch (variant) {
@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.3.0";
+const PREVIEW_VERSION = "1.5.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -45,8 +45,7 @@ const getAppVersion = () =>
     : PRODUCTION_VERSION;
 
 // Manrope (assets/fonts), embedded at build time as one "Manrope" family so fontWeight picks
-// the face on both platforms (iOS reads the family from the files; Android needs the
-// definitions).
+// the face.
 const MANROPE_WEIGHTS = [
   ["Regular", 400],
   ["Medium", 500],
@@ -61,22 +60,20 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // app.json doesn't get silently ignored.
   ...config,
   name: getAppName(),
-  slug: "wallet-trace", // must match the EAS project slug
+  slug: "cowrie", // must match the EAS project slug
   version: getAppVersion(),
+  // Android only for now; iOS and web are off until they're set up.
+  platforms: ["android"],
   orientation: "portrait",
-  icon: "./assets/images/icon.png",
-  scheme: "wallettrace",
+  icon: "./assets/images/cowrie-adaptive-icon.png",
+  scheme: "cowrie",
   userInterfaceStyle: "automatic",
-  ios: {
-    icon: "./assets/expo.icon",
-    bundleIdentifier: getUniqueIdentifier(),
-  },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#E6F4FE",
-      foregroundImage: "./assets/images/android-icon-foreground.png",
-      backgroundImage: "./assets/images/android-icon-background.png",
-      monochromeImage: "./assets/images/android-icon-monochrome.png",
+      // Theme brand (COLORS.light.brand).
+      backgroundColor: "#4B3FE0",
+      foregroundImage: "./assets/images/cowrie-adaptive-icon.png",
+      monochromeImage: "./assets/images/cowrie-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
     package: getUniqueIdentifier(),
@@ -85,13 +82,24 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-sqlite",
+    // Sign-in for Drive backups (Android needs no options; iOS is off).
+    "@react-native-google-signin/google-signin",
+    // Local notifications only (backup progress); no push.
+    // Status-bar icon: the cowrie as a white silhouette (Android tints it); accent is the
+    // theme brand (COLORS.light.brand).
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/cowrie-notification-icon.png",
+        color: "#4B3FE0",
+      },
+    ],
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
     // tab bar's colour shows through; ThemeProvider sets the button colour per theme.
     ["expo-navigation-bar", { enforceContrast: false }],
     [
       "expo-font",
       {
-        ios: { fonts: MANROPE_WEIGHTS.map(([face]) => manropePath(face)) },
         android: {
           fonts: [
             {
@@ -108,9 +116,11 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#208AEF",
-        image: "./assets/images/splash-icon.png",
-        imageWidth: 76,
+        // The app's background (COLORS.*.background), so launch blends into the first screen.
+        backgroundColor: "#F6F6F3",
+        image: "./assets/images/cowrie-splash-icon.png",
+        imageWidth: 200,
+        dark: { backgroundColor: "#0B0B0D" },
       },
     ],
     [

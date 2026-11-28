@@ -19,7 +19,8 @@ const androidCommands = codegenNativeCommands<{
 
 /**
  * Writes `text` into an uncontrolled TextInput as of the keystroke numbered `eventCount`
- * (native ignores it if more was typed since). Leaves the caret where it is.
+ * (native ignores it if more was typed since), with the caret at `caret`, or left where it
+ * is when that's omitted.
  *
  * Android uses the `setTextAndSelection` command because `setNativeProps({ text })` goes
  * through the shadow tree, which skips a text equal to the last one written from JS
@@ -30,11 +31,16 @@ export function setNativeText(
   input: TextInputInstance | null,
   text: string,
   eventCount: number,
+  caret?: number,
 ) {
   if (!input) return;
   if (Platform.OS === "android") {
-    androidCommands.setTextAndSelection(input, eventCount, text, -1, -1);
+    // Text and caret in one command: moving the caret afterwards let it flick to the old
+    // index first, and the keyboard could keep that one.
+    const at = caret ?? -1;
+    androidCommands.setTextAndSelection(input, eventCount, text, at, at);
   } else {
     input.setNativeProps({ text, mostRecentEventCount: eventCount });
+    if (caret !== undefined) input.setSelection?.(caret, caret);
   }
 }

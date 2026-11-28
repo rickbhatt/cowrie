@@ -1,4 +1,5 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
+import type { ThemePreference } from "@/types";
 
 import { getActiveLedger } from "./ledgers";
 import {
@@ -6,7 +7,6 @@ import {
   getThemePreference,
   setDefaultBudget,
   setThemePreference,
-  type ThemePreference,
 } from "./settings";
 import { setupData } from "./test-utils";
 

@@ -21,18 +21,12 @@ import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-input";
-import {
-  useCategories,
-  useCycleExpenses,
-  useToday,
-  type ExpenseWithCategory,
-} from "@/data";
+import { useCategories, useCycleExpenses, useToday } from "@/data";
 import { cycleStatus } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
 import {
   filterExpenses,
   groupByDay,
-  type DayGroup,
   hasFilters,
   totalPaise,
 } from "@/domain/expense-list";
@@ -45,6 +39,7 @@ import {
 import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { ICONS } from "@/theme";
+import type { DayGroup, ExpenseWithCategory } from "@/types";
 
 /** Space between the header pieces and between day groups (canvas: 14). */
 const GAP = 14;

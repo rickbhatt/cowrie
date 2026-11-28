@@ -9,9 +9,10 @@ import {
   sql,
 } from "drizzle-orm";
 
+import type { DateRange, DeletedOption, Executor, ExpenseQuery } from "@/types";
+
 import { categories } from "../models/categories.models";
 import { expenses } from "../models/expenses.models";
-import type { DateRange, DeletedOption, Executor } from "../types";
 
 /** The category fields an expense row shows (name, icon, colour). */
 const categoryColumns = {
@@ -34,12 +35,6 @@ function expenseFilter(
     includeDeleted ? undefined : isNull(expenses.deletedAt),
   );
 }
-
-export type ExpenseQuery = DateRange &
-  DeletedOption & {
-    /** Only this category's expenses (category drill-down). */
-    categoryId?: string;
-  };
 
 /**
  * A ledger's expenses with their category, newest first (by date, then by when they
@@ -66,8 +61,6 @@ export function listExpenses(
     .orderBy(desc(expenses.date), desc(expenses.createdAt))
     .all();
 }
-
-export type ExpenseWithCategory = ReturnType<typeof listExpenses>[number];
 
 /** One expense with its category, soft-deleted or not (edit sheet, Undo). */
 export function getExpense(db: Executor, id: string) {

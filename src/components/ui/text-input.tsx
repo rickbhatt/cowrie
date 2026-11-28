@@ -10,10 +10,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentRef,
   type ReactNode,
-  type Ref,
 } from "react";
 import {
   TextInput as RNTextInput,
@@ -21,32 +18,14 @@ import {
   type TextInputChangeEvent,
 } from "react-native";
 
-import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { useSheetState } from "@/components/ui/sheet-state";
 import { setNativeText } from "@/lib/native-text";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
+import type { DynamicIconProps, TextInputProps, TextInputRef } from "@/types";
 
 const StyledSheetTextInput = styled(BottomSheetTextInput);
-
-export type TextInputRef = ComponentRef<typeof RNTextInput>;
-
-export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
-  className?: string;
-  ref?: Ref<TextInputRef>;
-  /**
-   * Reformats what was typed (e.g. Indian grouping). The field shows the result straight
-   * away, and `onChangeText` gets it instead of the raw text.
-   */
-  format?: (raw: string) => string;
-  /**
-   * Called with the text the field shows each time it changes: every keystroke (after
-   * `format`) and every write of a `value` set from outside. Unlike `onChangeText` it runs
-   * straight away, not as a transition, so a parent can keep something in step with the field
-   * (the amount field sizes itself from a copy of its text).
-   */
-  onShownText?: (text: string) => void;
-};
 
 /** A write of a `value` set from outside: the text it replaced, and as of which keystroke. */
 type OutsideWrite = { from: string; to: string; atEvent: number };
@@ -69,6 +48,45 @@ export function replayOnto(raw: string, { from, to }: OutsideWrite): string {
     return to + raw.slice(from.length);
   }
   return raw;
+}
+
+/** Grouping commas: the characters a format adds and drops as the digits change. */
+const isKept = (ch: string) => ch !== ",";
+
+function countKept(text: string): number {
+  let n = 0;
+  for (const ch of text) if (isKept(ch)) n += 1;
+  return n;
+}
+
+/**
+ * Where the caret goes once a keystroke's text is formatted: after the edit, with as many
+ * characters after it (commas aside) as before formatting. Native would keep the caret's old
+ * index while commas came and went, so deleting the "2" of "1,234.5" left it inside "13|4.5"
+ * instead of "1|34.5". The edit is where `before` and `raw` differ; the caret sits at its end.
+ */
+export function caretAfterFormat(
+  before: string,
+  raw: string,
+  formatted: string,
+): number {
+  let prefix = 0;
+  const shorter = Math.min(before.length, raw.length);
+  while (prefix < shorter && before[prefix] === raw[prefix]) prefix += 1;
+  let suffix = 0;
+  while (
+    suffix < shorter - prefix &&
+    before[before.length - 1 - suffix] === raw[raw.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+  let keptAfter = countKept(raw.slice(raw.length - suffix));
+  let caret = formatted.length;
+  while (caret > 0 && keptAfter > 0) {
+    caret -= 1;
+    if (isKept(formatted[caret])) keptAfter -= 1;
+  }
+  return caret;
 }
 
 /**
@@ -100,10 +118,11 @@ function useNativeOwnedText(
 ): Pick<TextInputProps, "defaultValue" | "onChangeText" | "onChange"> | null {
   const owned = value !== undefined;
   /**
-   * The text the field mounts with. It must not follow `value`: React Native passes
-   * `defaultValue` to native as the text, so a changing one is a controlled write in disguise.
+   * The text the field mounts with. It follows `value` only until the first keystroke: React
+   * Native passes `defaultValue` to native as the text, so changing it is a controlled write
+   * in disguise (see the outside write below for why it must, before then).
    */
-  const [initialText] = useState(value);
+  const [mountText, setMountText] = useState(value);
   /** What the native field shows right now. */
   const nativeText = useRef(value ?? "");
   /**
@@ -124,14 +143,14 @@ function useNativeOwnedText(
   });
 
   /**
-   * Shows `text` in the native field, as of the keystroke numbered `atEvent`. Native applies a
-   * text write only with that count, and ignores it if more was typed since (the next
-   * keystroke formats again), so a write can't drop letters.
+   * Shows `text` in the native field, as of the keystroke numbered `atEvent`, with the caret at
+   * `caret` (or where it is). Native applies a text write only with that count, and ignores it
+   * if more was typed since (the next keystroke formats again), so a write can't drop letters.
    */
   const writeNative = useCallback(
-    (text: string, atEvent = eventCount.current) => {
+    (text: string, atEvent = eventCount.current, caret?: number) => {
       nativeText.current = text;
-      setNativeText(inputRef.current, text, atEvent);
+      setNativeText(inputRef.current, text, atEvent, caret);
     },
     [inputRef],
   );
@@ -153,13 +172,20 @@ function useNativeOwnedText(
         atEvent: eventCount.current,
       };
       writeNative(value);
+      // Native keeps the text a field mounted with in the shadow tree's state, which a write
+      // doesn't touch. Before the first keystroke native's event count is still 0, so the
+      // next state update (any re-layout) puts that text back over the write: the amount
+      // field, remounted with the amount after More (all categories), kept the old amount
+      // when Save & add another cleared it. Moving the mount text updates that state too.
+      // Once typing starts native's count is ahead of the state's, and the write holds.
+      if (eventCount.current === 0) setMountText(value);
       onShownTextRef.current?.(value);
     }
   }, [value, writeNative]);
 
   if (!owned) return null;
   return {
-    defaultValue: initialText,
+    defaultValue: mountText,
     // React Native calls onChange (with the keystroke's count) just before onChangeText.
     onChange: (event: TextInputChangeEvent) => {
       eventCount.current = event.nativeEvent.eventCount;
@@ -179,7 +205,14 @@ function useNativeOwnedText(
             : { from: raw, to: text, atEvent: eventCount.current };
       }
       if (text === raw) nativeText.current = raw;
-      else writeNative(text);
+      else {
+        // Keep the caret by the edit as commas come and go (a replayed text has none).
+        const caret =
+          typed === raw
+            ? caretAfterFormat(nativeText.current, raw, text)
+            : undefined;
+        writeNative(text, eventCount.current, caret);
+      }
       onShownText?.(text);
       reported.current.push(text);
       if (onChangeText) {

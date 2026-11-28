@@ -42,7 +42,7 @@ const textVariants = cva(
         large: "text-lg font-semibold",
         small: "text-sm font-medium leading-none",
         muted: "text-muted-foreground text-sm",
-        // WalletTrace type scale (design canvas).
+        // Cowrie type scale (design canvas).
         ...TYPE_SCALE,
       },
     },

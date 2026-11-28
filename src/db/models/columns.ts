@@ -1,9 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  integer,
-  text,
-  type AnySQLiteColumn,
-} from "drizzle-orm/sqlite-core";
+import { integer, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /*
  * Column helpers shared by the models. Kept free of Expo imports: drizzle-kit loads the

@@ -6,7 +6,7 @@
 @import "tw-animate-css";
 
 /*
- * WalletTrace design tokens (design canvas: Components.dc.html).
+ * Cowrie design tokens (design canvas: Components.dc.html).
  * The colour values are mirrored in src/theme/colors.ts; src/theme/tokens.test.ts fails if
  * the two drift. Edit both together.
  *

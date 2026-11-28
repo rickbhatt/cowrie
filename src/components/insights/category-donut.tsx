@@ -7,11 +7,10 @@ import { money } from "@/components/home/labels";
 import { Button, StyledPressableOpacity } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
-import type { CategorySpending } from "@/data";
 import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
-import type { Paise } from "@/domain/money";
 import { useTween } from "@/lib/use-tween";
 import { categoryColor, ICONS, useColorScheme, useThemeColors } from "@/theme";
+import type { CategorySpending, Paise } from "@/types";
 
 import { donutSegments, mixSegments, sweptLength } from "./chart-math";
 import { InsightsSection } from "./section";

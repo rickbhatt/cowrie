@@ -1,12 +1,9 @@
 import { eq } from "drizzle-orm";
 
-import { categories, type NewCategory } from "../models/categories.models";
-import type { Executor } from "../types";
-import { restore, softDelete } from "./soft-delete";
+import type { CategoryRowChanges, Executor, NewCategory } from "@/types";
 
-export type CategoryChanges = Partial<
-  Pick<NewCategory, "name" | "icon" | "color" | "sortOrder" | "isHidden">
->;
+import { categories } from "../models/categories.models";
+import { restore, softDelete } from "./soft-delete";
 
 export function insertCategory(db: Executor, values: NewCategory): void {
   db.insert(categories).values(values).run();
@@ -16,7 +13,7 @@ export function insertCategory(db: Executor, values: NewCategory): void {
 export function updateCategory(
   db: Executor,
   id: string,
-  changes: CategoryChanges,
+  changes: CategoryRowChanges,
 ): boolean {
   return (
     db.update(categories).set(changes).where(eq(categories.id, id)).run()

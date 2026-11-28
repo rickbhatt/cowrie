@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createRef } from "react";
 
+import type { TextInputRef } from "@/types";
+
 import { AmountInput } from "./amount-input";
-import type { TextInputRef } from "./text-input";
 
 jest.mock("@gorhom/bottom-sheet", () =>
   jest.requireActual("@gorhom/bottom-sheet/mock"),

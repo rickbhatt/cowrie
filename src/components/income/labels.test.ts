@@ -1,3 +1,5 @@
+import type { ListedIncome } from "@/types";
+
 import {
   deleteIncomeDescription,
   emptyIncomeDescription,
@@ -6,7 +8,6 @@ import {
   incomeRowText,
   incomeSheetTitle,
   incomeTitle,
-  type ListedIncome,
 } from "./labels";
 
 const income = (overrides: Partial<ListedIncome> = {}): ListedIncome => ({

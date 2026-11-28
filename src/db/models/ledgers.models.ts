@@ -53,8 +53,3 @@ export const ledgerMembers = sqliteTable(
     check("ledger_members_role", sql`${t.role} IN ('owner', 'member')`),
   ],
 );
-
-export type Ledger = typeof ledgers.$inferSelect;
-export type NewLedger = typeof ledgers.$inferInsert;
-export type LedgerMember = typeof ledgerMembers.$inferSelect;
-export type NewLedgerMember = typeof ledgerMembers.$inferInsert;

@@ -8,11 +8,11 @@ import { Badge } from "@/components/ui/chip";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import type { CategoryDetail } from "@/data";
-import { cycleAxisLabels, type CalendarDate } from "@/domain/dates";
+import { cycleAxisLabels } from "@/domain/dates";
 import { formatINR, formatINRCompact } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
 import { useCategoryColor } from "@/theme";
+import type { CalendarDate, CategoryDetail } from "@/types";
 
 import {
   categoryCountLabel,

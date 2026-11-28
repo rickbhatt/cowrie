@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import { toCalendarDate, type CalendarDate } from "@/domain/dates";
+import { toCalendarDate } from "@/domain/dates";
+import type { CalendarDate } from "@/types";
 
 /** Milliseconds until just after the next local midnight. */
 function msUntilTomorrow(now: Date): number {

@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 
-import { settings, type SettingKey } from "../models/settings.models";
-import type { Executor } from "../types";
+import type { Executor, SettingKey } from "@/types";
+
+import { settings } from "../models/settings.models";
 
 /** A setting's raw value, or undefined when it isn't set. */
 export function getSetting(db: Executor, key: SettingKey): string | undefined {

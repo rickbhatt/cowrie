@@ -1,6 +1,8 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
 
-import { COLORS, type ColorScheme } from "./colors";
+import type { ColorScheme } from "@/types";
+
+import { COLORS } from "./colors";
 
 /** React Navigation themes built from the colour tokens. */
 export const NAV_THEME: Record<ColorScheme, Theme> = {

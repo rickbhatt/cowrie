@@ -1,19 +1,14 @@
 import { useState, type Ref } from "react";
 import { View } from "react-native";
 
-import { TextInput, type TextInputRef } from "@/components/ui/text-input";
+import { TextInput } from "@/components/ui/text-input";
 import { Text } from "@/components/ui/text";
-import {
-  formatAmountInput,
-  parseRupees,
-  RUPEE,
-  type Paise,
-} from "@/domain/money";
+import { formatAmountInput, parseRupees, RUPEE } from "@/domain/money";
 import { cn } from "@/lib/utils";
+import type { Paise, TextInputRef } from "@/types";
 
 /** The amount's type: shared by the field and the hidden copy that sizes it. */
-const AMOUNT_TEXT =
-  "text-[54px] font-extrabold tracking-[-2px] tabular-nums";
+const AMOUNT_TEXT = "text-[54px] font-extrabold tracking-[-2px] tabular-nums";
 
 /**
  * The big amount field of the Add/Edit sheets: "₹" then the amount in 54 ExtraBold, centred,

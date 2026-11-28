@@ -1,10 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import {
-  BudgetSheet,
-  type BudgetTarget,
-} from "@/components/budget/budget-sheet";
+import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { money } from "@/components/home/labels";
 import { budgetValue, thisCycleLabel } from "@/components/settings/labels";
 import {
@@ -24,6 +21,7 @@ import {
   useToday,
 } from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import type { BudgetTarget } from "@/types";
 
 /**
  * Settings → Income & budget: this cycle's income and budget, and the budget new cycles

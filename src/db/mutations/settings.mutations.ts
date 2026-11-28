@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 
-import { settings, type SettingKey } from "../models/settings.models";
-import type { Executor } from "../types";
+import type { Executor, SettingKey } from "@/types";
+
+import { settings } from "../models/settings.models";
 
 /** Inserts or replaces a setting. */
 export function setSetting(db: Executor, key: SettingKey, value: string): void {

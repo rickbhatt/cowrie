@@ -17,22 +17,11 @@ import {
   formatINR,
   parseRupees,
   RUPEE,
-  type Paise,
 } from "@/domain/money";
-import {
-  useExpenseFiltersStore,
-  type ExpenseFilterSheet,
-} from "@/stores/expense-filters.store";
+import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
+import type { ExpenseFilterSheet, FilterCategory, Paise } from "@/types";
 
 import { showResultsLabel } from "./labels";
-
-/** A category the Category filter offers. */
-export type FilterCategory = {
-  id: string;
-  name: string;
-  icon: string;
-  color: string;
-};
 
 const TITLES: Record<ExpenseFilterSheet, string> = {
   category: "Category",

@@ -14,12 +14,13 @@ import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ICONS, useCategoryColor, type AppIcon } from "@/theme";
-import type { CategoryColor } from "@/theme/categories";
+import { ICONS, useCategoryColor } from "@/theme";
+import type { AppIcon, CategoryColor } from "@/types";
 
 /**
  * A Settings hub row: a tinted icon tile, the section's name with a one-line summary under
- * it (or a value on the right), and a chevron. Opens the section's screen.
+ * it (or a value on the right), and a chevron. Opens the section's screen; without the
+ * chevron it runs an action instead.
  */
 export function SettingsLinkRow({
   icon,
@@ -27,6 +28,7 @@ export function SettingsLinkRow({
   title,
   subtitle,
   value,
+  chevron = true,
   onPress,
 }: {
   icon: AppIcon;
@@ -35,6 +37,7 @@ export function SettingsLinkRow({
   title: string;
   subtitle?: string;
   value?: string;
+  chevron?: boolean;
   onPress: () => void;
 }) {
   const { fg, soft } = useCategoryColor(hue);
@@ -43,7 +46,7 @@ export function SettingsLinkRow({
       title={title}
       subtitle={subtitle}
       value={value}
-      chevron
+      chevron={chevron}
       onPress={onPress}
       leading={
         <IconTile

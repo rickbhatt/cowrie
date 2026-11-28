@@ -15,12 +15,39 @@ export const SETTING_KEYS = {
   defaultBudgetPaise: "default_budget_paise",
   /** Theme override: "light" or "dark"; absent = follow the system. */
   themePreference: "theme_preference",
+  /** Only inside a backup file: when it was exported (ISO). Removed when it's restored. */
+  backupExportedAt: "backup_exported_at",
+  /** Set in a restored backup; the next launch says "Backup restored" and removes it. */
+  backupRestored: "backup_restored",
+  /** The Google account backups go to (its email); absent = none connected. */
+  googleAccountEmail: "google_account_email",
+  /** The backup file in that account's Drive appDataFolder this phone backs up to. */
+  driveFileId: "drive_file_id",
+  /** When the Drive file was last written (ISO), and its size in bytes. */
+  driveBackupAt: "drive_backup_at",
+  driveBackupSize: "drive_backup_size",
+  /** "running", "success" or "failed"; absent = no backup tried yet. */
+  driveBackupStatus: "drive_backup_status",
+  /** Why the latest backup failed, written for the user. */
+  driveBackupError: "drive_backup_error",
+  /** "1" when daily auto backup is off; absent = on. */
+  autoBackupOff: "auto_backup_off",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
   devSampleExpenseIds: "dev_sample_expense_ids",
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */
   devSampleHistory: "dev_sample_history",
 } as const;
 
-export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
-
-export type Setting = typeof settings.$inferSelect;
+/**
+ * The Google Drive backup state. It describes this phone, not the data: a backup file never
+ * carries it (it's taken out of the copy), and a restore keeps this phone's.
+ */
+export const DRIVE_SETTING_KEYS = [
+  SETTING_KEYS.googleAccountEmail,
+  SETTING_KEYS.driveFileId,
+  SETTING_KEYS.driveBackupAt,
+  SETTING_KEYS.driveBackupSize,
+  SETTING_KEYS.driveBackupStatus,
+  SETTING_KEYS.driveBackupError,
+  SETTING_KEYS.autoBackupOff,
+] as const;

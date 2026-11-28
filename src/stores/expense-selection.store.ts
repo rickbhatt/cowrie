@@ -1,9 +1,6 @@
 import { create } from "zustand";
 
-import type { Paise } from "@/domain/money";
-
-/** What select mode keeps about an expense: its id and amount, for the bar's total. */
-export type SelectableExpense = { id: string; amountPaise: Paise };
+import type { Paise, SelectableExpense } from "@/types";
 
 type ExpenseSelectionStore = {
   /** Selected expenses, id → amount. Empty = not in select mode. */

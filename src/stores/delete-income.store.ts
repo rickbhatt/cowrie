@@ -1,12 +1,6 @@
 import { create } from "zustand";
 
-import type { Income } from "@/data";
-
-/** What the confirmation shows about the income, plus its id to delete. */
-export type IncomeToDelete = Pick<
-  Income,
-  "id" | "amountPaise" | "date" | "note"
->;
+import type { IncomeToDelete } from "@/types";
 
 type DeleteIncomeStore = {
   /** The income waiting for confirmation; null when the dialog is closed. */

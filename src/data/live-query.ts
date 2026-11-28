@@ -5,9 +5,9 @@ import {
   type DependencyList,
 } from "react";
 
-import type { Db } from "@/db/types";
+import type { DataTable, Db } from "@/types";
 
-import { getVersion, subscribe, type DataTable } from "./changes";
+import { getVersion, subscribe } from "./changes";
 import { getDatabase } from "./database";
 
 /**

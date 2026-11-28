@@ -1,10 +1,11 @@
 import { View } from "react-native";
 
-import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
+import type { DynamicIconProps } from "@/types";
 
 /**
  * Empty screen body (Expenses · Empty): a 96 brand-soft tile with a 40 line icon, a 22 title,
