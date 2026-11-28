@@ -17,6 +17,7 @@ import { getDatabase, setBackupCloud } from "./database";
 import {
   AUTO_BACKUP_INTERVAL_MS,
   autoBackupIfDue,
+  checkDriveAfterConnect,
   connectGoogleAccount,
   deleteDriveBackup,
   disconnectGoogleAccount,
@@ -28,6 +29,7 @@ import {
   runBackup,
   setAutoBackup,
   skipDriveBackup,
+  waitForBackup,
 } from "./drive-backup";
 import { addExpense, deleteExpense, listExpenses } from "./expenses";
 import { getThemePreference, setThemePreference } from "./settings";
@@ -302,6 +304,66 @@ describe("autoBackupIfDue", () => {
     expect(getDriveBackupState().fileId).toBe(other.id);
     expect(cloud.files.get(other.id)!.modifiedTime).not.toEqual(
       other.modifiedTime,
+    );
+  });
+});
+
+describe("checkDriveAfterConnect", () => {
+  it("does nothing on a fresh phone with no backup on Drive", async () => {
+    const { cloud } = await setup();
+    expect(await checkDriveAfterConnect(NOW)).toBeNull();
+    await waitForBackup();
+    expect(cloud.files.size).toBe(0);
+  });
+
+  it("starts the first backup without asking when there's data and no backup", async () => {
+    const { cloud } = await setup();
+    addExpense(expense());
+
+    expect(await checkDriveAfterConnect(NOW)).toBeNull();
+    await waitForBackup();
+    expect(cloud.files.size).toBe(1);
+    expect(getDriveBackupState().status).toBe("success");
+  });
+
+  it("asks to restore an old phone's backup, even with data here, and uploads nothing", async () => {
+    const { cloud } = await setup();
+    const other = await setupOtherPhoneBackup(cloud);
+    addExpense(expense());
+    const upload = jest.spyOn(cloud.api, "upload");
+
+    expect(await checkDriveAfterConnect(NOW)).toEqual({
+      account: ME,
+      file: other,
+    });
+    await waitForBackup();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("backs up to this phone's own backup only once a day has passed", async () => {
+    const { cloud } = await setup();
+    addExpense(expense());
+    await runBackup();
+    const last = getDriveBackupState().lastBackupAt!;
+    const upload = jest.spyOn(cloud.api, "upload");
+
+    const early = new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS - 1);
+    expect(await checkDriveAfterConnect(early)).toBeNull();
+    await waitForBackup();
+    expect(upload).not.toHaveBeenCalled();
+
+    const due = new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS);
+    expect(await checkDriveAfterConnect(due)).toBeNull();
+    await waitForBackup();
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("says why Drive couldn't be checked", async () => {
+    const { cloud } = await setup();
+    cloud.flags.online = false;
+    jest.spyOn(cloud.api, "findBackup").mockRejectedValue(new Error("network"));
+    await expect(checkDriveAfterConnect(NOW)).rejects.toThrow(
+      "You’re offline. Connect to the internet and try again.",
     );
   });
 });

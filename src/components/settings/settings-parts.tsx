@@ -78,6 +78,7 @@ export function SettingsPage({
   children,
   className,
   action,
+  back = true,
   scrollEnabled = true,
 }: {
   title: string;
@@ -85,6 +86,8 @@ export function SettingsPage({
   className?: string;
   /** A 44 px button opposite Back. */
   action?: ReactNode;
+  /** Off on a screen the user must decide on before leaving. */
+  back?: boolean;
   /** Off while a row is being dragged. */
   scrollEnabled?: boolean;
 }) {
@@ -107,7 +110,7 @@ export function SettingsPage({
         scrollEnabled={scrollEnabled}
       >
         <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
-          <BackButton onPress={goBack} />
+          {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
           <Text role="heading" className="text-[17px] font-extrabold">
             {title}
           </Text>

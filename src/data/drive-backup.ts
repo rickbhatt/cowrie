@@ -278,20 +278,40 @@ export async function hasUnadoptedDriveBackup(): Promise<boolean> {
  */
 export async function autoBackupIfDue(now: Date = new Date()): Promise<void> {
   if (!getBackupCloud().isSignedIn()) return;
-  const state = getDriveBackupState();
-  if (!state.autoBackup || state.status === "running") return;
-  if (state.lastBackupAt) {
-    if (
-      now.getTime() - state.lastBackupAt.getTime() <
-      AUTO_BACKUP_INTERVAL_MS
-    ) {
-      return;
-    }
-  } else if (!hasEntries(getDatabase())) {
-    return;
-  }
+  if (!isAutoBackupDue(now)) return;
   if (await hasUnadoptedDriveBackup()) return;
   await runBackup(() => now);
+}
+
+/**
+ * Auto backup is on, none is running, and a day has passed since the last backup (or
+ * there's never been one and there's data). Says nothing about whose backup is on Drive.
+ */
+function isAutoBackupDue(now: Date): boolean {
+  const state = getDriveBackupState();
+  if (!state.autoBackup || state.status === "running") return false;
+  if (state.lastBackupAt) {
+    return (
+      now.getTime() - state.lastBackupAt.getTime() >= AUTO_BACKUP_INTERVAL_MS
+    );
+  }
+  return hasEntries(getDatabase());
+}
+
+/**
+ * Right after connecting an account. If Drive has a backup this phone hasn't backed up to,
+ * restored or skipped (an old phone's), returns it: it must be restored or skipped before
+ * this phone backs up. Otherwise starts the auto backup if it's due (the first backup when
+ * there's data, without asking) and returns null without waiting for it. Throws a
+ * BackupError if Drive can't be reached.
+ */
+export async function checkDriveAfterConnect(
+  now: Date = new Date(),
+): Promise<{ account: GoogleAccount; file: DriveFile } | null> {
+  const { account, file } = await findDriveBackup();
+  if (file && !getDriveBackupState().fileId) return { account, file };
+  if (isAutoBackupDue(now)) void runBackup(() => now);
+  return null;
 }
 
 /** Turns daily auto backup on or off. */

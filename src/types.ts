@@ -505,6 +505,8 @@ export type RestoreParams = {
   size: string;
   modifiedTime: string;
   accountEmail: string;
+  /** "1" right after connecting: restore or skip before leaving (back twice exits). */
+  required?: string;
 };
 
 export type BackupRunResult = { ok: true } | { ok: false; message: string };
