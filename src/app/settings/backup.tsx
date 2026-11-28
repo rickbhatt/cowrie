@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 
 import {
-  pickBackupFile,
-  restartApp,
-  shareBackupFile,
-} from "@/components/settings/backup-file";
-import { restoreDescription } from "@/components/settings/labels";
+  openFindBackup,
+  openRestore,
+} from "@/components/settings/backup-routes";
+import { backupTimeLabel, fileSizeLabel } from "@/components/settings/labels";
 import {
   SettingsFootnote,
   SettingsLinkRow,
@@ -21,26 +22,27 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ListDivider } from "@/components/ui/list-row";
+import { ListDivider, ListRow } from "@/components/ui/list-row";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import {
-  applyRestore,
   BackupError,
-  cancelRestore,
-  exportBackup,
-  prepareRestore,
-  useToday,
+  connectGoogleAccount,
+  deleteDriveBackup,
+  findDriveBackup,
+  getGoogleAccount,
+  runBackup,
+  setAutoBackup,
+  useDriveBackup,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeColors } from "@/theme";
-import type { PreparedRestore } from "@/types";
+import type { GoogleAccount } from "@/types";
 
-/** Long enough to read the failure before the restart. */
-const RESTART_AFTER_FAILURE_MS = 2000;
-
-function showFailure(error: unknown, fallback: string) {
+function showError(error: unknown, fallback: string) {
   triggerHaptic("error");
   showSnackbar({
     message: error instanceof BackupError ? error.message : fallback,
@@ -49,135 +51,241 @@ function showFailure(error: unknown, fallback: string) {
 }
 
 /**
- * Settings → Backup & restore: export a copy of the database through the share sheet, or
- * pick a backup file and, after "Restore this backup?", restore it (this phone's data is
- * merged in) and restart.
+ * Settings → Backup & restore: back up to the connected Google account's Drive (now, or
+ * daily on its own), restore from it, or delete the backup. Without an account it offers
+ * to connect one; connecting looks for a backup to restore, like WhatsApp.
  */
 export default function BackupSettings() {
-  const today = useToday();
+  const router = useRouter();
   const colors = useThemeColors();
-  const [pending, setPending] = useState<PreparedRestore | null>(null);
-  // One file operation at a time (the share sheet and picker can take a while to return).
-  const busy = useRef(false);
-  // Set once the swap starts, so closing the dialog doesn't discard the file being used.
-  const restoring = useRef(false);
+  const state = useDriveBackup();
+  // undefined while the saved sign-in is being restored.
+  const [account, setAccount] = useState<GoogleAccount | null | undefined>();
+  const [busy, setBusy] = useState<"connect" | "check" | "delete" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const running = state.status === "running";
 
-  const run = async (work: () => Promise<void>) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await work();
-    } finally {
-      busy.current = false;
-    }
-  };
-
-  const shareBackup = () =>
-    run(async () => {
-      try {
-        await shareBackupFile(exportBackup(today));
-      } catch (error) {
-        showFailure(error, "Couldn’t export the backup");
-      }
-    });
-
-  const pickBackup = () =>
-    run(async () => {
-      try {
-        const uri = await pickBackupFile();
-        if (uri !== null) setPending(await prepareRestore(uri));
-      } catch (error) {
-        showFailure(error, "Couldn’t open that file");
-      }
-    });
-
-  /*
-   * The prepared file is dropped when the dialog lets go of it without a restore. That
-   * runs as effect cleanup, after the press handler: the dialog's Restore button closes
-   * the dialog (cancel) before calling confirmRestore, so dropping it in cancel would
-   * delete the file the restore is about to swap in.
-   */
   useEffect(() => {
-    if (!pending) return;
+    let cancelled = false;
+    getGoogleAccount().then(
+      (found) => !cancelled && setAccount(found),
+      () => !cancelled && setAccount(null),
+    );
     return () => {
-      if (!restoring.current) cancelRestore(pending);
+      cancelled = true;
     };
-  }, [pending]);
+  }, [state.accountEmail]);
 
-  const cancel = () => {
-    if (restoring.current) return;
-    setPending(null);
-  };
-
-  /**
-   * Swaps the file in and restarts straight away: nothing may read the database once it's
-   * closed. If the swap fails, the old file is back; the user is told, and the restart
-   * opens it unchanged.
-   */
-  const confirmRestore = () => {
-    if (!pending || restoring.current) return;
-    restoring.current = true;
-    const restart = () =>
-      void restartApp({ background: colors.background, spinner: colors.brand });
+  const connect = async () => {
+    setBusy("connect");
     try {
-      applyRestore(pending);
-      restart();
+      const connected = await connectGoogleAccount();
+      if (!connected) return;
+      setAccount(connected);
+      // A phone that hasn't backed up, restored or skipped yet looks for a backup first.
+      openFindBackup(router, { offerBackup: true });
     } catch (error) {
-      showFailure(error, "Couldn’t restore the backup. The app will restart.");
-      setTimeout(restart, RESTART_AFTER_FAILURE_MS);
+      showError(error, "Couldn’t connect your Google account. Try again.");
+    } finally {
+      setBusy(null);
     }
   };
+
+  const backUp = async () => {
+    // First backup from this phone: a backup already on Drive (an old phone's) would be
+    // replaced, so it must be restored or skipped first.
+    if (!state.fileId) {
+      setBusy("check");
+      try {
+        const { account: found, file } = await findDriveBackup();
+        if (file) {
+          showSnackbar({
+            message: "Restore or skip the backup on Google Drive first",
+          });
+          openRestore(router, file, found.email);
+          return;
+        }
+      } catch (error) {
+        showError(error, "Couldn’t reach Google Drive. Try again later.");
+        return;
+      } finally {
+        setBusy(null);
+      }
+    }
+    const result = await runBackup();
+    if (result.ok) {
+      triggerHaptic("medium");
+      showSnackbar({ message: "Backup complete", tone: "success" });
+    } else {
+      showError(new BackupError(result.message), result.message);
+    }
+  };
+
+  const remove = async () => {
+    setConfirmDelete(false);
+    setBusy("delete");
+    try {
+      await deleteDriveBackup();
+      showSnackbar({
+        message: "Backup deleted",
+        tone: "success",
+        icon: "delete",
+      });
+    } catch (error) {
+      showError(
+        error,
+        "Couldn’t delete the backup right now. Try again later.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (account === undefined) {
+    return (
+      <SettingsPage title="Backup & restore">
+        <View className="items-center py-16">
+          <ActivityIndicator color={colors.brand} />
+        </View>
+      </SettingsPage>
+    );
+  }
+
+  if (account === null) {
+    return (
+      <SettingsPage title="Backup & restore">
+        <Card className="items-start">
+          <Text variant="body" className="font-extrabold">
+            Back up to Google Drive
+          </Text>
+          <Text variant="caption" className="leading-[19px]">
+            Connect a Google account to keep a copy of your data on Google
+            Drive, and bring it back on a new phone. Cowrie works the same
+            without one.
+          </Text>
+          <Button
+            size="action"
+            className="mt-1 self-stretch"
+            disabled={busy !== null}
+            onPress={connect}
+          >
+            {busy === "connect" ? "Connecting…" : "Connect Google account"}
+          </Button>
+        </Card>
+        <SettingsFootnote>
+          The backup goes to a private folder on your Drive that only Cowrie can
+          open.
+        </SettingsFootnote>
+      </SettingsPage>
+    );
+  }
+
+  const disabled = running || busy !== null;
+  const lastBackup = state.lastBackupAt
+    ? [
+        backupTimeLabel(state.lastBackupAt, new Date()),
+        state.size !== null ? fileSizeLabel(state.size) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Not backed up yet";
 
   return (
     <SettingsPage title="Backup & restore">
-      <Card variant="list">
-        <SettingsLinkRow
-          icon="export"
-          hue="blue"
-          title="Export backup"
-          subtitle="Save all your data to a file"
-          chevron={false}
-          onPress={shareBackup}
+      <Card className="items-stretch">
+        <View className="gap-0.5">
+          <Text variant="caption">Last backup</Text>
+          <Text variant="body" className="font-extrabold">
+            {running ? "Backing up…" : lastBackup}
+          </Text>
+          {state.status === "failed" && state.error ? (
+            <Text variant="caption" className="text-destructive">
+              {`Latest backup failed. ${state.error}`}
+            </Text>
+          ) : null}
+        </View>
+        <View className="mt-1 flex-row gap-2.5">
+          <Button
+            size="action"
+            className="flex-1"
+            disabled={disabled}
+            onPress={backUp}
+          >
+            {running || busy === "check" ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : null}
+            <Text>{running ? "Backing up…" : "Back up now"}</Text>
+          </Button>
+          <Button
+            variant="tonal"
+            size="action"
+            className="flex-1"
+            disabled={disabled}
+            onPress={() => openFindBackup(router)}
+          >
+            Restore
+          </Button>
+        </View>
+      </Card>
+
+      <Card variant="list" className="mt-2">
+        <ListRow
+          title="Daily auto backup"
+          subtitle="Once a day, when you open Cowrie"
+          className="pl-4"
+          trailing={
+            <Switch
+              checked={state.autoBackup}
+              onCheckedChange={setAutoBackup}
+              disabled={running}
+            />
+          }
         />
         <ListDivider className="ml-[60px]" />
         <SettingsLinkRow
-          icon="restore"
-          hue="teal"
-          title="Restore from a file"
-          subtitle="Bring back your data from a backup"
-          chevron={false}
-          onPress={pickBackup}
+          icon="account"
+          hue="blue"
+          title="Google account"
+          subtitle={account.email}
+          onPress={() => router.push("/settings/account")}
         />
       </Card>
       <SettingsFootnote>
-        A backup holds your cycles, income, expenses, categories and settings.
-        Keep it somewhere off this phone, like Google Drive.
+        The backup holds your cycles, income, expenses, categories and settings,
+        in a private folder on your Drive that only Cowrie can open.
       </SettingsFootnote>
 
-      <AlertDialog
-        open={pending !== null}
-        onOpenChange={(open) => {
-          if (!open) cancel();
-        }}
-      >
-        {pending ? (
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {restoreDescription(pending.preview)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <Text>Cancel</Text>
-              </AlertDialogCancel>
-              <AlertDialogAction onPress={confirmRestore}>
-                <Text>Restore</Text>
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        ) : null}
+      {state.fileId || state.lastBackupAt ? (
+        <Button
+          variant="destructiveSoft"
+          size="action"
+          className="mt-4"
+          disabled={disabled}
+          onPress={() => setConfirmDelete(true)}
+        >
+          {busy === "delete" ? "Deleting…" : "Delete backup"}
+        </Button>
+      ) : null}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete backup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The backup is removed from Google Drive and daily auto backup
+              turns off. The data on this phone stays. You won’t be able to
+              restore this backup on a new phone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onPress={remove}>
+              <Text>Delete</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
     </SettingsPage>
   );

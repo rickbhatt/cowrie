@@ -1,5 +1,5 @@
 import { newId } from "@/db/id";
-import { SETTING_KEYS } from "@/db/models/settings.models";
+import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
@@ -22,7 +22,8 @@ import { getSession } from "./session";
  * - Cycles: the backup's (they must run back to back). This phone's entries fall into them
  *   by date; earlier cycles are added for any entry older than them all. A backup without
  *   cycles takes this phone's.
- * - Settings: the backup's; keys only this phone has are added.
+ * - Settings: the backup's; keys only this phone has are added. The Drive backup state is
+ *   always this phone's (which account it backs up to, and when it last did).
  * - This phone's seeded user and ledger are left out: their entries have moved.
  */
 
@@ -141,6 +142,8 @@ export function mergeLiveData(restored: Db, live: Db): void {
 
     coverEntries(tx, live, mine.ledgerId, to);
 
+    for (const key of DRIVE_SETTING_KEYS)
+      settingMutations.deleteSetting(tx, key);
     const theirKeys = new Set(queries.listSettings(tx).map((s) => s.key));
     for (const setting of queries.listSettings(live)) {
       const key = setting.key as SettingKey;

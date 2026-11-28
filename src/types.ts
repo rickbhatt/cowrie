@@ -466,6 +466,88 @@ export type BackupPreview = {
 /** A backup database file restore has checked and migrated, ready to swap in. */
 export type PreparedRestore = { uri: string; preview: BackupPreview };
 
+// ── data/drive-backup ─────────────────────────────────────────────────────────────────────
+
+/** The backup file in the Drive appDataFolder. */
+export type DriveFile = {
+  id: string;
+  name: string;
+  size: number;
+  modifiedTime: Date;
+};
+
+/** The Google account connected for backups. */
+export type GoogleAccount = {
+  email: string;
+  name: string | null;
+  photo: string | null;
+};
+
+export type DriveBackupStatus = "idle" | "running" | "success" | "failed";
+
+/** Where this phone's Drive backup stands (Settings → Backup & restore). */
+export type DriveBackupState = {
+  accountEmail: string | null;
+  /** The Drive file this phone backs up to; null until it backs up, restores or skips. */
+  fileId: string | null;
+  lastBackupAt: Date | null;
+  size: number | null;
+  status: DriveBackupStatus;
+  /** Why the latest backup failed, for the user. */
+  error: string | null;
+  autoBackup: boolean;
+};
+
+/** The Restore screen's params: the Drive file, as strings. */
+export type RestoreParams = {
+  fileId: string;
+  name: string;
+  size: string;
+  modifiedTime: string;
+  accountEmail: string;
+};
+
+export type BackupRunResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Google Drive and the signed-in account, set by DatabaseGate (Google sign-in and Drive's
+ * REST API) and by tests (in memory), so the data layer stays testable.
+ */
+export type BackupCloud = {
+  /** Whether an account is connected (no network). */
+  isSignedIn: () => boolean;
+  /** The connected account, restoring the session silently; null if none. */
+  getAccount: () => Promise<GoogleAccount | null>;
+  /**
+   * Google's account picker, asking for Drive access; null if the user backs out. Failures
+   * the user can act on throw a BackupError.
+   */
+  signIn: () => Promise<GoogleAccount | null>;
+  /** Revokes Drive access and signs out, so connecting again asks again. */
+  signOut: () => Promise<void>;
+  /** The newest backup file in appDataFolder, if any. */
+  findBackup: () => Promise<DriveFile | null>;
+  /** Creates an empty backup file in appDataFolder; returns its id. */
+  createBackup: () => Promise<string>;
+  /** Writes the local file at `uri` into the Drive file; null if that file is gone. */
+  upload: (fileId: string, uri: string) => Promise<DriveFile | null>;
+  /** Downloads the Drive file to a new local file; returns its uri. */
+  download: (fileId: string) => Promise<string>;
+  /** Deletes the Drive file (already gone counts as deleted). */
+  deleteBackup: (fileId: string) => Promise<void>;
+  /** Whether Google is reachable (to tell "you're offline" from other failures). */
+  isOnline: () => Promise<boolean>;
+};
+
+/** System notifications for a backup in progress and its result (best effort). */
+export type BackupNotifier = {
+  /** Creates the channel and asks for permission (when an account is connected). */
+  setup: () => Promise<void>;
+  started: () => Promise<void>;
+  succeeded: (at: Date) => Promise<void>;
+  failed: () => Promise<void>;
+};
+
 // ── data/categories ───────────────────────────────────────────────────────────────────────
 
 export type CategoryInput = {
@@ -608,7 +690,7 @@ export type BackupDatabase = { db: Db; close: () => void };
 export type BackupFiles = {
   /** Writes a consistent copy of the live database to a new file named `fileName`. */
   snapshot: (fileName: string) => string;
-  /** Moves a picked file (the picker's cache copy) to where restore works on it. */
+  /** Moves a backup file (a downloaded copy in the cache) to where restore works on it. */
   stage: (uri: string) => string;
   open: (uri: string) => BackupDatabase;
   /** Deletes a staged file. */

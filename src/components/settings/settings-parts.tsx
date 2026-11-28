@@ -20,7 +20,7 @@ import type { AppIcon, CategoryColor } from "@/types";
 /**
  * A Settings hub row: a tinted icon tile, the section's name with a one-line summary under
  * it (or a value on the right), and a chevron. Opens the section's screen; without the
- * chevron it runs an action instead (Backup & restore's Export).
+ * chevron it runs an action instead.
  */
 export function SettingsLinkRow({
   icon,

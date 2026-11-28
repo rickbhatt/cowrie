@@ -77,6 +77,9 @@ function AppStack() {
         <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/appearance" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/backup" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/account" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/find-backup" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/restore" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/about" options={HIDDEN_HEADER} />
       </Stack.Protected>
     </Stack>

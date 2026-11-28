@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import {
+  backupRowCaption,
   categoriesRowCaption,
   cycleRowCaption,
   incomeBudgetRowCaption,
@@ -23,6 +24,7 @@ import {
   removeSampleExpenses,
   removeSampleHistory,
   useCategories,
+  useDriveBackup,
   useCycleIncomes,
   useSampleExpenseCount,
   useSampleHistoryCount,
@@ -51,6 +53,7 @@ export default function Settings() {
   const thisCycle = useCycleIncomes(null, today);
   const categories = useCategories();
   const theme = useThemePreference();
+  const backup = useDriveBackup();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
 
   return (
@@ -111,7 +114,7 @@ export default function Settings() {
             icon="backup"
             hue="amber"
             title="Backup & restore"
-            subtitle="Export or restore a file"
+            subtitle={backupRowCaption(backup, new Date())}
             onPress={() => router.push("/settings/backup")}
           />
           <ListDivider className="ml-[60px]" />

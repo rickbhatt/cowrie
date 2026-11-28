@@ -18,13 +18,7 @@ export {
   useCategory,
   useRecentCategoryIds,
 } from "./categories";
-export {
-  applyRestore,
-  cancelRestore,
-  exportBackup,
-  prepareRestore,
-  takeRestoreNotice,
-} from "./backup";
+export { applyRestore, cancelRestore, takeRestoreNotice } from "./backup";
 export { getCategoryDetail, useCategoryDetail } from "./category-detail";
 export { getCycleExpenses, useCycleExpenses } from "./cycle-expenses";
 export { getCycleIncomes, useCycleIncomes } from "./cycle-incomes";
@@ -57,7 +51,25 @@ export {
   useCycles,
   useNeedsFirstCycle,
 } from "./cycles";
-export { setBackupFiles, setDatabase } from "./database";
+export { setBackupCloud, setBackupFiles, setDatabase } from "./database";
+export {
+  AUTO_BACKUP_INTERVAL_MS,
+  autoBackupIfDue,
+  connectGoogleAccount,
+  deleteDriveBackup,
+  disconnectGoogleAccount,
+  findDriveBackup,
+  getDriveBackupState,
+  getGoogleAccount,
+  markInterruptedBackup,
+  prepareDriveRestore,
+  runBackup,
+  setAutoBackup,
+  skipDriveBackup,
+  useAutoBackup,
+  useDriveBackup,
+  waitForBackup,
+} from "./drive-backup";
 export { BackupError, NotFoundError } from "./errors";
 export {
   addExpense,

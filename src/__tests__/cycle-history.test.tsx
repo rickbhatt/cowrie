@@ -2,12 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import CycleHistoryScreen from "@/app/cycles";
-import {
-  addExpense,
-  addIncome,
-  getCycleForDate,
-  listCategories,
-} from "@/data";
+import { addExpense, addIncome, getCycleForDate, listCategories } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 

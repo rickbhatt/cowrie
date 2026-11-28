@@ -3,6 +3,7 @@ import {
   compareDates,
   daysBetween,
   daysInMonth,
+  formatClockTime,
   formatDateRange,
   formatDayHeading,
   formatDayMonth,
@@ -228,5 +229,19 @@ describe("formatMonthSpan", () => {
 
   it("names one month when the cycle stays in it", () => {
     expect(formatMonthSpan("2026-11-01", "2026-11-30")).toBe("Nov");
+  });
+});
+
+describe("formatClockTime", () => {
+  it.each([
+    [0, 0, "12:00 am"],
+    [9, 5, "9:05 am"],
+    [11, 59, "11:59 am"],
+    [12, 30, "12:30 pm"],
+    [23, 1, "11:01 pm"],
+  ])("%i:%i is %s", (hours, minutes, expected) => {
+    expect(formatClockTime(new Date(2026, 10, 28, hours, minutes))).toBe(
+      expected,
+    );
   });
 });

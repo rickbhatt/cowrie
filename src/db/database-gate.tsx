@@ -7,13 +7,18 @@ import { Text } from "@/components/ui/text";
 import {
   ensureCycles,
   getThemePreference,
+  markInterruptedBackup,
+  setBackupCloud,
   setBackupFiles,
   setDatabase,
   takeRestoreNotice,
+  useAutoBackup,
   useCycleKeeper,
   useThemePreference,
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
+import { backupNotifier } from "@/lib/backup-notifications";
+import { googleDriveCloud } from "@/lib/google-drive";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
 
@@ -39,6 +44,8 @@ async function prepareDatabase() {
   seedDatabase(db);
   setDatabase(db);
   setBackupFiles(deviceBackupFiles);
+  setBackupCloud(googleDriveCloud, backupNotifier);
+  markInterruptedBackup();
   ensureCycles(toCalendarDate());
   useThemeStore.getState().setPreference(getThemePreference());
   if (takeRestoreNotice()) {
@@ -54,11 +61,12 @@ function useThemeSync() {
 }
 
 /**
- * Rendered once the database is ready: keeps cycle rows current as days pass and the
- * theme on the saved choice.
+ * Rendered once the database is ready: keeps cycle rows current as days pass, runs the
+ * daily Drive auto backup check, and keeps the theme on the saved choice.
  */
 function Ready({ children }: { children: ReactNode }) {
   useCycleKeeper();
+  useAutoBackup();
   useThemeSync();
   return children;
 }

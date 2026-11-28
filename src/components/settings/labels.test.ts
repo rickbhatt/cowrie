@@ -8,7 +8,9 @@ import {
   cycleRowCaption,
   incomeBudgetRowCaption,
   repeatValue,
-  restoreDescription,
+  backupRowCaption,
+  backupTimeLabel,
+  fileSizeLabel,
   thisCycleLabel,
   versionLabel,
 } from "./labels";
@@ -109,18 +111,50 @@ describe("cycleEndPreview", () => {
   });
 });
 
-describe("restoreDescription", () => {
-  it("says when the backup is from, that this phone's data is kept, and the restart", () => {
-    expect(
-      restoreDescription({ exportedAt: new Date(2026, 10, 26, 18, 30) }),
-    ).toBe(
-      "Backup from 26 Nov 2026. Your data on this phone is kept, and the app restarts.",
+describe("backup labels", () => {
+  const now = new Date(2026, 10, 28, 20, 0);
+
+  it("says when a backup was made, relative to today", () => {
+    expect(backupTimeLabel(new Date(2026, 10, 28, 9, 5), now)).toBe(
+      "Today, 9:05 am",
+    );
+    expect(backupTimeLabel(new Date(2026, 10, 27, 18, 30), now)).toBe(
+      "Yesterday, 6:30 pm",
+    );
+    expect(backupTimeLabel(new Date(2026, 10, 26, 0, 15), now)).toBe(
+      "26 Nov 2026, 12:15 am",
     );
   });
 
-  it("leaves out the date when the backup has none", () => {
-    expect(restoreDescription({ exportedAt: null })).toBe(
-      "Your data on this phone is kept, and the app restarts.",
+  it("sizes files in B, KB and MB", () => {
+    expect(fileSizeLabel(512)).toBe("512 B");
+    expect(fileSizeLabel(1536)).toBe("1.5 KB");
+    expect(fileSizeLabel(48 * 1024)).toBe("48 KB");
+    expect(fileSizeLabel(1.2 * 1024 * 1024)).toBe("1.2 MB");
+  });
+
+  it("sums up the backup on the Settings row", () => {
+    const state = {
+      accountEmail: "me@example.com",
+      fileId: "f1",
+      lastBackupAt: new Date(2026, 10, 28, 9, 5),
+      size: 1024,
+      status: "success" as const,
+      error: null,
+      autoBackup: true,
+    };
+    expect(backupRowCaption({ ...state, accountEmail: null }, now)).toBe(
+      "Back up to Google Drive",
     );
+    expect(backupRowCaption(state, now)).toBe("Last backup Today, 9:05 am");
+    expect(backupRowCaption({ ...state, status: "running" }, now)).toBe(
+      "Backing up…",
+    );
+    expect(backupRowCaption({ ...state, status: "failed" }, now)).toBe(
+      "Last backup failed",
+    );
+    expect(
+      backupRowCaption({ ...state, lastBackupAt: null, status: "idle" }, now),
+    ).toBe("Not backed up yet");
   });
 });

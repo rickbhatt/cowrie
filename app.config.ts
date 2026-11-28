@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.4.0";
+const PREVIEW_VERSION = "1.5.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -82,8 +82,10 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-sqlite",
-    // Outbound sharing only (backup export); receiving shares stays off (the default).
-    "expo-sharing",
+    // Sign-in for Drive backups (Android needs no options; iOS is off).
+    "@react-native-google-signin/google-signin",
+    // Local notifications only (backup progress); no push.
+    "expo-notifications",
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
     // tab bar's colour shows through; ThemeProvider sets the button colour per theme.
     ["expo-navigation-bar", { enforceContrast: false }],

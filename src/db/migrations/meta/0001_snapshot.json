@@ -83,10 +83,7 @@
       "indexes": {
         "categories_ledger_order_idx": {
           "name": "categories_ledger_order_idx",
-          "columns": [
-            "ledger_id",
-            "sort_order"
-          ],
+          "columns": ["ledger_id", "sort_order"],
           "isUnique": false,
           "where": "\"categories\".\"deleted_at\" IS NULL"
         }
@@ -96,12 +93,8 @@
           "name": "categories_ledger_id_ledgers_id_fk",
           "tableFrom": "categories",
           "tableTo": "ledgers",
-          "columnsFrom": [
-            "ledger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ledger_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -173,10 +166,7 @@
       "indexes": {
         "cycles_ledger_start_idx": {
           "name": "cycles_ledger_start_idx",
-          "columns": [
-            "ledger_id",
-            "start_date"
-          ],
+          "columns": ["ledger_id", "start_date"],
           "isUnique": true,
           "where": "\"cycles\".\"deleted_at\" IS NULL"
         }
@@ -186,12 +176,8 @@
           "name": "cycles_ledger_id_ledgers_id_fk",
           "tableFrom": "cycles",
           "tableTo": "ledgers",
-          "columnsFrom": [
-            "ledger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ledger_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -301,18 +287,13 @@
       "indexes": {
         "expenses_ledger_date_idx": {
           "name": "expenses_ledger_date_idx",
-          "columns": [
-            "ledger_id",
-            "date"
-          ],
+          "columns": ["ledger_id", "date"],
           "isUnique": false,
           "where": "\"expenses\".\"deleted_at\" IS NULL"
         },
         "expenses_category_idx": {
           "name": "expenses_category_idx",
-          "columns": [
-            "category_id"
-          ],
+          "columns": ["category_id"],
           "isUnique": false
         }
       },
@@ -321,12 +302,8 @@
           "name": "expenses_ledger_id_ledgers_id_fk",
           "tableFrom": "expenses",
           "tableTo": "ledgers",
-          "columnsFrom": [
-            "ledger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ledger_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -334,12 +311,8 @@
           "name": "expenses_category_id_categories_id_fk",
           "tableFrom": "expenses",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -347,12 +320,8 @@
           "name": "expenses_created_by_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -451,10 +420,7 @@
       "indexes": {
         "incomes_ledger_date_idx": {
           "name": "incomes_ledger_date_idx",
-          "columns": [
-            "ledger_id",
-            "date"
-          ],
+          "columns": ["ledger_id", "date"],
           "isUnique": false,
           "where": "\"incomes\".\"deleted_at\" IS NULL"
         }
@@ -464,12 +430,8 @@
           "name": "incomes_ledger_id_ledgers_id_fk",
           "tableFrom": "incomes",
           "tableTo": "ledgers",
-          "columnsFrom": [
-            "ledger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ledger_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -477,12 +439,8 @@
           "name": "incomes_created_by_users_id_fk",
           "tableFrom": "incomes",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -563,12 +521,8 @@
           "name": "ledger_members_ledger_id_ledgers_id_fk",
           "tableFrom": "ledger_members",
           "tableTo": "ledgers",
-          "columnsFrom": [
-            "ledger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ledger_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -576,22 +530,15 @@
           "name": "ledger_members_user_id_users_id_fk",
           "tableFrom": "ledger_members",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "ledger_members_ledger_id_user_id_pk": {
-          "columns": [
-            "ledger_id",
-            "user_id"
-          ],
+          "columns": ["ledger_id", "user_id"],
           "name": "ledger_members_ledger_id_user_id_pk"
         }
       },
@@ -671,12 +618,8 @@
           "name": "ledgers_owner_id_users_id_fk",
           "tableFrom": "ledgers",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

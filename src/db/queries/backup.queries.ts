@@ -101,3 +101,12 @@ export function earliestEntryDate(
   );
   return dates.length > 0 ? dates.sort()[0] : null;
 }
+
+/** Whether there's any expense or income, deleted ones included (worth backing up). */
+export function hasEntries(db: Executor): boolean {
+  return (
+    db.select({ id: expenses.id }).from(expenses).limit(1).get() !==
+      undefined ||
+    db.select({ id: incomes.id }).from(incomes).limit(1).get() !== undefined
+  );
+}

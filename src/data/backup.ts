@@ -1,13 +1,19 @@
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 
 import migrations from "@/db/migrations/migrations";
-import { SETTING_KEYS } from "@/db/models/settings.models";
+import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/backup.queries";
 import { getLedger } from "@/db/queries/ledgers.queries";
 import { getSetting } from "@/db/queries/settings.queries";
-import type { BackupPreview, CalendarDate, Db, PreparedRestore } from "@/types";
+import type {
+  BackupPreview,
+  CalendarDate,
+  Db,
+  Executor,
+  PreparedRestore,
+} from "@/types";
 
 import { getBackupFiles, getDatabase, write } from "./database";
 import { mergeLiveData } from "./backup-merge";
@@ -20,7 +26,7 @@ import { getSession } from "./session";
  * checks and migrates the picked file on its own, merges this phone's data into it
  * (`backup-merge.ts`), then swaps it in for the live database and the app restarts. Ids
  * are kept. The file work itself is in
- * `BackupFiles`; sharing and picking the file is the screen's.
+ * `BackupFiles`; moving the file to and from Google Drive is in `drive-backup.ts`.
  */
 
 /** Names backup files. Already the app's future name (Cowrie), so it never changes. */
@@ -38,7 +44,7 @@ export function backupFileName(today: CalendarDate): string {
 
 /**
  * Writes a backup of the whole database to a new file, stamped with when it was made, and
- * returns its uri (for the share sheet).
+ * returns its uri (uploaded to Google Drive).
  */
 export function exportBackup(
   today: CalendarDate,
@@ -48,11 +54,17 @@ export function exportBackup(
   const uri = files.snapshot(backupFileName(today));
   const backup = files.open(uri);
   try {
-    settingMutations.setSetting(
-      backup.db,
-      SETTING_KEYS.backupExportedAt,
-      now.toISOString(),
-    );
+    backup.db.transaction((tx) => {
+      // This phone's Drive state isn't part of the data.
+      for (const key of DRIVE_SETTING_KEYS) {
+        settingMutations.deleteSetting(tx, key);
+      }
+      settingMutations.setSetting(
+        tx,
+        SETTING_KEYS.backupExportedAt,
+        now.toISOString(),
+      );
+    });
   } finally {
     backup.close();
   }
@@ -105,7 +117,10 @@ async function checkAndMigrate(db: Db): Promise<void> {
  * Adds this phone's data to the checked backup, then leaves it as one file that says
  * "Backup restored" on the next launch. Returns when the backup was made.
  */
-function mergeAndFinish(db: Db): BackupPreview {
+function mergeAndFinish(
+  db: Db,
+  finish?: (tx: Executor) => void,
+): BackupPreview {
   mergeLiveData(db, getDatabase());
   if (queries.countForeignKeyProblems(db) > 0) {
     throw new Error("Merging this phone's data broke a link between rows");
@@ -114,27 +129,30 @@ function mergeAndFinish(db: Db): BackupPreview {
   db.transaction((tx) => {
     settingMutations.deleteSetting(tx, SETTING_KEYS.backupExportedAt);
     settingMutations.setSetting(tx, SETTING_KEYS.backupRestored, "1");
+    finish?.(tx);
   });
   mutations.setSingleFileJournal(db);
   return { exportedAt: exportedAt ? new Date(exportedAt) : null };
 }
 
 /**
- * Takes the file the user picked (the picker's cache copy, which it moves), checks and
- * migrates it, and merges this phone's data into it, ready for `applyRestore`. The live
+ * Takes a backup file (a downloaded copy in the cache, which it moves), checks and migrates
+ * it, and merges this phone's data into it, ready for `applyRestore`. `finish` writes last
+ * changes into the restored copy (the Drive state of the backup it came from). The live
  * database is only read. Throws a BackupError, with a message for the user, if the file
  * can't be restored.
  */
 export async function prepareRestore(
-  pickedUri: string,
+  fileUri: string,
+  finish?: (tx: Executor) => void,
 ): Promise<PreparedRestore> {
   const files = getBackupFiles();
-  const uri = files.stage(pickedUri);
+  const uri = files.stage(fileUri);
   try {
     const backup = files.open(uri);
     try {
       await checkAndMigrate(backup.db);
-      return { uri, preview: mergeAndFinish(backup.db) };
+      return { uri, preview: mergeAndFinish(backup.db, finish) };
     } finally {
       backup.close();
     }

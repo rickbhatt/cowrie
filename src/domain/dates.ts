@@ -227,3 +227,10 @@ export function formatOrdinalDay(day: number): string {
   const suffix = ["th", "st", "nd", "rd"][day % 10] ?? "th";
   return `${day}${suffix}`;
 }
+
+/** A moment's local clock time: "9:05 am", "12:30 pm". */
+export function formatClockTime(moment: Date): string {
+  const hours = moment.getHours();
+  const minutes = String(moment.getMinutes()).padStart(2, "0");
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? "am" : "pm"}`;
+}
