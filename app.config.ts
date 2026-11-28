@@ -87,12 +87,12 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     "@react-native-google-signin/google-signin",
     // Local notifications only (backup progress); no push.
     // Status-bar icon: the cowrie as a white silhouette (Android tints it); accent is the
-    // theme brand (COLORS.light.brand).
+    // theme brand-soft (COLORS.light.brandSoft), matching the adaptive icon background.
     [
       "expo-notifications",
       {
         icon: "./assets/images/cowrie-notification-icon.png",
-        color: "#4B3FE0",
+        color: "#EEEBFF",
       },
     ],
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
