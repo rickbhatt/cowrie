@@ -2,14 +2,8 @@
  * Geometry for the Insights charts, as pure functions so it's unit-tested apart from the
  * SVG and views that draw it.
  */
-import { formatDayMonth, type CalendarDate } from "@/domain/dates";
-
-export type DonutSegment = {
-  /** Visible arc length (the gap between segments already taken off). */
-  length: number;
-  /** Where the arc starts along the circle, from 12 o'clock clockwise. */
-  start: number;
-};
+import { formatDayMonth } from "@/domain/dates";
+import type { AxisLabel, CalendarDate, DonutSegment, Point } from "@/types";
 
 /**
  * Arcs for the category donut. Each amount takes its share of `base` (all spending, or the
@@ -76,13 +70,6 @@ export function dailyScaleTop(amounts: readonly number[], floor = 0): number {
   return Math.max(top, floor, 1);
 }
 
-export type AxisLabel = {
-  /** 0-based day of the cycle the label sits under. */
-  index: number;
-  label: string;
-  align: "start" | "center" | "end";
-};
-
 /**
  * The daily chart's x labels: first and last day, "Today" under today while running (unless
  * it's too close to either end to fit), and a middle date when there's room for one.
@@ -133,8 +120,6 @@ export function dailyAxisLabels(
   }
   return [first, ...middle, end];
 }
-
-export type Point = readonly [x: number, y: number];
 
 /** A smooth SVG path through the points (Catmull-Rom as cubic Béziers). */
 export function smoothPath(points: readonly Point[]): string {

@@ -2,9 +2,10 @@ import { View } from "react-native";
 
 import { money } from "@/components/home/labels";
 import { Text } from "@/components/ui/text";
-import { formatPercent, type PaymentMethodShare } from "@/domain/analytics";
+import { formatPercent } from "@/domain/analytics";
 import { PAYMENT_METHOD_LABELS } from "@/domain/entries";
 import { paymentMethodColor, useColorScheme } from "@/theme";
+import type { PaymentMethodShare } from "@/types";
 
 import { InsightsSection } from "./section";
 

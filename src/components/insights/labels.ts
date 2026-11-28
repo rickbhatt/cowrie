@@ -2,25 +2,16 @@
  * Copy for the Insights screen, as pure functions of the data so every state is unit-tested.
  */
 import { money } from "@/components/home/labels";
-import {
-  formatPercent,
-  formatPoints,
-  type CycleSummary,
-  type MoneyDelta,
-} from "@/domain/analytics";
+import { formatPercent, formatPoints } from "@/domain/analytics";
 import { formatMonthSpan } from "@/domain/dates";
-import { formatINRCompact, type Paise } from "@/domain/money";
-
-/** Colour role of a figure or delta: good, a warning, overspent, plain or secondary. */
-export type Tone = "default" | "success" | "warning" | "destructive" | "muted";
-
-export type SummaryItem = {
-  label: string;
-  value: string;
-  tone: Tone;
-  /** The line under the value ("▲ 6% vs last"); null when there's nothing to compare. */
-  delta: { text: string; tone: Tone } | null;
-};
+import { formatINRCompact } from "@/domain/money";
+import type {
+  CycleSummary,
+  MoneyDelta,
+  Paise,
+  SummaryItem,
+  Tone,
+} from "@/types";
 
 type Range = { startDate: string; endDate: string };
 

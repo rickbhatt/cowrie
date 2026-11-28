@@ -5,10 +5,10 @@ import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
-import type { CategorySpending } from "@/data";
 import { formatPercent } from "@/domain/analytics";
 import { cn } from "@/lib/utils";
 import { useCategoryColor } from "@/theme";
+import type { CategorySpending } from "@/types";
 
 import { money } from "./labels";
 

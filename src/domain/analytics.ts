@@ -8,36 +8,41 @@
  * (0.4 = 40%); `formatPercent` turns them into labels.
  */
 
-import {
-  cycleContains,
-  cycleLength,
-  daysElapsed,
-  daysLeft,
-  type CycleRange,
-} from "./cycles";
-import { addDays, type CalendarDate } from "./dates";
-import { PAYMENT_METHODS, type PaymentMethod } from "./entries";
-import type { Paise } from "./money";
+import type {
+  AnalyticsExpense,
+  AnalyticsIncome,
+  BudgetStatus,
+  CalendarDate,
+  CategoryShare,
+  CycleAmount,
+  CycleProgress,
+  CycleRange,
+  CycleStatus,
+  CycleSummary,
+  CycleSummaryInput,
+  CycleTrendPoint,
+  DailySpending,
+  DailySpendingDay,
+  HistoryCycle,
+  HistoryTotals,
+  MoneyDelta,
+  Paise,
+  PaymentMethod,
+  PaymentMethodShare,
+  Projection,
+  SummaryDeltas,
+  Totals,
+} from "@/types";
 
-/** The fields analytics needs from an expense. Rows with more fields pass straight in. */
-export type AnalyticsExpense = {
-  id: string;
-  amountPaise: Paise;
-  date: CalendarDate;
-  categoryId: string;
-  paymentMethod: PaymentMethod;
-};
-
-/** The fields analytics needs from an income entry. */
-export type AnalyticsIncome = { amountPaise: Paise; date: CalendarDate };
+import { cycleContains, cycleLength, daysElapsed, daysLeft } from "./cycles";
+import { addDays } from "./dates";
+import { PAYMENT_METHODS } from "./entries";
 
 type Dated = { date: CalendarDate };
 type Amount = { amountPaise: Paise };
 
 /** Projection starts on this day of the cycle (day 1 is the start date). */
 export const PROJECTION_FROM_DAY = 4;
-
-export type CycleStatus = "upcoming" | "running" | "finished";
 
 export function cycleStatus(
   cycle: CycleRange,
@@ -71,20 +76,6 @@ export function sumInRange(
 function ratio(part: number, whole: number): number | null {
   return whole > 0 ? part / whole : null;
 }
-
-// ─── Summary ────────────────────────────────────────────────────────────────
-
-/** Income, spending and what's left over a range. */
-export type Totals = {
-  incomePaise: Paise;
-  spentPaise: Paise;
-  /** Income minus spending (negative when overspent); null with no income. */
-  leftPaise: Paise | null;
-  /** Spending ÷ income ("Spent of income"); null with no income. */
-  spentOfIncome: number | null;
-  /** (Income − spending) ÷ income; null with no income. Negative when overspent. */
-  savingsRate: number | null;
-};
 
 export function totalsForRange(
   range: CycleRange,
@@ -122,27 +113,12 @@ export function comparisonRange(
   };
 }
 
-export type MoneyDelta = {
-  changePaise: Paise;
-  /** Change ÷ the earlier amount (0.06 = up 6%); null when the earlier amount is zero. */
-  ratio: number | null;
-};
-
 export function moneyDelta(current: Paise, previous: Paise): MoneyDelta {
   return {
     changePaise: current - previous,
     ratio: previous > 0 ? (current - previous) / previous : null,
   };
 }
-
-export type SummaryDeltas = {
-  income: MoneyDelta;
-  spent: MoneyDelta;
-  /** Null unless both sides have income. */
-  left: MoneyDelta | null;
-  /** Change in savings rate as a ratio (−0.01 = down 1 pt); null unless both have income. */
-  savingsRate: number | null;
-};
 
 export function summaryDeltas(
   current: Totals,
@@ -169,29 +145,6 @@ function leftDelta(current: Paise, previous: Paise): MoneyDelta {
     ratio: previous !== 0 ? (current - previous) / Math.abs(previous) : null,
   };
 }
-
-export type CycleSummary = Totals & {
-  status: CycleStatus;
-  daysInCycle: number;
-  /** Days so far, counting today. */
-  daysElapsed: number;
-  /** Days left after today. */
-  daysLeft: number;
-  /** Day N of the previous cycle the deltas compare with; null for a finished cycle. */
-  comparedThroughDay: number | null;
-  /** Null when there's no previous cycle. */
-  deltas: SummaryDeltas | null;
-  projection: Projection;
-};
-
-export type CycleSummaryInput = {
-  cycle: CycleRange;
-  /** The cycle right before it, if any. */
-  previous?: CycleRange | null;
-  today: CalendarDate;
-  expenses: readonly AnalyticsExpense[];
-  incomes: readonly AnalyticsIncome[];
-};
 
 /**
  * Everything the summary cards show for a cycle. "Left so far" while running, "Saved"
@@ -229,16 +182,6 @@ export function cycleSummary({
   };
 }
 
-// ─── Projection ─────────────────────────────────────────────────────────────
-
-export type Projection =
-  /** Day 4 onwards of the running cycle. */
-  | { kind: "ready"; projectedPaise: Paise }
-  /** Days 1–3, or a cycle that hasn't started: "Not enough data yet". */
-  | { kind: "not-enough-data" }
-  /** Finished cycles have actual figures, not a projection. */
-  | { kind: "finished" };
-
 /**
  * Projection = (spent so far ÷ days elapsed) × days in cycle, rounded to the paisa.
  * Current cycle only, from day 4.
@@ -259,22 +202,6 @@ export function projectSpending(
     projectedPaise: Math.round((spentPaise * cycleLength(cycle)) / elapsed),
   };
 }
-
-// ─── Budget and cycle progress ──────────────────────────────────────────────
-
-export type BudgetStatus =
-  /** The cycle has no budget. */
-  | { kind: "none" }
-  /** Spending is past the budget: "Over by ₹1,450". */
-  | { kind: "over"; overPaise: Paise }
-  /** Running, days 1–3: "Not enough data yet". */
-  | { kind: "not-enough-data" }
-  /** Running, projected to stay within the budget: "On track for ₹27,800". */
-  | { kind: "on-track"; projectedPaise: Paise }
-  /** Running, projected past the budget but not there yet: "Heading to ₹31,200". */
-  | { kind: "heading-over"; projectedPaise: Paise }
-  /** Finished within the budget: "Under by ₹2,000". */
-  | { kind: "under"; underPaise: Paise };
 
 /**
  * Where spending stands against the cycle's budget (the Home budget row). The budget only
@@ -300,16 +227,6 @@ export function budgetStatus(
         : { kind: "on-track", projectedPaise: projection.projectedPaise };
   }
 }
-
-export type CycleProgress = {
-  /** Days left counting today ("9 days left"); 0 once the cycle is over. */
-  daysLeftWithToday: number;
-  /**
-   * Share of the cycle already over: whole days before today ÷ days in cycle (day 23 of 31
-   * is 22 ÷ 31 = 71%). 1 once finished, 0 before the start.
-   */
-  elapsedShare: number;
-};
 
 /** The time marker on the Home summary bar and the header's "N days left". */
 export function cycleProgress(
@@ -344,19 +261,6 @@ export function suggestedIncome(
   }
   return largest;
 }
-
-// ─── Categories ─────────────────────────────────────────────────────────────
-
-export type CategoryShare = {
-  categoryId: string;
-  amountPaise: Paise;
-  /** Number of expenses. */
-  count: number;
-  /** Share of the range's spending. */
-  shareOfSpending: number;
-  /** Share of the range's income; null with no income. */
-  shareOfIncome: number | null;
-};
 
 /**
  * Spending per category in a range, largest first, for the donut and its legend. Only
@@ -394,11 +298,6 @@ export function categoryBreakdown(
         a.categoryId.localeCompare(b.categoryId),
     );
 }
-
-export type CycleAmount<C extends CycleRange> = {
-  cycle: C;
-  amountPaise: Paise;
-};
 
 /**
  * One category's spending in each of the given cycles, oldest first (category drill-down
@@ -445,24 +344,6 @@ export function mostUsedCategories(
   return limit === undefined ? ids : ids.slice(0, limit);
 }
 
-// ─── Daily spending ─────────────────────────────────────────────────────────
-
-export type DailySpendingDay = {
-  date: CalendarDate;
-  /** 1-based day of the cycle. */
-  day: number;
-  amountPaise: Paise;
-  isToday: boolean;
-  /** After today: no spending yet (the chart shows projected bars). */
-  isFuture: boolean;
-};
-
-export type DailySpending = {
-  days: DailySpendingDay[];
-  /** Spent so far ÷ days elapsed, rounded; null before the cycle starts. */
-  averagePaise: Paise | null;
-};
-
 /** One entry per day of the cycle, for the daily bars and the "avg ₹800 a day" line. */
 export function dailySpending(
   cycle: CycleRange,
@@ -497,17 +378,6 @@ export function dailySpending(
   };
 }
 
-// ─── Cycle trend and history ────────────────────────────────────────────────
-
-export type CycleTrendPoint<C extends CycleRange> = {
-  cycle: C;
-  status: CycleStatus;
-  incomePaise: Paise;
-  spentPaise: Paise;
-  /** Running cycle from day 4: where spending is heading. Null otherwise. */
-  projectedPaise: Paise | null;
-};
-
 /**
  * Income and spending for the last `count` cycles that have started, oldest first
  * ("Last 6 cycles": spent vs income, with the running cycle's projection dashed).
@@ -533,24 +403,6 @@ export function cycleTrend<C extends CycleRange>(
     };
   });
 }
-
-export type HistoryTotals = {
-  /** Finished cycles that had income: the ones the totals cover. */
-  cycleCount: number;
-  /** Saved across those cycles (can be negative). */
-  savedPaise: Paise;
-  /** Income across those cycles. */
-  incomePaise: Paise;
-  /** Saved ÷ income across those cycles; null when there are none. */
-  savingsRate: number | null;
-};
-
-/** One cycle's status and totals, as the history lists them. */
-export type HistoryCycle = {
-  status: CycleStatus;
-  incomePaise: Paise;
-  spentPaise: Paise;
-};
 
 /**
  * Cycle history's header: "Avg savings rate" and "Saved, N cycles". Only finished cycles
@@ -583,15 +435,6 @@ function sortOldestFirst<C extends CycleRange>(cycles: readonly C[]): C[] {
     a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0,
   );
 }
-
-// ─── Payment methods and top expenses ───────────────────────────────────────
-
-export type PaymentMethodShare = {
-  method: PaymentMethod;
-  amountPaise: Paise;
-  /** Share of the range's spending. */
-  share: number;
-};
 
 /** Spending per payment method in a range, largest first. Methods not used are left out. */
 export function paymentMethodSplit(

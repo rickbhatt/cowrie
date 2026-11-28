@@ -1,11 +1,9 @@
 import { eq } from "drizzle-orm";
 
-import type { CategoryIcon } from "@/domain/entries";
-import type { CategoryColor } from "@/theme/categories";
+import type { CategoryColor, CategoryIcon, Db, SeedResult } from "@/types";
 
 import { newId } from "./id";
 import * as schema from "./schema";
-import type { Db } from "./types";
 
 /** First-launch categories, in the add sheet's initial order (design: Manage categories). */
 export const DEFAULT_CATEGORIES: readonly {
@@ -27,8 +25,6 @@ export const DEFAULT_CATEGORIES: readonly {
 
 export const DEFAULT_USER_NAME = "Me";
 export const DEFAULT_LEDGER_NAME = "Personal";
-
-export type SeedResult = { userId: string; ledgerId: string; seeded: boolean };
 
 function readSetting(db: Pick<Db, "select">, key: string) {
   return db

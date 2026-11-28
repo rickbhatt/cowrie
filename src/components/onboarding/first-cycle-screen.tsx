@@ -15,9 +15,10 @@ import {
   defaultFirstCycleEnd,
   planFirstCycle,
 } from "@/domain/cycles";
-import { formatDayHeading, type CalendarDate } from "@/domain/dates";
+import { formatDayHeading } from "@/domain/dates";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type { CalendarDate } from "@/types";
 
 import { firstCyclePreview } from "./labels";
 

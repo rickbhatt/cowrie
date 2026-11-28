@@ -1,0 +1,979 @@
+/**
+ * Every shared type in the app lives here. Import them with `import type { … } from "@/types"`.
+ * Sections follow the module each type describes.
+ */
+
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import type { VariantProps } from "class-variance-authority";
+import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import type { ComponentProps, ComponentRef, ReactNode, Ref } from "react";
+import type { ColorValue, TextInput as RNTextInput } from "react-native";
+
+import type { ICON_FAMILIES } from "@/components/dynamic-icon";
+import type {
+  StyledPressableScale,
+  buttonVariants,
+} from "@/components/ui/button";
+import type { SIZES } from "@/components/ui/icon-tile";
+import type { categories } from "@/db/models/categories.models";
+import type { cycles } from "@/db/models/cycles.models";
+import type { expenses } from "@/db/models/expenses.models";
+import type { incomes } from "@/db/models/incomes.models";
+import type { ledgerMembers, ledgers } from "@/db/models/ledgers.models";
+import type { SETTING_KEYS, settings } from "@/db/models/settings.models";
+import type { users } from "@/db/models/users.models";
+import type { listExpenses } from "@/db/queries/expenses.queries";
+import type * as schema from "@/db/schema";
+import type {
+  CATEGORY_ICON_KEYS,
+  LEDGER_ROLES,
+  PAYMENT_METHODS,
+} from "@/domain/entries";
+import type { CATEGORY_COLORS } from "@/theme/categories";
+import type { COLORS } from "@/theme/colors";
+import type { ICONS } from "@/theme/icons";
+import type { TYPE_SCALE } from "@/theme/typography";
+
+// ── domain/analytics ──────────────────────────────────────────────────────────────────────
+
+/** The fields analytics needs from an expense. Rows with more fields pass straight in. */
+export type AnalyticsExpense = {
+  id: string;
+  amountPaise: Paise;
+  date: CalendarDate;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+};
+
+/** The fields analytics needs from an income entry. */
+export type AnalyticsIncome = { amountPaise: Paise; date: CalendarDate };
+
+export type CycleStatus = "upcoming" | "running" | "finished";
+
+// ─── Summary ────────────────────────────────────────────────────────────────
+
+/** Income, spending and what's left over a range. */
+export type Totals = {
+  incomePaise: Paise;
+  spentPaise: Paise;
+  /** Income minus spending (negative when overspent); null with no income. */
+  leftPaise: Paise | null;
+  /** Spending ÷ income ("Spent of income"); null with no income. */
+  spentOfIncome: number | null;
+  /** (Income − spending) ÷ income; null with no income. Negative when overspent. */
+  savingsRate: number | null;
+};
+
+export type MoneyDelta = {
+  changePaise: Paise;
+  /** Change ÷ the earlier amount (0.06 = up 6%); null when the earlier amount is zero. */
+  ratio: number | null;
+};
+
+export type SummaryDeltas = {
+  income: MoneyDelta;
+  spent: MoneyDelta;
+  /** Null unless both sides have income. */
+  left: MoneyDelta | null;
+  /** Change in savings rate as a ratio (−0.01 = down 1 pt); null unless both have income. */
+  savingsRate: number | null;
+};
+
+export type CycleSummary = Totals & {
+  status: CycleStatus;
+  daysInCycle: number;
+  /** Days so far, counting today. */
+  daysElapsed: number;
+  /** Days left after today. */
+  daysLeft: number;
+  /** Day N of the previous cycle the deltas compare with; null for a finished cycle. */
+  comparedThroughDay: number | null;
+  /** Null when there's no previous cycle. */
+  deltas: SummaryDeltas | null;
+  projection: Projection;
+};
+
+export type CycleSummaryInput = {
+  cycle: CycleRange;
+  /** The cycle right before it, if any. */
+  previous?: CycleRange | null;
+  today: CalendarDate;
+  expenses: readonly AnalyticsExpense[];
+  incomes: readonly AnalyticsIncome[];
+};
+
+// ─── Projection ─────────────────────────────────────────────────────────────
+
+export type Projection =
+  /** Day 4 onwards of the running cycle. */
+  | { kind: "ready"; projectedPaise: Paise }
+  /** Days 1–3, or a cycle that hasn't started: "Not enough data yet". */
+  | { kind: "not-enough-data" }
+  /** Finished cycles have actual figures, not a projection. */
+  | { kind: "finished" };
+
+// ─── Budget and cycle progress ──────────────────────────────────────────────
+
+export type BudgetStatus =
+  /** The cycle has no budget. */
+  | { kind: "none" }
+  /** Spending is past the budget: "Over by ₹1,450". */
+  | { kind: "over"; overPaise: Paise }
+  /** Running, days 1–3: "Not enough data yet". */
+  | { kind: "not-enough-data" }
+  /** Running, projected to stay within the budget: "On track for ₹27,800". */
+  | { kind: "on-track"; projectedPaise: Paise }
+  /** Running, projected past the budget but not there yet: "Heading to ₹31,200". */
+  | { kind: "heading-over"; projectedPaise: Paise }
+  /** Finished within the budget: "Under by ₹2,000". */
+  | { kind: "under"; underPaise: Paise };
+
+export type CycleProgress = {
+  /** Days left counting today ("9 days left"); 0 once the cycle is over. */
+  daysLeftWithToday: number;
+  /**
+   * Share of the cycle already over: whole days before today ÷ days in cycle (day 23 of 31
+   * is 22 ÷ 31 = 71%). 1 once finished, 0 before the start.
+   */
+  elapsedShare: number;
+};
+
+// ─── Categories ─────────────────────────────────────────────────────────────
+
+export type CategoryShare = {
+  categoryId: string;
+  amountPaise: Paise;
+  /** Number of expenses. */
+  count: number;
+  /** Share of the range's spending. */
+  shareOfSpending: number;
+  /** Share of the range's income; null with no income. */
+  shareOfIncome: number | null;
+};
+
+export type CycleAmount<C extends CycleRange> = {
+  cycle: C;
+  amountPaise: Paise;
+};
+
+// ─── Daily spending ─────────────────────────────────────────────────────────
+
+export type DailySpendingDay = {
+  date: CalendarDate;
+  /** 1-based day of the cycle. */
+  day: number;
+  amountPaise: Paise;
+  isToday: boolean;
+  /** After today: no spending yet (the chart shows projected bars). */
+  isFuture: boolean;
+};
+
+export type DailySpending = {
+  days: DailySpendingDay[];
+  /** Spent so far ÷ days elapsed, rounded; null before the cycle starts. */
+  averagePaise: Paise | null;
+};
+
+// ─── Cycle trend and history ────────────────────────────────────────────────
+
+export type CycleTrendPoint<C extends CycleRange> = {
+  cycle: C;
+  status: CycleStatus;
+  incomePaise: Paise;
+  spentPaise: Paise;
+  /** Running cycle from day 4: where spending is heading. Null otherwise. */
+  projectedPaise: Paise | null;
+};
+
+export type HistoryTotals = {
+  /** Finished cycles that had income: the ones the totals cover. */
+  cycleCount: number;
+  /** Saved across those cycles (can be negative). */
+  savedPaise: Paise;
+  /** Income across those cycles. */
+  incomePaise: Paise;
+  /** Saved ÷ income across those cycles; null when there are none. */
+  savingsRate: number | null;
+};
+
+/** One cycle's status and totals, as the history lists them. */
+export type HistoryCycle = {
+  status: CycleStatus;
+  incomePaise: Paise;
+  spentPaise: Paise;
+};
+
+// ─── Payment methods and top expenses ───────────────────────────────────────
+
+export type PaymentMethodShare = {
+  method: PaymentMethod;
+  amountPaise: Paise;
+  /** Share of the range's spending. */
+  share: number;
+};
+
+// ── domain/categories ─────────────────────────────────────────────────────────────────────
+
+/*
+ * Category picking for the Add / Edit expense sheet (which categories the quick row shows,
+ * the colour a quick-created category gets) and Manage categories (a new category's icon,
+ * reordering). Pure functions, no React or DB.
+ */
+
+/** The fields these helpers need from a category row. */
+export type PickableCategory = { id: string; name: string; color: string };
+
+// ── domain/cycles ─────────────────────────────────────────────────────────────────────────
+
+export type CycleRange = { startDate: CalendarDate; endDate: CalendarDate };
+
+/** A cycle row to create: its dates plus the budget carried into it (null = none). */
+export type PlannedCycle = CycleRange & { budgetPaise: Paise | null };
+
+/** How a cycle's range repeats: as a calendar month from a day of the month, or as N days. */
+export type CycleRepeat =
+  { kind: "monthly"; monthDay: number } | { kind: "days"; days: number };
+
+export type FirstCycle = {
+  cycle: CycleRange;
+  /** How the cycles after it repeat it. */
+  repeat: CycleRepeat;
+  /** The ledger's month day to keep (changes only for a monthly range). */
+  monthDay: number;
+};
+
+export type CycleEndChange = {
+  /** The current cycle with its new end (same start). */
+  current: CycleRange;
+  /** The cycle after it, as it will be created. */
+  next: CycleRange;
+  /** How `next` (and the cycles after it) repeat. */
+  repeat: CycleRepeat;
+  /** The ledger's month day after the change (changes only for a monthly range). */
+  monthDay: number;
+  /**
+   * The cycle now ends yesterday, so `next` starts today and must be created now. It repeats
+   * the range the cycle had before it was shortened, not the shortened one.
+   */
+  endedEarly: boolean;
+};
+
+// ── domain/dates ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * Calendar dates as `YYYY-MM-DD` strings: sortable with plain string comparison and free of
+ * time zones. Arithmetic goes through UTC so DST and the device zone never shift a day.
+ */
+
+/** A calendar date, `YYYY-MM-DD`. */
+export type CalendarDate = string;
+
+export type DateParts = { year: number; month: number; day: number };
+
+// ── domain/entries ────────────────────────────────────────────────────────────────────────
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export type LedgerRole = (typeof LEDGER_ROLES)[number];
+
+export type CategoryIcon = (typeof CATEGORY_ICON_KEYS)[number];
+
+// ── domain/expense-list ───────────────────────────────────────────────────────────────────
+
+/** What the list needs from an expense. */
+export type ListedExpense = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note: string | null;
+  paymentMethod: string;
+  categoryId: string;
+  category: { name: string };
+};
+
+/**
+ * The Expenses filters. An empty list or a null bound means "any". Within a filter the
+ * choices are alternatives (Food or Transport); the filters and the search all have to match.
+ */
+export type ExpenseFilters = {
+  categoryIds: readonly string[];
+  paymentMethods: readonly PaymentMethod[];
+  /** Smallest amount shown, inclusive. */
+  minPaise: Paise | null;
+  /** Largest amount shown, inclusive. */
+  maxPaise: Paise | null;
+};
+
+export type DayGroup<T> = {
+  date: CalendarDate;
+  totalPaise: Paise;
+  expenses: T[];
+};
+
+// ── domain/money ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * Money is stored and computed as integer paise (₹1 = 100 paise) and shown as INR with
+ * Indian digit grouping: ₹1,25,000. Pure functions, no Intl (Hermes locale data varies).
+ */
+
+/** An amount in paise. Always a safe integer. */
+export type Paise = number;
+
+export type FormatINROptions = {
+  /**
+   * "auto" (default) shows paise only when there are some (₹420, ₹420.50);
+   * "always" always shows two decimals; "never" rounds to the nearest rupee.
+   */
+  decimals?: "auto" | "always" | "never";
+  /** "always" prefixes positive amounts with "+" (income rows: +₹40,000). */
+  sign?: "auto" | "always";
+  /** Leave out the ₹ symbol (amount inputs, compact labels). */
+  symbol?: boolean;
+};
+
+// ── db/models/categories.models ───────────────────────────────────────────────────────────
+
+export type Category = typeof categories.$inferSelect;
+
+export type NewCategory = typeof categories.$inferInsert;
+
+// ── db/models/cycles.models ───────────────────────────────────────────────────────────────
+
+export type Cycle = typeof cycles.$inferSelect;
+
+export type NewCycle = typeof cycles.$inferInsert;
+
+// ── db/models/expenses.models ─────────────────────────────────────────────────────────────
+
+export type Expense = typeof expenses.$inferSelect;
+
+export type NewExpense = typeof expenses.$inferInsert;
+
+// ── db/models/incomes.models ──────────────────────────────────────────────────────────────
+
+export type Income = typeof incomes.$inferSelect;
+
+export type NewIncome = typeof incomes.$inferInsert;
+
+// ── db/models/ledgers.models ──────────────────────────────────────────────────────────────
+
+export type Ledger = typeof ledgers.$inferSelect;
+
+export type NewLedger = typeof ledgers.$inferInsert;
+
+export type LedgerMember = typeof ledgerMembers.$inferSelect;
+
+export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
+
+// ── db/models/settings.models ─────────────────────────────────────────────────────────────
+
+export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
+
+export type Setting = typeof settings.$inferSelect;
+
+// ── db/models/users.models ────────────────────────────────────────────────────────────────
+
+export type User = typeof users.$inferSelect;
+
+export type NewUser = typeof users.$inferInsert;
+
+// ── db/mutations/categories.mutations ─────────────────────────────────────────────────────
+
+export type CategoryRowChanges = Partial<
+  Pick<NewCategory, "name" | "icon" | "color" | "sortOrder" | "isHidden">
+>;
+
+// ── db/mutations/cycles.mutations ─────────────────────────────────────────────────────────
+
+export type CycleChanges = Partial<
+  Pick<NewCycle, "startDate" | "endDate" | "budgetPaise">
+>;
+
+// ── db/mutations/expenses.mutations ───────────────────────────────────────────────────────
+
+export type ExpenseChanges = Partial<
+  Pick<
+    NewExpense,
+    "amountPaise" | "date" | "categoryId" | "paymentMethod" | "note"
+  >
+>;
+
+// ── db/mutations/incomes.mutations ────────────────────────────────────────────────────────
+
+export type IncomeChanges = Partial<
+  Pick<NewIncome, "amountPaise" | "date" | "note">
+>;
+
+// ── db/mutations/ledgers.mutations ────────────────────────────────────────────────────────
+
+export type LedgerChanges = Partial<Pick<NewLedger, "name" | "cycleStartDay">>;
+
+// ── db/mutations/soft-delete ──────────────────────────────────────────────────────────────
+
+/** Tables whose rows are soft-deleted (they have `id` and `deleted_at`). */
+export type SoftDeletable =
+  typeof expenses | typeof incomes | typeof categories | typeof cycles;
+
+// ── db/queries/categories.queries ─────────────────────────────────────────────────────────
+
+export type CategoryQuery = DeletedOption & {
+  /** Hidden categories stay on past expenses but leave the add sheet. Default: included. */
+  includeHidden?: boolean;
+};
+
+// ── db/queries/expenses.queries ───────────────────────────────────────────────────────────
+
+export type ExpenseQuery = DateRange &
+  DeletedOption & {
+    /** Only this category's expenses (category drill-down). */
+    categoryId?: string;
+  };
+
+export type ExpenseWithCategory = ReturnType<typeof listExpenses>[number];
+
+// ── db/seed ───────────────────────────────────────────────────────────────────────────────
+
+export type SeedResult = { userId: string; ledgerId: string; seeded: boolean };
+
+// ── db/types ──────────────────────────────────────────────────────────────────────────────
+
+/** The app's drizzle database (the expo-sqlite driver with the full schema). */
+export type Db = ExpoSQLiteDatabase<typeof schema>;
+
+/**
+ * What queries and mutations run on: the database itself or a transaction. Drizzle's
+ * transaction type differs from the database's, so this keeps only the builders they share.
+ */
+export type Executor = Pick<Db, "select" | "insert" | "update" | "delete">;
+
+/** Runs raw SQL (backups read and write whole tables): the database or a transaction. */
+export type RawExecutor = Pick<Db, "all" | "run">;
+
+/** A date range, both ends inclusive (`YYYY-MM-DD`). Either end may be left open. */
+export type DateRange = { from?: string; to?: string };
+
+/** Soft-deleted rows are left out unless a query is asked for them. */
+export type DeletedOption = { includeDeleted?: boolean };
+
+// ── data/backup ───────────────────────────────────────────────────────────────────────────
+
+/** What the "Restore this backup?" check shows. */
+export type BackupPreview = {
+  /** When it was exported; null for a database file this app didn't export. */
+  exportedAt: Date | null;
+};
+
+/** A backup database file restore has checked and migrated, ready to swap in. */
+export type PreparedRestore = { uri: string; preview: BackupPreview };
+
+// ── data/drive-backup ─────────────────────────────────────────────────────────────────────
+
+/** The backup file in the Drive appDataFolder. */
+export type DriveFile = {
+  id: string;
+  name: string;
+  size: number;
+  modifiedTime: Date;
+};
+
+/** The Google account connected for backups. */
+export type GoogleAccount = {
+  email: string;
+  name: string | null;
+  photo: string | null;
+};
+
+export type DriveBackupStatus = "idle" | "running" | "success" | "failed";
+
+/** Where this phone's Drive backup stands (Settings → Backup & restore). */
+export type DriveBackupState = {
+  accountEmail: string | null;
+  /** The Drive file this phone backs up to; null until it backs up, restores or skips. */
+  fileId: string | null;
+  lastBackupAt: Date | null;
+  size: number | null;
+  status: DriveBackupStatus;
+  /** Why the latest backup failed, for the user. */
+  error: string | null;
+  autoBackup: boolean;
+};
+
+/** The Restore screen's params: the Drive file, as strings. */
+export type RestoreParams = {
+  fileId: string;
+  name: string;
+  size: string;
+  modifiedTime: string;
+  accountEmail: string;
+};
+
+export type BackupRunResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Google Drive and the signed-in account, set by DatabaseGate (Google sign-in and Drive's
+ * REST API) and by tests (in memory), so the data layer stays testable.
+ */
+export type BackupCloud = {
+  /** Whether an account is connected (no network). */
+  isSignedIn: () => boolean;
+  /** The connected account, restoring the session silently; null if none. */
+  getAccount: () => Promise<GoogleAccount | null>;
+  /**
+   * Google's account picker, asking for Drive access; null if the user backs out. Failures
+   * the user can act on throw a BackupError.
+   */
+  signIn: () => Promise<GoogleAccount | null>;
+  /** Revokes Drive access and signs out, so connecting again asks again. */
+  signOut: () => Promise<void>;
+  /** The newest backup file in appDataFolder, if any. */
+  findBackup: () => Promise<DriveFile | null>;
+  /** Creates an empty backup file in appDataFolder; returns its id. */
+  createBackup: () => Promise<string>;
+  /** Writes the local file at `uri` into the Drive file; null if that file is gone. */
+  upload: (fileId: string, uri: string) => Promise<DriveFile | null>;
+  /** Downloads the Drive file to a new local file; returns its uri. */
+  download: (fileId: string) => Promise<string>;
+  /** Deletes the Drive file (already gone counts as deleted). */
+  deleteBackup: (fileId: string) => Promise<void>;
+  /** Whether Google is reachable (to tell "you're offline" from other failures). */
+  isOnline: () => Promise<boolean>;
+};
+
+/** System notifications for a backup in progress and its result (best effort). */
+export type BackupNotifier = {
+  /** Creates the channel and asks for permission (when an account is connected). */
+  setup: () => Promise<void>;
+  started: () => Promise<void>;
+  succeeded: (at: Date) => Promise<void>;
+  failed: () => Promise<void>;
+};
+
+// ── data/categories ───────────────────────────────────────────────────────────────────────
+
+export type CategoryInput = {
+  name: string;
+  icon: CategoryIcon;
+  color: CategoryColor;
+};
+
+export type CategoryChanges = Partial<CategoryInput> & { isHidden?: boolean };
+
+// ── data/category-detail ──────────────────────────────────────────────────────────────────
+
+/** Everything the category drill-down shows for one category in one cycle. */
+export type CategoryDetail = {
+  category: Category;
+  cycle: Cycle;
+  /** The cycle right before it, if any (what the delta compares with). */
+  previous: Cycle | null;
+  status: CycleStatus;
+  /** Spent in the category this cycle. */
+  amountPaise: Paise;
+  /** Share of the cycle's spending; null when the cycle has no spending. */
+  shareOfSpending: number | null;
+  /** Share of the cycle's income; null when the cycle has no income. */
+  shareOfIncome: number | null;
+  /**
+   * Change against the previous cycle (a running cycle on day N against the same N days of
+   * the previous one); null when there's no previous cycle.
+   */
+  delta: MoneyDelta | null;
+  /** Up to six cycles ending with this one, oldest first. */
+  trend: CycleAmount<Cycle>[];
+  /** This cycle's expenses in the category, newest first. */
+  expenses: ExpenseWithCategory[];
+};
+
+// ── data/changes ──────────────────────────────────────────────────────────────────────────
+
+/*
+ * Change notifications for live hooks. Every write in the data layer reports the tables it
+ * touched; hooks subscribe to the tables they read and re-run when one changes. This
+ * replaces drizzle's `useLiveQuery`, which watches a single table (so it misses joins and
+ * totals) and relies on expo-sqlite's native listener (absent under Jest). Sync (Phase 2)
+ * will report the tables it writes the same way.
+ */
+
+export type DataTable =
+  "expenses" | "incomes" | "categories" | "cycles" | "ledgers" | "settings";
+
+// ── data/cycle-expenses ───────────────────────────────────────────────────────────────────
+
+/** A cycle and its expenses (with their category), newest first. */
+export type CycleExpenses = {
+  cycle: Cycle;
+  expenses: ExpenseWithCategory[];
+};
+
+// ── data/cycle-incomes ────────────────────────────────────────────────────────────────────
+
+/** A cycle, its incomes oldest first, and their total. */
+export type CycleIncomes = {
+  cycle: Cycle;
+  incomes: Income[];
+  totalPaise: Paise;
+};
+
+// ── data/cycle-insights ───────────────────────────────────────────────────────────────────
+
+/** Everything the Insights screen shows for one cycle. */
+export type CycleInsights = {
+  cycle: Cycle;
+  /** The cycle right before it, if any (what the deltas compare with). */
+  previous: Cycle | null;
+  summary: CycleSummary;
+  progress: CycleProgress;
+  /** Spending per category, largest first. */
+  categories: CategorySpending[];
+  daily: DailySpending;
+  /** Up to six cycles ending with this one, oldest first. */
+  trend: CycleTrendPoint<Cycle>[];
+  /** Spending per payment method, largest first. */
+  payments: PaymentMethodShare[];
+  /** The five largest expenses, largest first. */
+  topExpenses: ExpenseWithCategory[];
+  /** Number of expenses in the cycle. */
+  expenseCount: number;
+};
+
+// ── data/cycle-list ───────────────────────────────────────────────────────────────────────
+
+/** One cycle with its totals (cycle picker, history). */
+export type CycleListItem = {
+  cycle: Cycle;
+  status: CycleStatus;
+  /** The cycle containing today. */
+  isCurrent: boolean;
+  incomePaise: Paise;
+  spentPaise: Paise;
+  /** Spent ÷ income; null with no income. */
+  spentOfIncome: number | null;
+};
+
+/** The cycle history: every started cycle, newest first, and the savings across them. */
+export type CycleHistory = {
+  cycles: CycleListItem[];
+  /** Over finished cycles with income only. */
+  totals: HistoryTotals;
+};
+
+// ── data/cycle-overview ───────────────────────────────────────────────────────────────────
+
+export type CategorySpending = CategoryShare & {
+  category: ExpenseWithCategory["category"];
+};
+
+/** Everything Home shows for one cycle. */
+export type CycleOverview = {
+  cycle: Cycle;
+  summary: CycleSummary;
+  progress: CycleProgress;
+  budget: BudgetStatus;
+  /** Spending per category, largest first. */
+  categories: CategorySpending[];
+  /** The cycle's expenses, newest first. */
+  expenses: ExpenseWithCategory[];
+  /** The previous cycle's largest income, for the "Income received?" prompt. */
+  suggestedIncomePaise: Paise | null;
+};
+
+// ── data/database ─────────────────────────────────────────────────────────────────────────
+
+/** A database file opened on its own (a backup being made or checked). */
+export type BackupDatabase = { db: Db; close: () => void };
+
+/**
+ * The file work behind backup and restore, set by DatabaseGate (expo-sqlite and
+ * expo-file-system) and by tests (node:sqlite), so the data layer stays testable.
+ * Uris are `file://` in the app and plain paths in tests.
+ */
+export type BackupFiles = {
+  /** Writes a consistent copy of the live database to a new file named `fileName`. */
+  snapshot: (fileName: string) => string;
+  /** Moves a backup file (a downloaded copy in the cache) to where restore works on it. */
+  stage: (uri: string) => string;
+  open: (uri: string) => BackupDatabase;
+  /** Deletes a staged file. */
+  discard: (uri: string) => void;
+  /**
+   * Closes the live database and puts the staged file in its place (rolled back if it
+   * fails). The app must restart afterwards either way.
+   */
+  replaceLive: (uri: string) => void;
+};
+
+// ── data/expenses ─────────────────────────────────────────────────────────────────────────
+
+export type ExpenseInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  categoryId: string;
+  paymentMethod: PaymentMethod;
+  note?: string | null;
+};
+
+// ── data/incomes ──────────────────────────────────────────────────────────────────────────
+
+export type IncomeQuery = DateRange & DeletedOption;
+
+/** Income is a plain credit with no type; the note says what it was. */
+export type IncomeInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note?: string | null;
+};
+
+// ── data/session ──────────────────────────────────────────────────────────────────────────
+
+export type Session = { userId: string; ledgerId: string };
+
+// ── data/settings ─────────────────────────────────────────────────────────────────────────
+
+/** "system" follows the OS setting; "light" / "dark" override it for the app. */
+export type ThemePreference = "system" | "light" | "dark";
+
+// ── stores/delete-expense.store ───────────────────────────────────────────────────────────
+
+/** What the confirmation shows about the expense, plus its id to delete. */
+export type ExpenseToDelete = ListedExpense & { id: string };
+
+// ── stores/delete-income.store ────────────────────────────────────────────────────────────
+
+/** What the confirmation shows about the income, plus its id to delete. */
+export type IncomeToDelete = Pick<
+  Income,
+  "id" | "amountPaise" | "date" | "note"
+>;
+
+// ── stores/entry-sheet.store ──────────────────────────────────────────────────────────────
+
+/** Which add/edit entry sheet is up. */
+export type EntrySheet = "expense" | "income";
+
+/**
+ * Values a sheet opens with: the amount Home's income prompt suggests, or the date the
+ * Income list adds to when it shows a finished cycle.
+ */
+export type EntryPrefill = { amountPaise?: Paise; date?: CalendarDate };
+
+// ── stores/expense-filters.store ──────────────────────────────────────────────────────────
+
+/** The Expenses filter chips, each with its own sheet. */
+export type ExpenseFilterSheet = "category" | "payment" | "amount";
+
+// ── stores/expense-selection.store ────────────────────────────────────────────────────────
+
+/** What select mode keeps about an expense: its id and amount, for the bar's total. */
+export type SelectableExpense = { id: string; amountPaise: Paise };
+
+// ── stores/snackbar.store ─────────────────────────────────────────────────────────────────
+
+/**
+ * What the snackbar reports: "success" (saved, added), "error" (couldn't …) or "info"
+ * (everything else, e.g. "… deleted" with Undo). Sets the badge colour and default icon.
+ */
+export type SnackbarTone = "success" | "error" | "info";
+
+export type SnackbarOptions = {
+  message: string;
+  /** Defaults to "info". */
+  tone?: SnackbarTone;
+  /** Overrides the tone's icon, e.g. "delete" for "… deleted". */
+  icon?: AppIcon;
+  /** e.g. "Undo". Shown only with `onAction`. */
+  actionLabel?: string;
+  onAction?: () => void;
+  durationMs?: number;
+};
+
+export type Snackbar = SnackbarOptions & { id: number };
+
+// ── theme/categories ──────────────────────────────────────────────────────────────────────
+
+export type CategoryColor = keyof typeof CATEGORY_COLORS;
+
+// ── theme/colors ──────────────────────────────────────────────────────────────────────────
+
+export type ColorScheme = keyof typeof COLORS;
+
+export type ColorToken = keyof (typeof COLORS)["light"];
+
+export type ThemeColors = Record<ColorToken, string>;
+
+// ── theme/icons ───────────────────────────────────────────────────────────────────────────
+
+export type AppIcon = keyof typeof ICONS;
+
+// ── theme/typography ──────────────────────────────────────────────────────────────────────
+
+export type TypeScaleVariant = keyof typeof TYPE_SCALE;
+
+// ── lib/haptics ───────────────────────────────────────────────────────────────────────────
+
+export type HapticFeedback =
+  "light" | "medium" | "heavy" | "selection" | "error";
+
+// ── components/budget/budget-sheet ────────────────────────────────────────────────────────
+
+/** Whose budget the sheet sets: one cycle's (Home, Settings › This cycle) or the default. */
+export type BudgetTarget =
+  { kind: "cycle"; overview: CycleOverview } | { kind: "default" };
+
+// ── components/category/category-sheet ────────────────────────────────────────────────────
+
+/** Which category the sheet edits, or a new one. */
+export type CategorySheetTarget =
+  { kind: "new" } | { kind: "edit"; category: Category };
+
+// ── components/dynamic-icon ───────────────────────────────────────────────────────────────
+
+export type IconFamilies = typeof ICON_FAMILIES;
+
+export type IconFamily = keyof IconFamilies;
+
+/** `name` is checked against the glyphs of the chosen `family`. */
+export type DynamicIconProps = {
+  [F in IconFamily]: {
+    family: F;
+    name: ComponentProps<IconFamilies[F]>["name"];
+    /** Defaults to 24. A `size-*` class also works. */
+    size?: number;
+    /** Defaults to the theme's foreground. A `text-*` class also works. */
+    color?: ColorValue;
+    /** `text-*` sets the colour and `size-*` the size. Explicit props win. */
+    className?: string;
+  };
+}[IconFamily];
+
+// ── components/expenses/filter-sheets ─────────────────────────────────────────────────────
+
+/** A category the Category filter offers. */
+export type FilterCategory = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+};
+
+// ── components/expenses/labels ────────────────────────────────────────────────────────────
+
+/** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
+export type ExpenseSheetPane =
+  "detail" | "entry" | "categories" | "newCategory" | "date";
+
+// ── components/home/labels ────────────────────────────────────────────────────────────────
+
+export type BadgeTone =
+  "success" | "warning" | "destructive" | "brand" | "neutral";
+
+// ── components/income/labels ──────────────────────────────────────────────────────────────
+
+/** What the income copy needs from an income. */
+export type ListedIncome = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note: string | null;
+};
+
+/** The steps of the Add / Edit income sheet (iOS picks the date inline, as a step). */
+export type IncomeSheetPane = "entry" | "date";
+
+// ── components/insights/chart-math ────────────────────────────────────────────────────────
+
+export type DonutSegment = {
+  /** Visible arc length (the gap between segments already taken off). */
+  length: number;
+  /** Where the arc starts along the circle, from 12 o'clock clockwise. */
+  start: number;
+};
+
+export type AxisLabel = {
+  /** 0-based day of the cycle the label sits under. */
+  index: number;
+  label: string;
+  align: "start" | "center" | "end";
+};
+
+export type Point = readonly [x: number, y: number];
+
+// ── components/insights/labels ────────────────────────────────────────────────────────────
+
+/** Colour role of a figure or delta: good, a warning, overspent, plain or secondary. */
+export type Tone = "default" | "success" | "warning" | "destructive" | "muted";
+
+export type SummaryItem = {
+  label: string;
+  value: string;
+  tone: Tone;
+  /** The line under the value ("▲ 6% vs last"); null when there's nothing to compare. */
+  delta: { text: string; tone: Tone } | null;
+};
+
+// ── components/ui/bottom-sheet ────────────────────────────────────────────────────────────
+
+export type SheetRef = BottomSheetModal;
+
+// ── components/ui/button ──────────────────────────────────────────────────────────────────
+
+export type ButtonProps = Omit<
+  ComponentProps<typeof StyledPressableScale>,
+  "children"
+> &
+  VariantProps<typeof buttonVariants> & {
+    className?: string;
+    labelClassName?: string;
+    /**
+     * Haptic fired on press, not press-in, so a touch that turns into a scroll stays silent.
+     * Defaults to "light"; `false` turns it off.
+     */
+    haptic?: HapticFeedback | false;
+    /** A string is rendered as the button label; anything else is rendered as-is. */
+    children?: ReactNode;
+  };
+
+// ── components/ui/icon-tile ───────────────────────────────────────────────────────────────
+
+export type IconTileSize = keyof typeof SIZES;
+
+// ── components/ui/segmented-control ───────────────────────────────────────────────────────
+
+export type SegmentOption<T extends string> = { value: T; label: string };
+
+// ── components/ui/sheet-state ─────────────────────────────────────────────────────────────
+
+/** Where the `Sheet` around a component is in its life. */
+export type SheetState = {
+  /** The sheet has started sliding up (its content is laid out and on screen). */
+  opening: boolean;
+  /** The sheet has come to rest open. */
+  open: boolean;
+  /** The sheet is closing; its content stays mounted while it slides away. */
+  closing: boolean;
+  /**
+   * Counts the times the sheet has been brought up. Opening it again while it's still
+   * closing turns it back up with the same content mounted, so mount-time work (autofocus)
+   * keys on this instead.
+   */
+  presentation: number;
+};
+
+// ── components/ui/text-input ──────────────────────────────────────────────────────────────
+
+export type TextInputRef = ComponentRef<typeof RNTextInput>;
+
+export type TextInputProps = Omit<ComponentProps<typeof RNTextInput>, "ref"> & {
+  className?: string;
+  ref?: Ref<TextInputRef>;
+  /**
+   * Reformats what was typed (e.g. Indian grouping). The field shows the result straight
+   * away, and `onChangeText` gets it instead of the raw text.
+   */
+  format?: (raw: string) => string;
+  /**
+   * Called with the text the field shows each time it changes: every keystroke (after
+   * `format`) and every write of a `value` set from outside. Unlike `onChangeText` it runs
+   * straight away, not as a transition, so a parent can keep something in step with the field
+   * (the amount field sizes itself from a copy of its text).
+   */
+  onShownText?: (text: string) => void;
+};

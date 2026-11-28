@@ -1,3 +1,5 @@
+import type { ExpenseInput } from "@/types";
+
 import { deleteCategory, listCategories, updateCategory } from "./categories";
 import { subscribe } from "./changes";
 import {
@@ -9,7 +11,6 @@ import {
   restoreExpense,
   sumExpenses,
   updateExpense,
-  type ExpenseInput,
 } from "./expenses";
 import { NotFoundError } from "./errors";
 import { countRows, setupData } from "./test-utils";

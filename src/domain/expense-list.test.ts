@@ -1,3 +1,5 @@
+import type { ExpenseFilters, ListedExpense } from "@/types";
+
 import {
   filterExpenses,
   groupByDay,
@@ -7,8 +9,6 @@ import {
   matchesSearch,
   NO_FILTERS,
   totalPaise,
-  type ExpenseFilters,
-  type ListedExpense,
 } from "./expense-list";
 
 let nextId = 1;

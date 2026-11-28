@@ -1,8 +1,6 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
 import { getSetting } from "@/db/queries/settings.queries";
-import type { Executor } from "@/db/types";
-
-export type Session = { userId: string; ledgerId: string };
+import type { Executor, Session } from "@/types";
 
 /**
  * The local user and the active ledger, from settings (the seed writes both). Every entry

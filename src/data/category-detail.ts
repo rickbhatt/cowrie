@@ -1,52 +1,22 @@
-import type { Category } from "@/db/models/categories.models";
-import type { Cycle } from "@/db/models/cycles.models";
 import * as categoryQueries from "@/db/queries/categories.queries";
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
-import type { Executor } from "@/db/types";
 import {
   categoryTrend,
   comparisonRange,
   cycleStatus,
   moneyDelta,
   sumInRange,
-  type CycleAmount,
-  type CycleStatus,
-  type MoneyDelta,
 } from "@/domain/analytics";
-import { addDays, type CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import { addDays } from "@/domain/dates";
+import type { CalendarDate, CategoryDetail, Executor } from "@/types";
 
 import { TREND_CYCLES } from "./cycle-insights";
 import { resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-/** Everything the category drill-down shows for one category in one cycle. */
-export type CategoryDetail = {
-  category: Category;
-  cycle: Cycle;
-  /** The cycle right before it, if any (what the delta compares with). */
-  previous: Cycle | null;
-  status: CycleStatus;
-  /** Spent in the category this cycle. */
-  amountPaise: Paise;
-  /** Share of the cycle's spending; null when the cycle has no spending. */
-  shareOfSpending: number | null;
-  /** Share of the cycle's income; null when the cycle has no income. */
-  shareOfIncome: number | null;
-  /**
-   * Change against the previous cycle (a running cycle on day N against the same N days of
-   * the previous one); null when there's no previous cycle.
-   */
-  delta: MoneyDelta | null;
-  /** Up to six cycles ending with this one, oldest first. */
-  trend: CycleAmount<Cycle>[];
-  /** This cycle's expenses in the category, newest first. */
-  expenses: expenseQueries.ExpenseWithCategory[];
-};
 
 /**
  * `undefined` while there's no cycle for today (a moment on a new day); `null` when the

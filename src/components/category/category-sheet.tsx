@@ -17,14 +17,17 @@ import {
   deleteCategory,
   restoreCategory,
   updateCategory,
-  type Category,
 } from "@/data";
 import { nextCategoryColor, nextCategoryIcon } from "@/domain/categories";
-import type { CategoryIcon } from "@/domain/entries";
 import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { CATEGORY_COLOR_KEYS, ICONS, useCategoryColor } from "@/theme";
-import type { CategoryColor } from "@/theme/categories";
+import type {
+  Category,
+  CategoryColor,
+  CategoryIcon,
+  CategorySheetTarget,
+} from "@/types";
 
 import { IconChoice } from "./icon-choice";
 import { swatchLayout } from "./swatch-layout";
@@ -36,10 +39,6 @@ import {
   chunk,
   swatchLabel,
 } from "./manage-labels";
-
-/** Which category the sheet edits, or a new one. */
-export type CategorySheetTarget =
-  { kind: "new" } | { kind: "edit"; category: Category };
 
 type CategoryForm = {
   name: string;

@@ -154,7 +154,3 @@ export const COLORS = {
     brandLine: "#3B3670",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;
-
-export type ColorScheme = keyof typeof COLORS;
-export type ColorToken = keyof (typeof COLORS)["light"];
-export type ThemeColors = Record<ColorToken, string>;

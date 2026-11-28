@@ -4,10 +4,21 @@
  */
 import { money } from "@/components/home/labels";
 import { cycleRepeatLabel } from "@/components/cycles/labels";
-import type { ThemePreference } from "@/data";
-import type { CycleEndChange, CycleRepeat } from "@/domain/cycles";
-import { formatDateRange, type CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import {
+  formatDateRange,
+  formatClockTime,
+  formatDayMonth,
+  formatRelativeDay,
+  toCalendarDate,
+} from "@/domain/dates";
+import type {
+  DriveBackupState,
+  CalendarDate,
+  CycleEndChange,
+  CycleRepeat,
+  Paise,
+  ThemePreference,
+} from "@/types";
 
 /** A budget row's value: "₹30,000", or "Not set" without one. */
 export function budgetValue(budgetPaise: Paise | null): string {
@@ -95,4 +106,44 @@ export function cycleEndPreview(change: CycleEndChange): {
 /** "Cycle history" row's value: "5 cycles", "1 cycle". */
 export function cycleCountLabel(count: number): string {
   return `${count} ${count === 1 ? "cycle" : "cycles"}`;
+}
+
+/**
+ * When a backup was made: "Today, 9:30 am", "Yesterday, 9:30 am", "26 Nov 2026, 9:30 am".
+ */
+export function backupTimeLabel(at: Date, now: Date): string {
+  const day = toCalendarDate(at);
+  const relative = formatRelativeDay(day, toCalendarDate(now));
+  const date =
+    relative === formatDayMonth(day)
+      ? `${relative} ${day.slice(0, 4)}`
+      : relative;
+  return `${date}, ${formatClockTime(at)}`;
+}
+
+/** A file size: "512 B", "48 KB", "1.2 MB". */
+export function fileSizeLabel(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+/**
+ * "Backup & restore" row's summary on Settings: "Back up to Google Drive" until an account
+ * is connected, then "Backing up…", "Last backup Today, 9:30 am" or "Not backed up yet".
+ */
+export function backupRowCaption(state: DriveBackupState, now: Date): string {
+  if (!state.accountEmail) return "Back up to Google Drive";
+  if (state.status === "running") return "Backing up…";
+  if (state.status === "failed") return "Last backup failed";
+  if (state.lastBackupAt) {
+    return `Last backup ${backupTimeLabel(state.lastBackupAt, now)}`;
+  }
+  return "Not backed up yet";
 }

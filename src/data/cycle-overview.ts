@@ -1,45 +1,19 @@
-import type { Cycle } from "@/db/models/cycles.models";
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
-import type { Executor } from "@/db/types";
 import {
   budgetStatus,
   categoryBreakdown,
   cycleProgress,
   cycleSummary,
   suggestedIncome,
-  type BudgetStatus,
-  type CategoryShare,
-  type CycleProgress,
-  type CycleSummary,
 } from "@/domain/analytics";
-import { addDays, type CalendarDate } from "@/domain/dates";
-import type { Paise } from "@/domain/money";
+import { addDays } from "@/domain/dates";
+import type { CalendarDate, Cycle, CycleOverview, Executor } from "@/types";
 
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
-
-type ExpenseWithCategory = expenseQueries.ExpenseWithCategory;
-
-export type CategorySpending = CategoryShare & {
-  category: ExpenseWithCategory["category"];
-};
-
-/** Everything Home shows for one cycle. */
-export type CycleOverview = {
-  cycle: Cycle;
-  summary: CycleSummary;
-  progress: CycleProgress;
-  budget: BudgetStatus;
-  /** Spending per category, largest first. */
-  categories: CategorySpending[];
-  /** The cycle's expenses, newest first. */
-  expenses: ExpenseWithCategory[];
-  /** The previous cycle's largest income, for the "Income received?" prompt. */
-  suggestedIncomePaise: Paise | null;
-};
 
 /** A live cycle by id, or the one containing today when there's no id (or it's gone). */
 export function resolveCycle(

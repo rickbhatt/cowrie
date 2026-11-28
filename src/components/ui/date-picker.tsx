@@ -1,12 +1,9 @@
 import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Platform } from "react-native";
 
-import {
-  fromCalendarDate,
-  toCalendarDate,
-  type CalendarDate,
-} from "@/domain/dates";
+import { fromCalendarDate, toCalendarDate } from "@/domain/dates";
 import { useColorScheme, useThemeColors } from "@/theme";
+import type { CalendarDate } from "@/types";
 
 /**
  * Whether the system date picker opens as its own dialog (Android) or sits inline in the

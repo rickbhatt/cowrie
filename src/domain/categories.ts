@@ -1,11 +1,4 @@
-/*
- * Category picking for the Add / Edit expense sheet (which categories the quick row shows,
- * the colour a quick-created category gets) and Manage categories (a new category's icon,
- * reordering). Pure functions, no React or DB.
- */
-
-/** The fields these helpers need from a category row. */
-export type PickableCategory = { id: string; name: string; color: string };
+import type { PickableCategory } from "@/types";
 
 /**
  * How many categories the Add expense row shows before "More": the canvas row's recent group.

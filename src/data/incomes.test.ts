@@ -1,3 +1,5 @@
+import type { IncomeInput } from "@/types";
+
 import { subscribe } from "./changes";
 import { NotFoundError } from "./errors";
 import {
@@ -8,7 +10,6 @@ import {
   restoreIncome,
   sumIncomes,
   updateIncome,
-  type IncomeInput,
 } from "./incomes";
 import { countRows, setupData } from "./test-utils";
 

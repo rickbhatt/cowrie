@@ -1,8 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
-export type HapticFeedback =
-  "light" | "medium" | "heavy" | "selection" | "error";
+import type { HapticFeedback } from "@/types";
 
 // Android: the haptics engine (no VIBRATE permission, crisper than the
 // Vibrator-based impactAsync). iOS/web: the standard impact/selection APIs.

@@ -29,15 +29,14 @@ import { SheetStateContext } from "@/components/ui/sheet-state";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ICONS, useThemeColors, type AppIcon } from "@/theme";
+import { ICONS, useThemeColors } from "@/theme";
+import type { AppIcon } from "@/types";
 
 /** The grab handle's height: 8 above the 5 pt bar, 4 below (see `handleStyle`). */
 const HANDLE_HEIGHT = 17;
 
 /** Canvas motion note: sheets spring up with damping 22. */
 const SPRING = { damping: 22, stiffness: 220, mass: 1 } as const;
-
-export type SheetRef = BottomSheetModal;
 
 type SheetRefObject = RefObject<BottomSheetModal | null>;
 

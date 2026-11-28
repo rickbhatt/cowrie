@@ -11,11 +11,11 @@ import Svg, { Line } from "react-native-svg";
 import { money } from "@/components/home/labels";
 import { Badge } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
-import type { DailySpending, Projection } from "@/domain/analytics";
 import { formatINRCompact } from "@/domain/money";
 import { BAR_STAGGER_MS, CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useThemeColors } from "@/theme";
+import type { DailySpending, Projection } from "@/types";
 
 import { dailyAxisLabels, dailyScaleTop } from "./chart-math";
 import { dailyAverageLabel } from "./labels";

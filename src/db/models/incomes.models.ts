@@ -29,6 +29,3 @@ export const incomes = sqliteTable(
     check("incomes_date_format", isCalendarDate(t.date)),
   ],
 );
-
-export type Income = typeof incomes.$inferSelect;
-export type NewIncome = typeof incomes.$inferInsert;

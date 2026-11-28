@@ -1,12 +1,8 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
-import { categories } from "../models/categories.models";
-import type { DeletedOption, Executor } from "../types";
+import type { CategoryQuery, Executor } from "@/types";
 
-export type CategoryQuery = DeletedOption & {
-  /** Hidden categories stay on past expenses but leave the add sheet. Default: included. */
-  includeHidden?: boolean;
-};
+import { categories } from "../models/categories.models";
 
 /** A ledger's categories in their display order. */
 export function listCategories(

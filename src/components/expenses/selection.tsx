@@ -19,10 +19,10 @@ import {
   useExpenseSelectionStore,
   useSelectedExpenseCount,
   useSelectedExpenseTotal,
-  type SelectableExpense,
 } from "@/stores/expense-selection.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type { SelectableExpense } from "@/types";
 
 import {
   deleteExpensesDescription,

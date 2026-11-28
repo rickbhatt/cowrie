@@ -34,16 +34,25 @@ export function HomeHeader({
 }) {
   const switcher = (
     <>
-      <View className="flex-row items-center gap-1">
-        <Text className="text-base font-extrabold tabular-nums">{dates}</Text>
+      {/*
+        One text, as wide as the header's middle, with the ▾ inline. A text sized to its own
+        content came out a pixel or two narrower than it draws on Android (sub-pixel rounding),
+        so the range wrapped ("30 Oct – 29" / "Nov") or lost its last word.
+      */}
+      <Text
+        numberOfLines={1}
+        className="self-stretch text-center text-base font-extrabold tabular-nums"
+      >
+        <Text className="text-base font-extrabold tabular-nums">{dates}</Text>{" "}
         <DynamicIcon {...ICONS.chevronDown} size={16} />
-      </View>
+      </Text>
       <Text className="text-xs font-semibold text-muted-foreground">
         {subtitle}
       </Text>
     </>
   );
-  const switcherClass = "min-h-11 items-center justify-center gap-0.5";
+  const switcherClass =
+    "mx-2 min-h-11 flex-1 items-center justify-center gap-0.5";
 
   const income = (
     <DynamicIcon {...ICONS.income} size={20} className="text-foreground" />

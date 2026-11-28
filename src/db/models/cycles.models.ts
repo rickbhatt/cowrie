@@ -41,6 +41,3 @@ export const cycles = sqliteTable(
     ),
   ],
 );
-
-export type Cycle = typeof cycles.$inferSelect;
-export type NewCycle = typeof cycles.$inferInsert;

@@ -1,7 +1,7 @@
-import type { PaymentMethod } from "@/domain/entries";
+import type { ColorScheme, PaymentMethod } from "@/types";
 
 import { CATEGORY_COLORS } from "./categories";
-import { COLORS, type ColorScheme } from "./colors";
+import { COLORS } from "./colors";
 
 /** Cash's neutral grey (Insights payment split); not a colour token anywhere else. */
 const CASH = { light: "#7D8088", dark: "#A3A5AD" } as const;

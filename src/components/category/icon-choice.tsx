@@ -1,10 +1,9 @@
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
-import type { CategoryIcon } from "@/domain/entries";
 import { cn } from "@/lib/utils";
 import { categoryIcon, useCategoryColor } from "@/theme";
-import type { CategoryColor } from "@/theme/categories";
+import type { CategoryColor, CategoryIcon } from "@/types";
 
 import { swatchLabel } from "./manage-labels";
 

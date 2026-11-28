@@ -16,6 +16,16 @@
  * Pure functions: callers pass "today" and the month day.
  */
 
+import type {
+  CalendarDate,
+  CycleEndChange,
+  CycleRange,
+  CycleRepeat,
+  FirstCycle,
+  Paise,
+  PlannedCycle,
+} from "@/types";
+
 import {
   addDays,
   compareDates,
@@ -23,14 +33,7 @@ import {
   daysInMonth,
   makeDate,
   parseDate,
-  type CalendarDate,
 } from "./dates";
-import type { Paise } from "./money";
-
-export type CycleRange = { startDate: CalendarDate; endDate: CalendarDate };
-
-/** A cycle row to create: its dates plus the budget carried into it (null = none). */
-export type PlannedCycle = CycleRange & { budgetPaise: Paise | null };
 
 export const MIN_CYCLE_START_DAY = 1;
 export const MAX_CYCLE_START_DAY = 31;
@@ -106,10 +109,6 @@ export function naturalCycleFor(
     endDate: addDays(nextCycleStartDate(startDate, startDay), -1),
   };
 }
-
-/** How a cycle's range repeats: as a calendar month from a day of the month, or as N days. */
-export type CycleRepeat =
-  { kind: "monthly"; monthDay: number } | { kind: "days"; days: number };
 
 /** The calendar month starting on `startDate`, for a month day it is a start date of. */
 function monthFrom(startDate: CalendarDate, monthDay: number): CycleRange {
@@ -265,14 +264,6 @@ export function defaultFirstCycleEnd(
   return endDate < today ? today : endDate;
 }
 
-export type FirstCycle = {
-  cycle: CycleRange;
-  /** How the cycles after it repeat it. */
-  repeat: CycleRepeat;
-  /** The ledger's month day to keep (changes only for a monthly range). */
-  monthDay: number;
-};
-
 /**
  * The first cycle, as the user picked it on first launch. It must contain today: the start
  * can be in the past (income already arrived), the end today or later. Throws a RangeError
@@ -303,22 +294,6 @@ export function planFirstCycle(
     monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
   };
 }
-
-export type CycleEndChange = {
-  /** The current cycle with its new end (same start). */
-  current: CycleRange;
-  /** The cycle after it, as it will be created. */
-  next: CycleRange;
-  /** How `next` (and the cycles after it) repeat. */
-  repeat: CycleRepeat;
-  /** The ledger's month day after the change (changes only for a monthly range). */
-  monthDay: number;
-  /**
-   * The cycle now ends yesterday, so `next` starts today and must be created now. It repeats
-   * the range the cycle had before it was shortened, not the shortened one.
-   */
-  endedEarly: boolean;
-};
 
 /**
  * Moves the end of the current cycle (the one containing today). Finished cycles never

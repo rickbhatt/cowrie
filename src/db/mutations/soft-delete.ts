@@ -1,14 +1,6 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 
-import { categories } from "../models/categories.models";
-import { cycles } from "../models/cycles.models";
-import { expenses } from "../models/expenses.models";
-import { incomes } from "../models/incomes.models";
-import type { Executor } from "../types";
-
-/** Tables whose rows are soft-deleted (they have `id` and `deleted_at`). */
-export type SoftDeletable =
-  typeof expenses | typeof incomes | typeof categories | typeof cycles;
+import type { Executor, SoftDeletable } from "@/types";
 
 /**
  * Marks a live row deleted. Returns false if there was no such live row (already deleted

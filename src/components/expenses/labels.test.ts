@@ -1,4 +1,4 @@
-import type { ListedExpense } from "@/domain/expense-list";
+import type { ListedExpense } from "@/types";
 
 import {
   addedExpenseLabel,

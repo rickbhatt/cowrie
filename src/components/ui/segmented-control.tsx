@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import type { SegmentOption } from "@/types";
 
 const SIZES = {
   /** Insights "Amount / % of income": 36 segments, r10 in an r14 track. */
@@ -29,8 +30,6 @@ const SIZES = {
 /** Track padding and gap between segments (canvas: 4 / 4). */
 const PAD = 4;
 const GAP = 4;
-
-export type SegmentOption<T extends string> = { value: T; label: string };
 
 /**
  * Equal-width segments with a raised "thumb" that springs to the selected one. `size="md"`

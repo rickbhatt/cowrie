@@ -1,9 +1,6 @@
 import { create } from "zustand";
 
-import type { ListedExpense } from "@/domain/expense-list";
-
-/** What the confirmation shows about the expense, plus its id to delete. */
-export type ExpenseToDelete = ListedExpense & { id: string };
+import type { ExpenseToDelete } from "@/types";
 
 type DeleteExpenseStore = {
   /** The expense waiting for confirmation; null when the dialog is closed. */

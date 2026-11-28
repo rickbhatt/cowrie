@@ -1,5 +1,5 @@
-import type { DynamicIconProps } from "@/components/dynamic-icon";
-import { CATEGORY_ICON_KEYS, type CategoryIcon } from "@/domain/entries";
+import { CATEGORY_ICON_KEYS } from "@/domain/entries";
+import type { CategoryIcon, DynamicIconProps } from "@/types";
 
 type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 

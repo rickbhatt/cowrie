@@ -2,14 +2,16 @@
  * Copy for the Expenses list, as pure functions of the data so every state is unit-tested.
  */
 import { money } from "@/components/home/labels";
-import {
-  formatDayMonth,
-  formatWeekdayDayMonth,
-  type CalendarDate,
-} from "@/domain/dates";
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/domain/entries";
-import type { ListedExpense } from "@/domain/expense-list";
-import { formatINR, type Paise } from "@/domain/money";
+import { formatDayMonth, formatWeekdayDayMonth } from "@/domain/dates";
+import { PAYMENT_METHOD_LABELS } from "@/domain/entries";
+import { formatINR } from "@/domain/money";
+import type {
+  CalendarDate,
+  ExpenseSheetPane,
+  ListedExpense,
+  Paise,
+  PaymentMethod,
+} from "@/types";
 
 function methodLabel(method: string): string {
   return PAYMENT_METHOD_LABELS[method as PaymentMethod] ?? method;
@@ -107,10 +109,6 @@ export function showResultsLabel(count: number): string {
   if (count === 0) return "No matches";
   return `Show ${count} ${count === 1 ? "expense" : "expenses"}`;
 }
-
-/** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
-export type ExpenseSheetPane =
-  "detail" | "entry" | "categories" | "newCategory" | "date";
 
 /** The expense sheet's title for a step: "Expense", "Add expense", "Edit expense"… */
 export function expenseSheetTitle(

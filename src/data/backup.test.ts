@@ -1,0 +1,372 @@
+import { migrate } from "drizzle-orm/expo-sqlite/migrator";
+import { copyFileSync, existsSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+import migrations from "@/db/migrations/migrations";
+import { seedDatabase } from "@/db/seed";
+import { openTestDbFile } from "@/db/test-db";
+import type { ExpenseInput } from "@/types";
+
+import {
+  applyRestore,
+  backupFileName,
+  cancelRestore,
+  exportBackup,
+  prepareRestore,
+  takeRestoreNotice,
+} from "./backup";
+import { addCategory, listCategories } from "./categories";
+import { listCycles } from "./cycles";
+import { getDatabase } from "./database";
+import {
+  addExpense,
+  deleteExpense,
+  getExpense,
+  listExpenses,
+  sumExpenses,
+  updateExpense,
+} from "./expenses";
+import { addIncome, deleteIncome, getIncome, listIncomes } from "./incomes";
+import { getActiveLedger } from "./ledgers";
+import { getSession } from "./session";
+import { getThemePreference, setThemePreference } from "./settings";
+import { coverCycles, setupData, tempPath } from "./test-utils";
+
+const TODAY = "2026-11-26";
+const EXPORTED_AT = new Date("2026-11-26T10:30:00Z");
+
+const NOT_A_BACKUP = "This isn’t a backup file.";
+const DAMAGED = "This backup file is damaged and can’t be restored.";
+const TOO_NEW =
+  "This backup is from a newer version of the app. Update the app, then restore it.";
+
+/**
+ * A database with a cycle, some entries (one deleted) and a theme set, exported. Returns
+ * the seed and the backup file's path.
+ */
+async function exportWithData() {
+  const seed = await setupData();
+  coverCycles(TODAY);
+  const categoryId = listCategories()[0].id;
+  const expense = (overrides: Partial<ExpenseInput> = {}): ExpenseInput => ({
+    amountPaise: 25_000,
+    date: TODAY,
+    categoryId,
+    paymentMethod: "upi",
+    ...overrides,
+  });
+  addExpense(expense({ note: "Chai" }));
+  addExpense(expense({ amountPaise: 1_20_000, paymentMethod: "card" }));
+  deleteExpense(addExpense(expense({ note: "Mistake" })));
+  addIncome({ amountPaise: 50_00_000, date: TODAY, note: "Pay" });
+  setThemePreference("dark");
+  return { ...seed, file: exportBackup(TODAY, EXPORTED_AT) };
+}
+
+/** A copy of `file`, as the document picker leaves one in the cache (restore moves it). */
+function picked(file: string): string {
+  const copy = tempPath("picked.db");
+  copyFileSync(file, copy);
+  return copy;
+}
+
+/** A copy of a backup with raw SQL run on it (foreign keys off, as a hand edit would be). */
+function editedBackup(file: string, statements: string): string {
+  const copy = picked(file);
+  const raw = new DatabaseSync(copy, { enableForeignKeyConstraints: false });
+  raw.exec(statements);
+  raw.close();
+  return copy;
+}
+
+function settingIn(file: string, key: string): string | undefined {
+  const raw = new DatabaseSync(file);
+  const row = raw
+    .prepare("SELECT value FROM settings WHERE key = ?")
+    .get(key) as { value: string } | undefined;
+  raw.close();
+  return row?.value;
+}
+
+const NEWER_MIGRATION =
+  "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('future', 99999999999999)";
+
+describe("exportBackup", () => {
+  it("copies the whole database to a dated file, stamped with when it was made", async () => {
+    const { file } = await exportWithData();
+
+    expect(backupFileName(TODAY)).toBe("cowrie-backup-2026-11-26.db");
+    expect(file.endsWith(backupFileName(TODAY))).toBe(true);
+    expect(settingIn(file, "backup_exported_at")).toBe(
+      EXPORTED_AT.toISOString(),
+    );
+
+    const raw = new DatabaseSync(file);
+    const count = (table: string) =>
+      (raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number })
+        .n;
+    // Every row, soft-deleted ones and drizzle's migrations included.
+    expect(count("expenses")).toBe(3);
+    expect(count("__drizzle_migrations")).toBe(
+      migrations.journal.entries.length,
+    );
+    raw.close();
+  });
+});
+
+describe("restore", () => {
+  it("swaps the backup in for the live database, ids and timestamps kept", async () => {
+    const original = await exportWithData();
+    const originalExpenses = listExpenses({ includeDeleted: true });
+
+    // A fresh install: its own seeded user, ledger and categories.
+    const fresh = await setupData();
+    const prepared = await prepareRestore(picked(original.file));
+
+    expect(prepared.preview).toEqual({ exportedAt: EXPORTED_AT });
+    // Preparing doesn't touch the live database.
+    expect(getActiveLedger().id).toBe(fresh.ledgerId);
+
+    applyRestore(prepared);
+
+    expect(getSession(getDatabase())).toEqual({
+      userId: original.userId,
+      ledgerId: original.ledgerId,
+    });
+    expect(listExpenses({ includeDeleted: true })).toEqual(originalExpenses);
+    expect(sumExpenses()).toBe(1_45_000);
+    expect(listIncomes()).toHaveLength(1);
+    expect(getThemePreference()).toBe("dark");
+    // The export stamp is gone; "Backup restored" shows once, on the next launch.
+    expect(settingIn(prepared.uri, "backup_exported_at")).toBeUndefined();
+    expect(takeRestoreNotice()).toBe(true);
+    expect(takeRestoreNotice()).toBe(false);
+  });
+
+  it("migrates a backup from an older version", async () => {
+    // A database as 0002 left it, before 0003 renamed the "bag" icon to "cart".
+    const file = tempPath("old.db");
+    const old = openTestDbFile(file);
+    old.raw.exec("PRAGMA foreign_keys = ON;");
+    await migrate(old.db, {
+      ...migrations,
+      journal: {
+        ...migrations.journal,
+        entries: migrations.journal.entries.slice(0, 3),
+      },
+    });
+    const seed = seedDatabase(old.db);
+    old.raw.exec("UPDATE categories SET icon = 'bag' WHERE name = 'Shopping'");
+    old.raw.close();
+
+    await setupData();
+    const prepared = await prepareRestore(file);
+    expect(prepared.preview.exportedAt).toBeNull();
+    applyRestore(prepared);
+
+    expect(getActiveLedger().id).toBe(seed.ledgerId);
+    const categories = listCategories({ includeHidden: true });
+    expect(categories.find((c) => c.name === "Shopping")?.icon).toBe("cart");
+    // 0003 adds "Miscellaneous" only to a ledger without one: no duplicate.
+    expect(categories.filter((c) => c.name === "Miscellaneous")).toHaveLength(
+      1,
+    );
+  });
+
+  it("drops a column a later migration removed (incomes' type, before 0002)", async () => {
+    const file = tempPath("older.db");
+    const old = openTestDbFile(file);
+    await migrate(old.db, {
+      ...migrations,
+      journal: {
+        ...migrations.journal,
+        entries: migrations.journal.entries.slice(0, 2),
+      },
+    });
+    const seed = seedDatabase(old.db);
+    old.raw
+      .prepare(
+        `INSERT INTO incomes (id, ledger_id, amount_paise, date, type, created_by, created_at, updated_at)
+         VALUES ('i1', ?, 100, '2026-11-01', 'salary', ?, 0, 0)`,
+      )
+      .run(seed.ledgerId, seed.userId);
+    old.raw.close();
+
+    await setupData();
+    applyRestore(await prepareRestore(file));
+    const incomes = listIncomes({ includeDeleted: true });
+    expect(incomes).toHaveLength(1);
+    expect(incomes[0]).not.toHaveProperty("type");
+  });
+
+  it("rejects a backup from a newer version", async () => {
+    const { file } = await exportWithData();
+    await expect(
+      prepareRestore(editedBackup(file, NEWER_MIGRATION)),
+    ).rejects.toThrow(TOO_NEW);
+  });
+
+  it("rejects files that aren't backups", async () => {
+    await setupData();
+    const text = tempPath("notes.db");
+    writeFileSync(text, "just some text, not a database at all");
+    const otherDb = tempPath("other.db");
+    const raw = new DatabaseSync(otherDb);
+    raw.exec("CREATE TABLE things (id TEXT)");
+    raw.close();
+
+    await expect(prepareRestore(text)).rejects.toThrow(NOT_A_BACKUP);
+    await expect(prepareRestore(otherDb)).rejects.toThrow(NOT_A_BACKUP);
+  });
+
+  it("rejects damaged backups and leaves the live database alone", async () => {
+    const { file } = await exportWithData();
+    const fresh = await setupData();
+    const brokenLink = editedBackup(
+      file,
+      "UPDATE expenses SET category_id = 'no-such-category'",
+    );
+    const noLedger = editedBackup(
+      file,
+      "DELETE FROM settings WHERE key = 'active_ledger_id'",
+    );
+    for (const bad of [brokenLink, noLedger]) {
+      await expect(prepareRestore(bad)).rejects.toThrow(DAMAGED);
+    }
+    expect(getActiveLedger().id).toBe(fresh.ledgerId);
+  });
+
+  it("deletes the working copy when a restore fails or is cancelled", async () => {
+    const { file } = await exportWithData();
+    const newer = editedBackup(file, NEWER_MIGRATION);
+    await expect(prepareRestore(newer)).rejects.toThrow();
+    // The picked copy was moved to the working copy, and that's gone too.
+    expect(existsSync(newer)).toBe(false);
+
+    const prepared = await prepareRestore(picked(file));
+    expect(existsSync(prepared.uri)).toBe(true);
+    cancelRestore(prepared);
+    expect(existsSync(prepared.uri)).toBe(false);
+  });
+});
+
+describe("restore merges this phone's data", () => {
+  /** Restores `file` over whatever the data layer has now. */
+  async function restore(file: string) {
+    applyRestore(await prepareRestore(picked(file)));
+  }
+
+  const categoryId = (name: string) =>
+    listCategories({ includeHidden: true }).find((c) => c.name === name)!.id;
+
+  it("keeps entries added on this phone, moved onto the backup's ledger and categories", async () => {
+    const original = await exportWithData();
+    const backupGroceries = categoryId("Groceries");
+
+    await setupData();
+    coverCycles(TODAY);
+    const expenseId = addExpense({
+      amountPaise: 9_900,
+      date: TODAY,
+      categoryId: categoryId("Groceries"),
+      paymentMethod: "cash",
+      note: "Added before restoring",
+    });
+    const incomeId = addIncome({ amountPaise: 1_000_00, date: TODAY });
+    await restore(original.file);
+
+    expect(getActiveLedger().id).toBe(original.ledgerId);
+    expect(getExpense(expenseId)).toMatchObject({
+      ledgerId: original.ledgerId,
+      createdBy: original.userId,
+      categoryId: backupGroceries,
+      note: "Added before restoring",
+    });
+    expect(getIncome(incomeId)?.ledgerId).toBe(original.ledgerId);
+    expect(sumExpenses()).toBe(1_45_000 + 9_900);
+    expect(listIncomes()).toHaveLength(2);
+    // Categories matched by name: no second "Groceries".
+    const names = listCategories({ includeHidden: true }).map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("adds a category only this phone has, at the end", async () => {
+    const original = await exportWithData();
+    const before = listCategories({ includeHidden: true }).length;
+
+    await setupData();
+    const pets = addCategory({ name: "Pets", icon: "paw", color: "teal" });
+    await restore(original.file);
+
+    const categories = listCategories({ includeHidden: true });
+    expect(categories).toHaveLength(before + 1);
+    expect(categories.at(-1)).toMatchObject({
+      id: pets,
+      name: "Pets",
+      ledgerId: original.ledgerId,
+    });
+  });
+
+  it("keeps the newer side of a row both have (this phone's own older backup)", async () => {
+    const { file, raw } = await exportWithData();
+    const [kept] = listExpenses();
+    const [income] = listIncomes();
+    updateExpense(kept.id, { note: "Edited after the backup" });
+    deleteIncome(income.id);
+    // Edits land in the same millisecond as the export in a fast test; make them later.
+    raw.exec("UPDATE expenses SET updated_at = updated_at + 1000");
+    raw.exec("UPDATE incomes SET updated_at = updated_at + 1000");
+
+    await restore(file);
+    expect(getExpense(kept.id)?.note).toBe("Edited after the backup");
+    expect(listIncomes()).toHaveLength(0);
+    expect(listExpenses({ includeDeleted: true })).toHaveLength(3);
+  });
+
+  it("adds earlier cycles for entries older than the backup's first cycle", async () => {
+    const original = await exportWithData();
+    const backupFirst = listCycles().at(-1)!;
+
+    await setupData();
+    coverCycles(TODAY);
+    addExpense({
+      amountPaise: 5_000,
+      date: "2026-09-15",
+      categoryId: listCategories()[0].id,
+      paymentMethod: "upi",
+    });
+    await restore(original.file);
+
+    const cycles = listCycles();
+    expect(cycles.at(-1)!.startDate <= "2026-09-15").toBe(true);
+    expect(cycles.at(-1)!.startDate < backupFirst.startDate).toBe(true);
+    // Back to back: each cycle starts the day after the one before it ends.
+    expect(cycles.length).toBeGreaterThan(1);
+  });
+
+  it("takes this phone's cycles when the backup has none", async () => {
+    await setupData();
+    const empty = exportBackup(TODAY, EXPORTED_AT);
+
+    await setupData();
+    coverCycles(TODAY);
+    const mine = listCycles().map((c) => [c.startDate, c.endDate]);
+    await restore(empty);
+    expect(listCycles().map((c) => [c.startDate, c.endDate])).toEqual(mine);
+  });
+
+  it("keeps the backup's settings and adds ones only this phone has", async () => {
+    const withDark = await exportWithData();
+    await setupData();
+    setThemePreference("light");
+    await restore(withDark.file);
+    expect(getThemePreference()).toBe("dark");
+
+    await setupData();
+    const noTheme = exportBackup(TODAY, EXPORTED_AT);
+    await setupData();
+    setThemePreference("light");
+    await restore(noTheme);
+    expect(getThemePreference()).toBe("light");
+  });
+});

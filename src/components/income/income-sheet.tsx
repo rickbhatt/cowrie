@@ -19,24 +19,23 @@ import {
   useCycles,
   useIncome,
   useToday,
-  type Income,
-  type IncomeInput,
 } from "@/data";
-import {
-  compareDates,
-  formatEntryDate,
-  type CalendarDate,
-} from "@/domain/dates";
-import { formatINR, type Paise } from "@/domain/money";
+import { compareDates, formatEntryDate } from "@/domain/dates";
+import { formatINR } from "@/domain/money";
 import { requestDeleteIncome } from "@/stores/delete-income.store";
-import {
-  useEntrySheetStore,
-  type EntryPrefill,
-} from "@/stores/entry-sheet.store";
+import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
+import type {
+  CalendarDate,
+  EntryPrefill,
+  Income,
+  IncomeInput,
+  IncomeSheetPane,
+  Paise,
+} from "@/types";
 
-import { incomeSheetTitle, type IncomeSheetPane } from "./labels";
+import { incomeSheetTitle } from "./labels";
 
 type IncomeForm = {
   amountText: string;
@@ -101,7 +100,7 @@ export function IncomeSheet() {
   const [pickingDate, setPickingDate] = useState(false);
 
   // Start fresh each time the sheet opens (or opens on another income), once the income
-  // being edited has loaded. Closing keeps the form as it was while the sheet slides away.
+  // being edited has loaded. Closing otherwise keeps the form while the sheet slides away.
   const session = !isOpen ? null : editId ? (income ? editId : null) : "add";
   const [shownSession, setShownSession] = useState<string | null>(null);
   if (session !== shownSession) {
@@ -146,6 +145,8 @@ export function IncomeSheet() {
     saveConfirm.confirm(() => {
       if (useEntrySheetStore.getState().open !== "income") return;
       Keyboard.dismiss();
+      // Empty the form as the sheet slides away.
+      setForm(blankForm(today, null));
       hide();
       showSnackbar({
         message: editing ? "Changes saved" : "Income added",

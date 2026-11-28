@@ -1,12 +1,9 @@
 import { ScrollView } from "react-native";
 
 import { FilterChip } from "@/components/ui/chip";
-import type { ExpenseFilters } from "@/domain/expense-list";
 import { hasAmountFilter } from "@/domain/expense-list";
-import {
-  useExpenseFiltersStore,
-  type ExpenseFilterSheet,
-} from "@/stores/expense-filters.store";
+import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
+import type { ExpenseFilters, ExpenseFilterSheet } from "@/types";
 
 import { amountChipLabel, categoryChipLabel, paymentChipLabel } from "./labels";
 

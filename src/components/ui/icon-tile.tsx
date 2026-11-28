@@ -1,10 +1,11 @@
 import { View } from "react-native";
 
-import { DynamicIcon, type DynamicIconProps } from "@/components/dynamic-icon";
+import { DynamicIcon } from "@/components/dynamic-icon";
 import { cn } from "@/lib/utils";
 import { categoryIcon, useCategoryColor } from "@/theme";
+import type { DynamicIconProps, IconTileSize } from "@/types";
 
-const SIZES = {
+export const SIZES = {
   /** Category drill-down header: 52, r17, 26 px glyph. */
   lg: { box: "size-[52px] rounded-[17px]", icon: 26 },
   /** Category sheet header, beside the name field: 48, r16, 24 px glyph. */
@@ -16,8 +17,6 @@ const SIZES = {
   /** Top categories, chips, menus: 32, r10, 18 px glyph. */
   sm: { box: "size-8 rounded-[10px]", icon: 18 },
 } as const;
-
-export type IconTileSize = keyof typeof SIZES;
 
 /**
  * A rounded tile holding a line icon. Give it a category's `color` and `icon` keys (as stored

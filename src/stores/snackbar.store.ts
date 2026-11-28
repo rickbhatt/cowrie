@@ -1,29 +1,9 @@
 import { create } from "zustand";
 
-import type { AppIcon } from "@/theme/icons";
+import type { Snackbar, SnackbarOptions } from "@/types";
 
 /** How long a snackbar stays up (canvas: 5 s). */
 export const SNACKBAR_DURATION_MS = 5000;
-
-/**
- * What the snackbar reports: "success" (saved, added), "error" (couldn't …) or "info"
- * (everything else, e.g. "… deleted" with Undo). Sets the badge colour and default icon.
- */
-export type SnackbarTone = "success" | "error" | "info";
-
-export type SnackbarOptions = {
-  message: string;
-  /** Defaults to "info". */
-  tone?: SnackbarTone;
-  /** Overrides the tone's icon, e.g. "delete" for "… deleted". */
-  icon?: AppIcon;
-  /** e.g. "Undo". Shown only with `onAction`. */
-  actionLabel?: string;
-  onAction?: () => void;
-  durationMs?: number;
-};
-
-export type Snackbar = SnackbarOptions & { id: number };
 
 type SnackbarStore = {
   current: Snackbar | null;

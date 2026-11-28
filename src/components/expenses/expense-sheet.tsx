@@ -19,7 +19,7 @@ import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
-import { TextField, type TextInputRef } from "@/components/ui/text-input";
+import { TextField } from "@/components/ui/text-input";
 import {
   addCategory,
   addExpense,
@@ -29,8 +29,6 @@ import {
   useExpense,
   useRecentCategoryIds,
   useToday,
-  type ExpenseInput,
-  type ExpenseWithCategory,
 } from "@/data";
 import {
   findCategoryByName,
@@ -42,29 +40,31 @@ import {
   compareDates,
   formatEntryDate,
   formatWeekdayDayMonth,
-  type CalendarDate,
 } from "@/domain/dates";
 import {
   DEFAULT_CATEGORY_ICON,
   PAYMENT_METHOD_LABELS,
-  type CategoryIcon,
   PAYMENT_METHODS,
-  type PaymentMethod,
 } from "@/domain/entries";
-import { formatINR, type Paise } from "@/domain/money";
+import { formatINR } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { requestDeleteExpense } from "@/stores/delete-expense.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { CATEGORY_COLOR_KEYS, ICONS } from "@/theme";
+import type {
+  CalendarDate,
+  CategoryIcon,
+  ExpenseInput,
+  ExpenseSheetPane,
+  ExpenseWithCategory,
+  Paise,
+  PaymentMethod,
+  TextInputRef,
+} from "@/types";
 
-import {
-  addedExpenseLabel,
-  expenseRowText,
-  expenseSheetTitle,
-  type ExpenseSheetPane,
-} from "./labels";
+import { addedExpenseLabel, expenseRowText, expenseSheetTitle } from "./labels";
 
 /** What the sheet needs from a category. */
 type PickerCategory = { id: string; name: string; icon: string; color: string };
@@ -235,7 +235,7 @@ export function ExpenseSheet() {
   const amountRef = useRef<TextInputRef>(null);
 
   // Start fresh each time the sheet opens (or opens on another expense), once the expense
-  // being edited has loaded. Closing keeps the form as it was while the sheet slides away.
+  // being edited has loaded. Closing otherwise keeps the form while the sheet slides away.
   const session = !isOpen ? null : editId ? (expense ? editId : null) : "add";
   const [shownSession, setShownSession] = useState<string | null>(null);
   if (session !== shownSession) {
@@ -390,6 +390,8 @@ export function ExpenseSheet() {
         return;
       }
       Keyboard.dismiss();
+      // Empty the form as the sheet slides away, like Save & add another.
+      setForm(blankForm(today));
       hide();
       showSnackbar({ message: "Expense added", tone: "success" });
     });

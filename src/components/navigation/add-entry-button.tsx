@@ -17,8 +17,9 @@ const ScalePressable = styled(
 );
 
 /**
- * The raised accent "+" in the middle of the tab bar (56, r18, glow and a 5 px ring in the
- * screen background). One tap (medium haptic) opens the Add expense sheet, from any tab.
+ * The raised accent "+" in the middle of the tab bar (56, r18, glow), sitting in a notch
+ * the tab bar carves around it. One tap (medium haptic) opens the Add expense sheet, from
+ * any tab.
  */
 export function AddEntryButton() {
   const colors = useThemeColors();
@@ -32,7 +33,7 @@ export function AddEntryButton() {
       }}
       className="size-14 items-center justify-center rounded-stat bg-primary"
       style={{
-        boxShadow: `0 12px 24px -8px ${colors.fabGlow}, 0 0 0 5px ${colors.background}`,
+        boxShadow: `0 12px 24px -8px ${colors.fabGlow}`,
       }}
     >
       <DynamicIcon

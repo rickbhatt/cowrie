@@ -7,9 +7,7 @@ import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import type { ExpenseWithCategory } from "@/data";
-import { formatDayHeading, type CalendarDate } from "@/domain/dates";
-import type { DayGroup } from "@/domain/expense-list";
+import { formatDayHeading } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
 import { collapseOut } from "@/lib/motion";
@@ -17,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { openExpenseDetail } from "@/stores/entry-sheet.store";
 import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
 import { ICONS } from "@/theme";
+import type { CalendarDate, DayGroup, ExpenseWithCategory } from "@/types";
 
 import { expenseRowText } from "./labels";
 

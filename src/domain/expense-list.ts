@@ -1,33 +1,4 @@
-/*
- * The Expenses list: search, filters and grouping by day. Pure functions over any expense
- * shape that has the fields they read, so they work on rows from the data layer as-is.
- */
-import type { CalendarDate } from "./dates";
-import type { PaymentMethod } from "./entries";
-import type { Paise } from "./money";
-
-/** What the list needs from an expense. */
-export type ListedExpense = {
-  amountPaise: Paise;
-  date: CalendarDate;
-  note: string | null;
-  paymentMethod: string;
-  categoryId: string;
-  category: { name: string };
-};
-
-/**
- * The Expenses filters. An empty list or a null bound means "any". Within a filter the
- * choices are alternatives (Food or Transport); the filters and the search all have to match.
- */
-export type ExpenseFilters = {
-  categoryIds: readonly string[];
-  paymentMethods: readonly PaymentMethod[];
-  /** Smallest amount shown, inclusive. */
-  minPaise: Paise | null;
-  /** Largest amount shown, inclusive. */
-  maxPaise: Paise | null;
-};
+import type { DayGroup, ExpenseFilters, ListedExpense, Paise } from "@/types";
 
 export const NO_FILTERS: ExpenseFilters = {
   categoryIds: [],
@@ -99,12 +70,6 @@ export function filterExpenses<T extends ListedExpense>(
 export function totalPaise(expenses: readonly { amountPaise: Paise }[]): Paise {
   return expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 }
-
-export type DayGroup<T> = {
-  date: CalendarDate;
-  totalPaise: Paise;
-  expenses: T[];
-};
 
 /**
  * Groups expenses by date, each day with its total. Expects them newest first (as the data

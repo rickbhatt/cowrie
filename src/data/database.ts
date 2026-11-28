@@ -1,6 +1,12 @@
-import type { Db } from "@/db/types";
+import type {
+  BackupCloud,
+  BackupFiles,
+  BackupNotifier,
+  DataTable,
+  Db,
+} from "@/types";
 
-import { notifyChanged, type DataTable } from "./changes";
+import { notifyChanged } from "./changes";
 
 /*
  * The data layer doesn't open the database itself: DatabaseGate hands it the app's client
@@ -17,6 +23,52 @@ export function setDatabase(db: Db | null): void {
 export function getDatabase(): Db {
   if (!current) throw new Error("The database isn't open yet");
   return current;
+}
+
+let backupFiles: BackupFiles | null = null;
+
+/**
+ * The file work behind backup and restore (expo-sqlite and expo-file-system in the app,
+ * node in tests). DatabaseGate sets it with the database.
+ */
+export function setBackupFiles(files: BackupFiles | null): void {
+  backupFiles = files;
+}
+
+export function getBackupFiles(): BackupFiles {
+  if (!backupFiles) throw new Error("Backup files aren't set up yet");
+  return backupFiles;
+}
+
+let backupCloud: BackupCloud | null = null;
+let backupNotifier: BackupNotifier | null = null;
+
+/**
+ * Google Drive and the account (Google sign-in in the app, in memory in tests), and the
+ * backup notifications. DatabaseGate sets them with the database.
+ */
+export function setBackupCloud(
+  cloud: BackupCloud | null,
+  notifier: BackupNotifier | null = null,
+): void {
+  backupCloud = cloud;
+  backupNotifier = notifier;
+}
+
+export function getBackupCloud(): BackupCloud {
+  if (!backupCloud) throw new Error("Google Drive isn't set up yet");
+  return backupCloud;
+}
+
+const SILENT: BackupNotifier = {
+  setup: async () => {},
+  started: async () => {},
+  succeeded: async () => {},
+  failed: async () => {},
+};
+
+export function getBackupNotifier(): BackupNotifier {
+  return backupNotifier ?? SILENT;
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

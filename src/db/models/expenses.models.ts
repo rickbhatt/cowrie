@@ -3,13 +3,7 @@ import { check, index, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { PAYMENT_METHODS } from "../../domain/entries";
 import { categories } from "./categories.models";
-import {
-  calendarDate,
-  id,
-  isCalendarDate,
-  paise,
-  timestamps,
-} from "./columns";
+import { calendarDate, id, isCalendarDate, paise, timestamps } from "./columns";
 import { ledgers } from "./ledgers.models";
 import { users } from "./users.models";
 
@@ -46,6 +40,3 @@ export const expenses = sqliteTable(
     ),
   ],
 );
-
-export type Expense = typeof expenses.$inferSelect;
-export type NewExpense = typeof expenses.$inferInsert;
