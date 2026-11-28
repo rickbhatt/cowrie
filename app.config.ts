@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.5.0";
+const PREVIEW_VERSION = "1.6.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -70,8 +70,9 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: "automatic",
   android: {
     adaptiveIcon: {
-      // Theme brand (COLORS.light.brand).
-      backgroundColor: "#4B3FE0",
+      // Theme brand-soft (COLORS.light.brandSoft): the full brand indigo is too dark behind
+      // the tan shell.
+      backgroundColor: "#EEEBFF",
       foregroundImage: "./assets/images/cowrie-adaptive-icon.png",
       monochromeImage: "./assets/images/cowrie-icon-monochrome.png",
     },
