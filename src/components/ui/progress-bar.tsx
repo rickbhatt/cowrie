@@ -15,13 +15,49 @@ export function clampProgress(value: number): number {
 }
 
 const SIZES = {
-  /** Home hero card: 14 tall, r6, a 2 px ink outline on the card fill. */
+  /** 14 tall, a 2 px ink outline on the card fill, clipping its fill. */
   md: {
     bar: "h-3.5 overflow-hidden rounded-md border-2 border-ink bg-card",
     border: 2,
+    fill: "rounded-full",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
   },
-  /** Top categories, cycle rows: 6 tall on the track. */
-  sm: { bar: "h-1.5 rounded-full bg-track", border: 0 },
+  /**
+   * Home hero card (light): 14 tall, r6, a 2 px ink outline on the card fill. Nothing is
+   * clipped; the fill rounds its own corners, and the 3×30 marker is centred on the bar.
+   */
+  hero: {
+    bar: "h-3.5 rounded-[6px] border-2 border-ink bg-card",
+    border: 2,
+    fill: "rounded-[4px]",
+    marker: "top-[-8px] h-[30px] w-[3px] rounded-[2px]",
+    markerWidth: 3,
+  },
+  /** Cycle picker rows (light): 8 tall, r4, on the darker track. */
+  mini: {
+    bar: "h-2 rounded-[4px] bg-track-strong",
+    border: 0,
+    fill: "rounded-[4px]",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
+  /** The selected cycle picker row (light): 8 tall, r4, a 1.5 px ink outline on the card fill. */
+  miniOutlined: {
+    bar: "h-2 rounded-[4px] border-[1.5px] border-ink bg-card",
+    border: 1.5,
+    fill: "rounded-[2.5px]",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
+  /** Top categories, cycle rows: 6 tall on the darker track (the standard mini-bar grey). */
+  sm: {
+    bar: "h-1.5 rounded-full bg-track-strong",
+    border: 0,
+    fill: "rounded-full",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
 } as const;
 
 /**
@@ -69,20 +105,19 @@ export function ProgressBar({
       onLayout={(e) => setOuter(e.nativeEvent.layout.width)}
       className={cn("relative", className)}
     >
-      {/* The bar clips its fill to the rounded outline; the marker sits outside that clip. */}
+      {/* `md` clips its fill to the rounded outline; the marker sits outside that clip. */}
       <View className={s.bar}>
         <Animated.View
-          className={cn(
-            "absolute top-0 bottom-0 left-0 rounded-full",
-            fillClassName,
-          )}
+          className={cn("absolute top-0 bottom-0 left-0", s.fill, fillClassName)}
           style={[fillStyle, fillColor ? { backgroundColor: fillColor } : null]}
         />
       </View>
       {marker !== undefined && width > 0 ? (
         <View
-          className="absolute -top-1 -bottom-1 w-0.5 rounded-sm bg-ink"
-          style={{ left: s.border + width * clampProgress(marker) - 1 }}
+          className={cn("absolute bg-ink", s.marker)}
+          style={{
+            left: s.border + width * clampProgress(marker) - s.markerWidth / 2,
+          }}
         />
       ) : null}
     </View>

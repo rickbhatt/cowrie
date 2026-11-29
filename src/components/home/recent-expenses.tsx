@@ -1,4 +1,3 @@
-import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { Card } from "@/components/ui/card";
@@ -10,7 +9,7 @@ import { openExpenseDetail } from "@/stores/entry-sheet.store";
 import type { CalendarDate, ExpenseWithCategory } from "@/types";
 
 import { expenseMeta } from "./labels";
-import { SectionHeader } from "./top-categories";
+import { HomeSection } from "./section-header";
 
 /** How many expenses the Recent card shows. */
 export const RECENT_COUNT = 5;
@@ -30,13 +29,7 @@ export function RecentExpenses({
   onSeeAll: () => void;
 }) {
   return (
-    <View className="mt-1 gap-1">
-      <SectionHeader
-        title="Recent"
-        linkLabel="See all"
-        onLinkPress={onSeeAll}
-        className="px-1 pb-1"
-      />
+    <HomeSection title="Recent" linkLabel="See all" onLinkPress={onSeeAll}>
       <Card variant="list">
         {expenses.slice(0, RECENT_COUNT).map((expense) => (
           <Animated.View
@@ -60,6 +53,6 @@ export function RecentExpenses({
           </Animated.View>
         ))}
       </Card>
-    </View>
+    </HomeSection>
   );
 }

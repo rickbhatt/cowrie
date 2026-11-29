@@ -59,7 +59,8 @@
   --color-secondary: #f3eee3;
   --color-secondary-foreground: #111214;
   --color-muted: #f3eee3;
-  --color-muted-foreground: #55524a;
+  --color-muted-foreground: #2b2925;
+  --color-placeholder: #55524a;
   --color-accent: #f3eee3;
   --color-accent-foreground: #111214;
   --color-destructive: #b02e2e;
@@ -97,6 +98,12 @@
   --color-hero-bg: #ffd23f;
   --color-hero-line: #111214;
   --color-hero-shadow: #111214;
+  --color-hero-foreground: #2b2925;
+  --color-primary-on-accent: #bfefd4;
+  --color-lilac: #ddd3ff;
+  --color-status-pill: #ffffffa6;
+  --color-status-pill-foreground: #2b2925;
+  --color-track-strong: #d3c9b4;
   --color-disabled: #f3e7b8;
   --color-disabled-foreground: #6f6a5e;
   --color-disabled-border: #1112144d;
@@ -131,6 +138,7 @@
     --color-secondary-foreground: #f4f1ea;
     --color-muted: #262420;
     --color-muted-foreground: #b8b2a6;
+    --color-placeholder: #b8b2a6;
     --color-accent: #262420;
     --color-accent-foreground: #f4f1ea;
     --color-destructive: #ff7a7a;
@@ -168,6 +176,12 @@
     --color-hero-bg: #1c1b19;
     --color-hero-line: #ffd23f;
     --color-hero-shadow: #ffd23f;
+    --color-hero-foreground: #f4f1ea;
+    --color-primary-on-accent: #ffd23f;
+    --color-lilac: #1c1b19;
+    --color-status-pill: #262420;
+    --color-status-pill-foreground: #b8b2a6;
+    --color-track-strong: #2e2b27;
     --color-disabled: #2a2722;
     --color-disabled-foreground: #8a847a;
     --color-disabled-border: #e8e3d840;

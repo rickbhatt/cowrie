@@ -803,7 +803,7 @@ export type CategoryTone = { solid: string; glyph: string; pastel: string };
  * Surface levels with a hard offset shadow: `bold` (2 px outline, 3 px shadow), `accent`
  * (yellow, 2.5 px ink outline, 4 px), `hero` (2.5 px, 5 px), `dialog` (2.5 px, 5 px).
  */
-export type HardShadowLevel = "bold" | "accent" | "hero" | "dialog";
+export type HardShadowLevel = "subtle" | "bold" | "accent" | "hero" | "dialog";
 
 // ── theme/colors ──────────────────────────────────────────────────────────────────────────
 

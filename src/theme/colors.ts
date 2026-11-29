@@ -31,8 +31,10 @@ export const COLORS = {
     secondary: "#F3EEE3",
     secondaryForeground: "#111214",
     muted: "#F3EEE3",
-    /** Secondary text ("text-2"). */
-    mutedForeground: "#55524A",
+    /** Secondary text ("text-2"). Darker than the canvas's #55524A, by choice. */
+    mutedForeground: "#2B2925",
+    /** Input placeholders: lighter than secondary text so an empty field never looks filled. */
+    placeholder: "#55524A",
     accent: "#F3EEE3",
     accentForeground: "#111214",
     destructive: "#B02E2E",
@@ -93,6 +95,17 @@ export const COLORS = {
     heroBg: "#FFD23F",
     heroLine: "#111214",
     heroShadow: "#111214",
+    /** Secondary text inside the hero card (light: near-black on yellow). */
+    heroForeground: "#2B2925",
+    /** Primary button on a yellow surface (the hero card): mint, so yellow never sits on yellow. */
+    primaryOnAccent: "#BFEFD4",
+    /** Secondary button fill. */
+    lilac: "#DDD3FF",
+    /** Status pill on the hero card ("Not enough data yet"): fill and label. */
+    statusPill: "#FFFFFFA6",
+    statusPillForeground: "#2B2925",
+    /** Track of the small progress bars (Top categories, cycle rows): darker than `track`. */
+    trackStrong: "#D3C9B4",
     /** Disabled button (any kind): fill, label, outline. */
     disabled: "#F3E7B8",
     disabledForeground: "#6F6A5E",
@@ -136,6 +149,7 @@ export const COLORS = {
     secondaryForeground: "#F4F1EA",
     muted: "#262420",
     mutedForeground: "#B8B2A6",
+    placeholder: "#B8B2A6",
     accent: "#262420",
     accentForeground: "#F4F1EA",
     destructive: "#FF7A7A",
@@ -175,6 +189,12 @@ export const COLORS = {
     heroBg: "#1C1B19",
     heroLine: "#FFD23F",
     heroShadow: "#FFD23F",
+    heroForeground: "#F4F1EA",
+    primaryOnAccent: "#FFD23F",
+    lilac: "#1C1B19",
+    statusPill: "#262420",
+    statusPillForeground: "#B8B2A6",
+    trackStrong: "#2E2B27",
     disabled: "#2A2722",
     disabledForeground: "#8A847A",
     disabledBorder: "#E8E3D840",

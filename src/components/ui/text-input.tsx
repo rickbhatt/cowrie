@@ -311,7 +311,7 @@ export function TextInput({
     <Input
       // The sheet's input forwards to a gesture-handler TextInput with the same instance API.
       ref={setRefs as never}
-      placeholderTextColor={colors.mutedForeground}
+      placeholderTextColor={colors.placeholder}
       selectionColor={colors.brand}
       cursorColor={colors.brand}
       className={cn("p-0 font-sans text-foreground", className)}

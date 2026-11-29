@@ -42,8 +42,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <NavigationThemeProvider value={NAV_THEME[scheme]}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      {/* Android: the bar is transparent (enforceContrast off); light theme gets dark buttons. */}
-      <NavigationBar style={scheme} />
+      {/*
+       * Android: the bar is transparent (enforceContrast off). "dark" here means dark buttons,
+       * which the light theme needs. Dark keeps its earlier value ("dark") until it gets its
+       * own pass; its buttons should probably be "light".
+       */}
+      <NavigationBar style="dark" />
       {children}
     </NavigationThemeProvider>
   );

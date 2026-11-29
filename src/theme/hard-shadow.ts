@@ -11,6 +11,8 @@ import { COLORS } from "./colors";
  * (ink in light, cream in dark), everything else casts `shadow` (ink in light, yellow in dark).
  */
 export const HARD_SHADOW_OFFSET: Record<HardShadowLevel, number> = {
+  /** Tertiary buttons. */
+  subtle: 2,
   bold: 3,
   accent: 4,
   hero: 5,

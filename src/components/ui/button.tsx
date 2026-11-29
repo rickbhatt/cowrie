@@ -21,11 +21,21 @@ type Variant = NonNullable<ButtonProps["variant"]>;
  * NB buttons. Yellow (`default`) is the hero level: 2.5 px ink outline and a 4 px hard shadow.
  * The others are the bold level: 2 px ink outline and a 3 px hard shadow. `outline` and
  * `ghost` are calm (no shadow, scale press).
+ *
+ * The button levels (Home restyle): primary = `default`, primary on a yellow surface =
+ * `primaryOnAccent` (mint; yellow never sits on yellow), secondary = `lilac`, tertiary =
+ * `tertiary`, destructive = `destructiveSoft`, and the shared disabled look.
  */
 const buttonVariants = cva("flex-row items-center justify-center gap-2", {
   variants: {
     variant: {
       default: "border-[2.5px] border-on-accent bg-primary",
+      /** Primary on the yellow hero card: mint, same outline and shadow as `default`. */
+      primaryOnAccent: "border-[2.5px] border-on-accent bg-primary-on-accent",
+      /** Secondary level: lilac, 2 px ink outline. */
+      lilac: "border-2 border-ink bg-lilac",
+      /** Tertiary level: card fill, 1.5 px ink outline, 2 px shadow. */
+      tertiary: "border-[1.5px] border-ink bg-card",
       /** Solid red: a dialog's Delete. */
       destructive: "border-2 border-ink bg-destructive",
       /** Secondary: card fill, ink outline. */
@@ -49,6 +59,10 @@ const buttonVariants = cva("flex-row items-center justify-center gap-2", {
       xl: "h-14 rounded-button px-6",
       /** Square icon-only action, e.g. delete in Edit expense (52, r16). */
       icon: "size-[52px] rounded-button",
+      /** Inside the hero card (48, r16). */
+      hero: "h-12 rounded-button px-4",
+      /** Small inline action, e.g. Set budget (r10, 7×12). */
+      pill: "rounded-[10px] px-3 py-[7px]",
     },
   },
   defaultVariants: { variant: "default", size: "md" },
@@ -59,6 +73,9 @@ const buttonLabelVariants = cva("font-semibold", {
   variants: {
     variant: {
       default: "text-on-accent",
+      primaryOnAccent: "text-on-accent",
+      lilac: "text-foreground",
+      tertiary: "text-foreground",
       destructive: "text-destructive-foreground",
       secondary: "text-foreground",
       outline: "text-foreground",
@@ -74,6 +91,8 @@ const buttonLabelVariants = cva("font-semibold", {
       action: "text-base font-extrabold",
       xl: "text-base font-extrabold",
       icon: "size-5",
+      hero: "text-[15px] font-extrabold",
+      pill: "text-[13px] font-extrabold",
     },
   },
   defaultVariants: { variant: "default", size: "md" },
@@ -82,6 +101,9 @@ const buttonLabelVariants = cva("font-semibold", {
 /** The hard-shadow level of each variant; calm ones have none. */
 const LEVELS: Record<Variant, HardShadowLevel | null> = {
   default: "accent",
+  primaryOnAccent: "accent",
+  lilac: "bold",
+  tertiary: "subtle",
   destructive: "bold",
   secondary: "bold",
   outline: null,
