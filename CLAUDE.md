@@ -48,8 +48,8 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 - Payment methods: UPI, Cash, Card, Bank.
 - Every input uses the **system keyboard** (`decimal-pad` for amounts). Never build a custom
   keypad. Sheets sit on top of the keyboard with their action row pinned directly above it.
-- Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. Long-press
-  shows Add expense / Add income. No floating action buttons.
+- Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. No long-press
+  menu on it (income is added from the Income screen). No floating action buttons.
 - Offline-first, single user. **No backend in Phase 1.**
 
 ## Phase 2 readiness (schema now, no features)
