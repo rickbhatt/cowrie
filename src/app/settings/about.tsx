@@ -1,13 +1,12 @@
 import Constants from "expo-constants";
+import { Image } from "expo-image";
 import { View } from "react-native";
 
 import { versionLabel } from "@/components/settings/labels";
 import { SettingsPage } from "@/components/settings/settings-parts";
 import { Card } from "@/components/ui/card";
-import { IconTile } from "@/components/ui/icon-tile";
 import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import { ICONS } from "@/theme";
 
 const VERSION = versionLabel(Constants.expoConfig?.version);
 
@@ -16,11 +15,11 @@ export default function AboutSettings() {
   return (
     <SettingsPage title="About">
       <View className="items-center gap-2 py-4">
-        <IconTile
-          glyph={ICONS.income}
-          size="lg"
-          className="bg-brand-soft"
-          iconClassName="text-brand"
+        <Image
+          source={require("@/assets/images/cowrie_logo.png")}
+          style={{ width: 72, height: 72 }}
+          contentFit="contain"
+          accessibilityLabel="Cowrie logo"
         />
         <Text variant="section" className="mt-1 text-xl">
           Cowrie
