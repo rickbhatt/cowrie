@@ -121,13 +121,13 @@ export function CycleTrendChart({
             }}
             className="flex-row items-center gap-0.5"
           >
-            <Text className="text-[13px] font-extrabold text-brand-strong">
+            <Text className="text-[13px] font-extrabold text-brand-text">
               All cycles
             </Text>
             <DynamicIcon
               {...ICONS.chevronRight}
               size={14}
-              className="text-brand-strong"
+              className="text-brand-text"
             />
           </StyledPressableScale>
         ) : null
@@ -202,17 +202,21 @@ export function CycleTrendChart({
                   strokeDasharray="4 5"
                 />
               ) : null}
-              {points.map((p, i) => (
-                <Circle
-                  key={p.cycle.id}
-                  cx={spent[i][0]}
-                  cy={spent[i][1]}
-                  r={3.5}
-                  fill={colors.card}
-                  stroke={colors.brand}
-                  strokeWidth={2}
-                />
-              ))}
+              {points.map((p, i) => {
+                // The running cycle is the only point in the yellow accent.
+                const current = Boolean(dashed) && i === points.length - 1;
+                return (
+                  <Circle
+                    key={p.cycle.id}
+                    cx={spent[i][0]}
+                    cy={spent[i][1]}
+                    r={current ? 4.5 : 3.5}
+                    fill={current ? colors.primary : colors.card}
+                    stroke={current ? colors.onAccent : colors.brand}
+                    strokeWidth={current ? 1.5 : 2}
+                  />
+                );
+              })}
             </Svg>
           </Animated.View>
         ) : null}
@@ -225,7 +229,7 @@ export function CycleTrendChart({
         />
         <LegendItem
           dotClassName="bg-brand"
-          textClassName="text-brand-strong"
+          textClassName="text-brand-text"
           label={spentLabel}
         />
       </View>

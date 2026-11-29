@@ -5,10 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { BackButton } from "@/components/income/income-list";
-import {
-  StyledPressableOpacity,
-  StyledPressableScale,
-} from "@/components/ui/button";
+import { StyledPressableOpacity } from "@/components/ui/button";
+import { HardPressable } from "@/components/ui/hard-pressable";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
@@ -40,7 +38,7 @@ export function SettingsLinkRow({
   chevron?: boolean;
   onPress: () => void;
 }) {
-  const { fg, soft } = useCategoryColor(hue);
+  const { solid, glyph } = useCategoryColor(hue);
   return (
     <ListRow
       title={title}
@@ -51,9 +49,10 @@ export function SettingsLinkRow({
       leading={
         <IconTile
           glyph={ICONS[icon]}
-          size="sm"
-          tileColor={soft}
-          iconColor={fg}
+          size="row"
+          tileColor={solid}
+          iconColor={glyph}
+          className="border-[1.5px] border-ink"
         />
       }
     />
@@ -138,21 +137,18 @@ export function HeaderActionButton({
   onPress: () => void;
 }) {
   return (
-    <StyledPressableScale
+    <HardPressable
+      level="accent"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={() => {
         triggerHaptic("light");
         onPress();
       }}
-      className="size-11 items-center justify-center rounded-icon-button bg-primary"
+      className="size-11 items-center justify-center rounded-icon-button border-2 border-on-accent bg-primary"
     >
-      <DynamicIcon
-        {...ICONS[icon]}
-        size={22}
-        className="text-primary-foreground"
-      />
-    </StyledPressableScale>
+      <DynamicIcon {...ICONS[icon]} size={22} className="text-on-accent" />
+    </HardPressable>
   );
 }
 

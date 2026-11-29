@@ -37,7 +37,7 @@ export function RecentExpenses({
         onLinkPress={onSeeAll}
         className="px-1 pb-1"
       />
-      <Card variant="list" className="rounded-[22px]">
+      <Card variant="list">
         {expenses.slice(0, RECENT_COUNT).map((expense) => (
           <Animated.View
             key={expense.id}

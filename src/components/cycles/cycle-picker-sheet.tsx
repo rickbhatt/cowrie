@@ -72,14 +72,15 @@ function CycleRow({
       <View
         className={cn(
           "size-[22px] items-center justify-center rounded-full",
-          selected ? "bg-brand" : "border-2 border-border-strong",
+          "border-[1.5px]",
+          selected ? "border-brand bg-brand" : "border-border-strong",
         )}
       >
         {selected ? (
           <DynamicIcon
             {...ICONS.check}
             size={14}
-            className="text-primary-foreground"
+            className="text-background"
           />
         ) : null}
       </View>

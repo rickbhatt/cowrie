@@ -3,9 +3,8 @@ import {
   type BottomTabBarProps,
   type BottomTabViewRoute,
 } from "expo-router/tabs";
-import { use, useEffect, useState } from "react";
-import { Dimensions, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { use, useEffect } from "react";
+import { View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { ExpenseSelectionBar } from "@/components/expenses/selection";
@@ -14,7 +13,7 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSelectedExpenseCount } from "@/stores/expense-selection.store";
-import { ICONS, useThemeColors } from "@/theme";
+import { ICONS } from "@/theme";
 import type { DynamicIconProps } from "@/types";
 
 import { AddEntryButton } from "./add-entry-button";
@@ -26,7 +25,6 @@ import {
   tabBarBottomPadding,
   tabBarHeight,
 } from "./tab-bar-metrics";
-import { tabBarEdgePath, tabBarFillPath } from "./tab-bar-shape";
 
 type IconGlyph = Pick<DynamicIconProps, "family" | "name">;
 type TabIcon = { active: IconGlyph; inactive: IconGlyph };
@@ -52,8 +50,9 @@ const TAB_ICONS: Record<string, TabIcon> = {
 };
 
 /**
- * The app's tab bar (canvas `TabBar`): Home · Expenses · [+] · Insights · Settings, with the
- * centre "+" raised above a solid bar. Pass it as the tabs navigator's `tabBar`; the
+ * The app's tab bar (NB board "Tab bar (centre Add)"): Home · Expenses · [+] · Insights ·
+ * Settings on a card-coloured bar with a 2 px ink top edge. The centre "+" is raised so it
+ * overlaps that edge. Pass it as the tabs navigator's `tabBar`; the
  * first two routes go left of the "+", the rest right.
  */
 export function TabBar({
@@ -111,7 +110,11 @@ export function TabBar({
       className="absolute right-0 bottom-0 left-0"
       style={{ height: barHeight + OVERHANG }}
     >
-      <TabBarBackground height={barHeight + OVERHANG} notched={!selecting} />
+      <View
+        pointerEvents="none"
+        className="absolute right-0 bottom-0 left-0 border-t-2 border-tab-bar-border bg-tab-bar"
+        style={{ top: OVERHANG }}
+      />
       {selecting ? (
         <View
           className="flex-row px-2"
@@ -147,38 +150,6 @@ export function TabBar({
   );
 }
 
-/**
- * The bar's surface and its top hairline, drawn as one SVG so the edge can dip into a
- * notch carved around the "+". The notch is a real hole: the screen shows through it.
- */
-function TabBarBackground({
-  height,
-  notched,
-}: {
-  height: number;
-  notched: boolean;
-}) {
-  const colors = useThemeColors();
-  const [width, setWidth] = useState(() => Dimensions.get("window").width);
-  return (
-    <View
-      pointerEvents="none"
-      className="absolute inset-0"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-    >
-      <Svg width={width} height={height}>
-        <Path d={tabBarFillPath(width, height, notched)} fill={colors.tabBar} />
-        <Path
-          d={tabBarEdgePath(width, notched)}
-          fill="none"
-          stroke={colors.tabBarBorder}
-          strokeWidth={1}
-        />
-      </Svg>
-    </View>
-  );
-}
-
 function TabItem({
   label,
   icon,
@@ -192,7 +163,8 @@ function TabItem({
   onPress: () => void;
   onLongPress: () => void;
 }) {
-  const color = focused ? "text-brand-text" : "text-tab-inactive";
+  // Active: a 46 × 30 yellow pill (ink outline, ink icon) over a bold label in the text colour.
+  const labelColor = focused ? "text-foreground" : "text-tab-inactive";
   return (
     <StyledPressableScale
       accessibilityRole="tab"
@@ -200,19 +172,26 @@ function TabItem({
       accessibilityState={{ selected: focused }}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="flex-1 items-center justify-center gap-1"
+      className="flex-1 items-center justify-center gap-[3px]"
       style={{ height: ITEM_HEIGHT }}
     >
-      <DynamicIcon
-        {...(focused ? icon.active : icon.inactive)}
-        size={24}
-        className={color}
-      />
+      <View
+        className={cn(
+          "h-[30px] w-[46px] items-center justify-center rounded-[10px] border-[1.5px]",
+          focused ? "border-on-accent bg-primary" : "border-transparent",
+        )}
+      >
+        <DynamicIcon
+          {...(focused ? icon.active : icon.inactive)}
+          size={22}
+          className={focused ? "text-on-accent" : "text-tab-inactive"}
+        />
+      </View>
       <Text
         numberOfLines={1}
         className={cn(
-          "text-[11px]",
-          color,
+          "text-xs",
+          labelColor,
           focused ? "font-extrabold" : "font-semibold",
         )}
       >

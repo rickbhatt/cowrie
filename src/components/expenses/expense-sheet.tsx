@@ -122,14 +122,14 @@ function MoreChip({ onPress }: { onPress: () => void }) {
         triggerHaptic("selection");
         onPress();
       }}
-      className="h-11 shrink-0 flex-row items-center gap-1.5 rounded-icon-button bg-raised pr-3.5 pl-2.5"
+      className="h-11 shrink-0 flex-row items-center gap-1.5 rounded-icon-button border-[1.5px] border-ink bg-raised pr-3.5 pl-2.5"
     >
       <DynamicIcon
         {...ICONS.more}
         size={18}
         className="text-muted-foreground"
       />
-      <Text className="text-[13px] font-bold text-muted-foreground">More</Text>
+      <Text className="text-[15px] font-bold text-muted-foreground">More</Text>
     </StyledPressableScale>
   );
 }
@@ -145,10 +145,10 @@ function NewCategoryChip({ onPress }: { onPress: () => void }) {
       }}
       className="h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] border-dashed border-border-strong pr-3.5 pl-1.5"
     >
-      <View className="size-8 items-center justify-center rounded-[10px] bg-brand-soft">
+      <View className="size-8 items-center justify-center rounded-[10px] border-[1.5px] border-ink bg-brand-soft">
         <DynamicIcon {...ICONS.add} size={18} className="text-brand-strong" />
       </View>
-      <Text className="text-[13px] font-bold text-brand-strong">
+      <Text className="text-[15px] font-extrabold text-brand-strong">
         New category
       </Text>
     </StyledPressableScale>
@@ -177,7 +177,7 @@ function ExpenseDetail({ expense }: { expense: ExpenseWithCategory }) {
           {title}
         </Text>
       </View>
-      <View className="rounded-[20px] bg-raised py-1">
+      <View className="rounded-list bg-raised py-1">
         <ListRow title="Category" value={expense.category.name} />
         <ListDivider />
         <ListRow title="Date" value={formatWeekdayDayMonth(expense.date)} />
@@ -457,6 +457,7 @@ export function ExpenseSheet() {
                 color={category.color}
                 icon={category.icon}
                 selected={category.id === form.categoryId}
+                idleSurface="raised"
                 onPress={() => pickCategory(category.id)}
               />
             ))}

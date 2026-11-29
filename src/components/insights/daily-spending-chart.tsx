@@ -117,10 +117,11 @@ export function DailySpendingChart({
               height={px(day.amountPaise)}
               className={cn(
                 "rounded-t rounded-b-[2px]",
-                day.amountPaise === 0
-                  ? "bg-faint opacity-50"
-                  : day.isToday && !finished
-                    ? "bg-brand opacity-55"
+                // Brand (ink / off-white) bars; the yellow accent only marks today.
+                day.isToday && !finished
+                  ? "border-[1.5px] border-on-accent bg-primary"
+                  : day.amountPaise === 0
+                    ? "bg-track"
                     : "bg-brand",
               )}
             >

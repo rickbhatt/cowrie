@@ -12,8 +12,8 @@ export const SIZES = {
   field: { box: "size-12 rounded-button", icon: 24 },
   /** List rows: 40, r13, 20 px glyph. */
   md: { box: "size-10 rounded-tile", icon: 20 },
-  /** Manage categories rows: 36, r12, 18 px glyph. */
-  row: { box: "size-9 rounded-chip", icon: 18 },
+  /** Manage categories and Settings rows: 36, r11, 18 px glyph. */
+  row: { box: "size-9 rounded-[11px]", icon: 18 },
   /** Top categories, chips, menus: 32, r10, 18 px glyph. */
   sm: { box: "size-8 rounded-[10px]", icon: 18 },
 } as const;
@@ -56,7 +56,7 @@ export function IconTile({
   );
 }
 
-/** A category's tile: its hue's soft tint with the icon in the hue. */
+/** A category's tile: the hue's solid tone, its glyph colour, and a 1.5 px ink outline. */
 export function CategoryTile({
   color,
   icon,
@@ -70,14 +70,14 @@ export function CategoryTile({
   size?: IconTileSize;
   className?: string;
 }) {
-  const { fg, soft } = useCategoryColor(color);
+  const { solid, glyph } = useCategoryColor(color);
   return (
     <IconTile
       glyph={categoryIcon(icon)}
       size={size}
-      tileColor={soft}
-      iconColor={fg}
-      className={className}
+      tileColor={solid}
+      iconColor={glyph}
+      className={cn("border-[1.5px] border-ink", className)}
     />
   );
 }

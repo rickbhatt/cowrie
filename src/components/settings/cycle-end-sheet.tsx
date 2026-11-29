@@ -129,13 +129,13 @@ export function CycleEndSheet({
       ) : (
         <>
           <View className="flex-row items-center justify-between gap-3">
-            <Text className="text-[15px] font-bold">Ends on</Text>
+            <Text className="text-[17px] font-extrabold">Ends on</Text>
             <DateButton label={view.endLabel} onPress={openDate} />
           </View>
 
           <View
             accessibilityLabel={`This cycle ${view.preview.thisCycle}. Next cycle ${view.preview.next}, ${view.preview.repeat}`}
-            className="gap-2 rounded-[18px] bg-brand-soft px-4 py-3.5"
+            className="gap-2 rounded-list bg-brand-soft px-[18px] py-4"
           >
             <Text className="text-xs font-extrabold tracking-[0.4px] text-brand-strong uppercase">
               Next cycle

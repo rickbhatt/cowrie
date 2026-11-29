@@ -126,7 +126,7 @@ export function CategoryDonut({
                   r={RADIUS}
                   fill="none"
                   stroke={
-                    categoryColor(categories[i].category.color, scheme).fg
+                    categoryColor(categories[i].category.color, scheme).solid
                   }
                   strokeWidth={STROKE}
                   strokeDasharray={`${length} ${CIRCUMFERENCE}`}
@@ -177,10 +177,10 @@ export function CategoryDonut({
               className="min-h-[47px] flex-row items-center gap-2.5 px-0.5 py-2"
             >
               <View
-                className="size-2.5 shrink-0 rounded-[4px]"
+                className="size-2.5 shrink-0 rounded-full"
                 style={{
                   backgroundColor: categoryColor(share.category.color, scheme)
-                    .fg,
+                    .solid,
                 }}
               />
               <Text

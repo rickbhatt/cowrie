@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
 
 /**
- * The entry sheets' date row: a full-width field (raised, r14, like the note field) with a
- * brand calendar tile, a "Date" caption over the picked day and a chevron, so it reads as
+ * The entry sheets' date row: a full-width input-style field (56, raised, r16, 1.5 px ink
+ * outline, like the note field) with a brand-soft calendar tile, a "Date" caption over the picked day and a chevron, so it reads as
  * something to pick rather than another chip. Opens the date picker.
  */
 export function DateField({
@@ -32,28 +32,22 @@ export function DateField({
         onPress();
       }}
       className={cn(
-        "h-[52px] flex-row items-center gap-2.5 rounded-icon-button bg-raised pr-3 pl-2.5",
+        "h-14 flex-row items-center gap-3 rounded-button border-[1.5px] border-ink bg-raised pr-3.5 pl-3",
         className,
       )}
     >
-      <View className="size-8 items-center justify-center rounded-[10px] bg-brand-soft">
-        <DynamicIcon
-          {...ICONS.calendar}
-          size={17}
-          className="text-brand-strong"
-        />
+      <View className="size-8 items-center justify-center rounded-[10px] border-[1.5px] border-ink bg-brand-soft">
+        <DynamicIcon {...ICONS.calendar} size={18} className="text-brand-text" />
       </View>
       <View className="flex-1">
-        <Text className="text-[11px] font-bold text-muted-foreground">
-          Date
-        </Text>
-        <Text className="text-sm font-bold" numberOfLines={1}>
+        <Text className="text-xs font-bold text-muted-foreground">Date</Text>
+        <Text className="text-base font-extrabold" numberOfLines={1}>
           {label}
         </Text>
       </View>
       <DynamicIcon
         {...ICONS.chevronRight}
-        size={16}
+        size={18}
         className="text-muted-foreground"
       />
     </StyledPressableScale>

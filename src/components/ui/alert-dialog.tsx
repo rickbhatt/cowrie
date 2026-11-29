@@ -9,12 +9,22 @@ import { buttonLabelVariants, buttonVariants } from "@/components/ui/button";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { hardShadow, useColorScheme } from "@/theme";
 
 /*
- * react-native-reusables Alert Dialog (nativewind), styled from the tokens: a card (r24)
- * over the scrim, an 18 ExtraBold title, 15 muted copy, and the sheet's 52-tall buttons side
- * by side (Cancel neutral, the action solid; pass `variant="destructive"` for a delete).
+ * react-native-reusables Alert Dialog (nativewind), styled from the tokens: a plain card (r18)
+ * over the scrim, a 20 ExtraBold title, 16 muted copy, and 52-tall bold-level buttons side by
+ * side (Cancel secondary, the action solid; pass `variant="destructive"` for a delete).
  */
+
+/** Bold level: a 3 px hard shadow that collapses while pressed (the button slides into it). */
+function useBoldPress() {
+  const shadow = hardShadow("bold", useColorScheme());
+  return ({ pressed }: { pressed: boolean }) =>
+    pressed
+      ? { transform: [{ translateX: 3 }, { translateY: 3 }] }
+      : { boxShadow: shadow };
+}
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -69,7 +79,9 @@ function AlertDialogContent({
       <AlertDialogOverlay>
         <AlertDialogPrimitive.Content
           className={cn(
-            "z-50 w-full max-w-[calc(100%-2.5rem)] gap-5 rounded-card bg-card p-6 shadow-pop",
+            // NB "Delete this expense?" board: a plain card over the scrim; the buttons carry
+            // the hard shadows.
+            "z-50 w-full max-w-[calc(100%-1rem)] gap-2.5 rounded-card bg-card px-6 pt-6 pb-[22px]",
             className,
           )}
           {...props}
@@ -84,7 +96,9 @@ function AlertDialogHeader({ className, ...props }: ViewProps) {
 }
 
 function AlertDialogFooter({ className, ...props }: ViewProps) {
-  return <View className={cn("flex-row gap-2", className)} {...props} />;
+  return (
+    <View className={cn("mt-3.5 flex-row gap-2.5", className)} {...props} />
+  );
 }
 
 function AlertDialogTitle({
@@ -94,7 +108,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       className={cn(
-        "font-sans text-lg font-extrabold text-foreground",
+        "font-sans text-xl font-extrabold text-foreground",
         className,
       )}
       {...props}
@@ -109,7 +123,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "font-sans text-[15px] leading-[22px] text-muted-foreground",
+        "font-sans text-base leading-[23px] text-muted-foreground",
         className,
       )}
       {...props}
@@ -126,6 +140,7 @@ function AlertDialogAction({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> & {
   variant?: ActionVariant;
 }) {
+  const boldPress = useBoldPress();
   return (
     <TextClassContext.Provider
       value={buttonLabelVariants({ variant, size: "action" })}
@@ -133,9 +148,10 @@ function AlertDialogAction({
       <AlertDialogPrimitive.Action
         className={cn(
           buttonVariants({ variant, size: "action" }),
-          "flex-1 active:opacity-80",
+          "flex-1",
           className,
         )}
+        style={boldPress}
         {...props}
       />
     </TextClassContext.Provider>
@@ -146,6 +162,7 @@ function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+  const boldPress = useBoldPress();
   return (
     <TextClassContext.Provider
       value={buttonLabelVariants({ variant: "neutral", size: "action" })}
@@ -153,9 +170,10 @@ function AlertDialogCancel({
       <AlertDialogPrimitive.Cancel
         className={cn(
           buttonVariants({ variant: "neutral", size: "action" }),
-          "flex-1 active:opacity-80",
+          "flex-1",
           className,
         )}
+        style={boldPress}
         {...props}
       />
     </TextClassContext.Provider>

@@ -1,15 +1,15 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** Space above the bar's top edge for the raised "+". */
-export const TAB_BAR_OVERHANG = 16;
-/** Size of the centre "+" (`size-14`). */
-export const ADD_BUTTON_SIZE = 56;
-/** The raised "+" sits this far above its cell. */
-export const ADD_RAISE = 18;
+/** Space above the bar's top edge for the raised "+" (NB board: it rises 22 above the edge). */
+export const TAB_BAR_OVERHANG = 22;
+/** Size of the centre "+" (60 × 60, r18). */
+export const ADD_BUTTON_SIZE = 60;
+/** The raised "+" sits this far above its cell: its top is `TAB_BAR_OVERHANG` above the edge. */
+export const ADD_RAISE = TAB_BAR_OVERHANG + 8;
 /** Bar padding above the tabs. */
 export const TAB_BAR_PADDING_TOP = 8;
-/** Height of a tab cell (icon, 4 gap, label). */
-export const TAB_ITEM_HEIGHT = 58;
+/** Height of a tab cell (30 pill, 3 gap, label). */
+export const TAB_ITEM_HEIGHT = 50;
 
 /** Padding under the tabs: clears the system navigation bar / home indicator by 8. */
 export function tabBarBottomPadding(insetBottom: number) {

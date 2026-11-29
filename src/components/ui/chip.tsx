@@ -5,6 +5,7 @@ import { ScrollView } from "react-native-gesture-handler";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
+import { HardPressable } from "@/components/ui/hard-pressable";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -17,8 +18,8 @@ import {
 } from "@/theme";
 
 /**
- * Filter chip (Expenses filters): a 36 pill. Idle = card with a border and a ▾; active =
- * solid brand with a ✕. Pressing the chip opens its picker; with `onClear` the ✕ is its own
+ * Filter chip (Expenses filters): a 36 pill. Idle = card with a 1.5 px ink outline and a ▾;
+ * active = yellow with an ink outline and a ✕. Pressing the chip opens its picker; with `onClear` the ✕ is its own
  * button that clears the filter.
  */
 export function FilterChip({
@@ -38,7 +39,7 @@ export function FilterChip({
   accessibilityLabel?: string;
   className?: string;
 }) {
-  const fg = active ? "text-primary-foreground" : "text-foreground";
+  const fg = active ? "text-on-accent" : "text-foreground";
   const chip = (
     <StyledPressableScale
       accessibilityRole="button"
@@ -49,12 +50,21 @@ export function FilterChip({
       className={cn(
         "h-9 flex-row items-center gap-1 rounded-full pl-3.5",
         active
-          ? cn("bg-brand", onClear ? "pr-1" : "pr-2.5")
-          : "border border-border bg-card pr-3",
+          ? onClear
+            ? "pr-1"
+            : "border-[1.5px] border-on-accent bg-primary pr-2.5"
+          : "border-[1.5px] border-ink bg-card pr-3",
         !(active && onClear) && className,
       )}
     >
-      <Text className={cn("text-[13px] font-bold", fg)} numberOfLines={1}>
+      <Text
+        className={cn(
+          "text-[15px]",
+          active ? "font-extrabold" : "font-bold",
+          fg,
+        )}
+        numberOfLines={1}
+      >
         {label}
       </Text>
       {active && onClear ? null : (
@@ -71,7 +81,7 @@ export function FilterChip({
   return (
     <View
       className={cn(
-        "h-9 flex-row items-center rounded-full bg-brand",
+        "h-9 flex-row items-center rounded-full border-[1.5px] border-on-accent bg-primary",
         className,
       )}
     >
@@ -93,7 +103,8 @@ export function FilterChip({
 }
 
 /**
- * Selectable chip (payment method): 36, r12; selected = brand ring on brand-soft. `multiple`
+ * Selectable chip (payment method): 40, r12, a 1 px outline; selected = brand-soft with a
+ * brand outline. `multiple`
  * makes it a checkbox (one of several choices) instead of a radio.
  */
 export function SelectChip({
@@ -119,15 +130,15 @@ export function SelectChip({
       }}
       hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
-        "h-9 items-center justify-center rounded-chip border px-3",
-        selected ? "border-brand bg-brand-soft" : "border-border",
+        "h-10 items-center justify-center rounded-chip border px-3",
+        selected ? "border-brand bg-brand-soft" : "border-ink bg-card",
         className,
       )}
     >
       <Text
         className={cn(
-          "text-[13px] font-bold",
-          selected ? "text-brand-strong" : "text-foreground",
+          "text-[15px]",
+          selected ? "font-extrabold text-brand-text" : "font-bold text-foreground",
         )}
       >
         {label}
@@ -137,8 +148,9 @@ export function SelectChip({
 }
 
 /**
- * Category chip (Add expense row): 44, r14, a 32 tile + short name. Selected = the hue's tint
- * with a 1.5 px ring in the hue, and a card-coloured tile.
+ * Category chip (Add expense row): 44, r14, a 32 solid category tile + short name, with a
+ * 1.5 px ink outline. Unselected = card fill. Selected = the hue's pastel (light) or the
+ * raised surface (dark), with the bold 3 px hard shadow.
  */
 export function CategoryChip({
   label,
@@ -146,6 +158,7 @@ export function CategoryChip({
   icon,
   selected,
   multiple = false,
+  idleSurface = "card",
   onPress,
   className,
 }: {
@@ -155,19 +168,22 @@ export function CategoryChip({
   /** Icon key from `categories.icon`. */
   icon: string;
   selected: boolean;
+  /** Unselected fill: `card` in the Add expense row, `raised` in sheets' category grids. */
+  idleSurface?: "card" | "raised";
   /** A checkbox (one of several choices, e.g. a filter) instead of a radio. */
   multiple?: boolean;
   onPress?: () => void;
   /** e.g. `shrink` in a fixed row, where a long name ends in "…". */
   className?: string;
 }) {
-  const { fg, soft } = useCategoryColor(color);
+  const { solid, glyph, pastel } = useCategoryColor(color);
   const scheme = useColorScheme();
   const colors = useThemeColors();
-  // Dark: the bright tone at 12% for the selected fill (canvas: cd + "1F").
-  const selectedBg = scheme === "dark" ? fg + "1F" : soft;
+  const selectedBg = scheme === "dark" ? colors.raised : pastel;
   return (
-    <StyledPressableScale
+    <HardPressable
+      level="bold"
+      flat={!selected}
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
@@ -176,24 +192,22 @@ export function CategoryChip({
         onPress?.();
       }}
       className={cn(
-        "h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] pr-3.5 pl-1.5",
+        "h-11 flex-row items-center gap-2 rounded-icon-button border-[1.5px] border-ink pr-3.5 pl-1.5",
+        !selected && (idleSurface === "raised" ? "bg-raised" : "bg-card"),
         className,
       )}
-      style={{
-        backgroundColor: selected ? selectedBg : colors.raised,
-        borderColor: selected ? fg : "transparent",
-      }}
+      style={selected ? { backgroundColor: selectedBg } : undefined}
     >
       <View
-        className="size-8 shrink-0 items-center justify-center rounded-[10px]"
-        style={{ backgroundColor: selected ? colors.card : soft }}
+        className="size-8 shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-ink"
+        style={{ backgroundColor: solid }}
       >
-        <DynamicIcon {...categoryIcon(icon)} size={18} color={fg} />
+        <DynamicIcon {...categoryIcon(icon)} size={18} color={glyph} />
       </View>
       <Text
         numberOfLines={1}
         className={cn(
-          "shrink text-[13px]",
+          "shrink text-[15px]",
           selected
             ? "font-extrabold text-foreground"
             : "font-bold text-muted-foreground",
@@ -201,7 +215,7 @@ export function CategoryChip({
       >
         {label}
       </Text>
-    </StyledPressableScale>
+    </HardPressable>
   );
 }
 
@@ -246,25 +260,30 @@ export function ChipRow({
   );
 }
 
-const badgeVariants = cva("shrink self-start rounded-full px-2.5 py-[5px]", {
-  variants: {
-    tone: {
-      success: "bg-success-soft",
-      warning: "bg-warning-soft",
-      destructive: "bg-destructive-soft",
-      brand: "bg-brand-soft",
-      neutral: "bg-raised",
+const badgeVariants = cva(
+  "shrink flex-row items-center gap-1 self-start rounded-full px-2.5 py-[5px]",
+  {
+    variants: {
+      tone: {
+        success: "bg-success-soft",
+        /** Approaching budget: amber with an outline and a warning icon. */
+        warning: "border-[1.5px] border-warning-strong bg-warning-soft py-1",
+        /** Over budget: the only solid red surface in the app, with an icon. */
+        destructive: "border-[1.5px] border-ink bg-destructive py-1",
+        brand: "bg-brand-soft",
+        neutral: "bg-raised",
+      },
     },
+    defaultVariants: { tone: "neutral" },
   },
-  defaultVariants: { tone: "neutral" },
-});
+);
 
 const badgeLabelVariants = cva("text-xs font-extrabold", {
   variants: {
     tone: {
       success: "text-success",
       warning: "text-warning-strong",
-      destructive: "text-destructive-strong",
+      destructive: "text-destructive-foreground",
       brand: "text-brand-strong",
       neutral: "text-muted-foreground",
     },
@@ -272,18 +291,29 @@ const badgeLabelVariants = cva("text-xs font-extrabold", {
   defaultVariants: { tone: "neutral" },
 });
 
-/** Status pill: "On track for ₹27,800", "Over by ₹1,450", "Not enough data yet". */
+/**
+ * Status pill: "On track for ₹27,800", "Over by ₹1,450", "Not enough data yet". Warnings carry
+ * an icon as well as words, never colour alone.
+ */
 export function Badge({
   children,
   tone,
   className,
+  labelClassName,
 }: VariantProps<typeof badgeVariants> & {
   children: string;
   className?: string;
+  /** e.g. `text-[13px]` where a board sets a larger label. */
+  labelClassName?: string;
 }) {
+  const label = cn(badgeLabelVariants({ tone }), labelClassName);
+  const warns = tone === "warning" || tone === "destructive";
   return (
     <View className={cn(badgeVariants({ tone }), className)}>
-      <Text className={badgeLabelVariants({ tone })} numberOfLines={1}>
+      {warns ? (
+        <DynamicIcon {...ICONS.warning} size={13} className={label} />
+      ) : null}
+      <Text className={cn("shrink", label)} numberOfLines={1}>
         {children}
       </Text>
     </View>

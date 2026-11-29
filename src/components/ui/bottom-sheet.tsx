@@ -411,10 +411,14 @@ export function Sheet({
         onDismiss?.();
       }}
       topInset={insets.top}
+      // NB hero surface without a shadow: 2.5 px ink outline on the top and sides only.
       backgroundStyle={{
-        backgroundColor: colors.card,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
+        backgroundColor: colors.sheet,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        borderWidth: 2.5,
+        borderBottomWidth: 0,
+        borderColor: colors.ink,
       }}
       handleStyle={{ paddingTop: 8, paddingBottom: 4 }}
       handleIndicatorStyle={{
@@ -447,7 +451,7 @@ export function Sheet({
                 </Pressable>
               ) : null}
               <View className="flex-1 gap-0.5">
-                <Text role="heading" className="text-lg font-extrabold">
+                <Text role="heading" className="text-xl font-extrabold">
                   {title}
                 </Text>
                 {subtitle ? (
@@ -465,7 +469,7 @@ export function Sheet({
                   triggerHaptic("light");
                   close();
                 }}
-                className="size-9 items-center justify-center rounded-chip bg-raised active:opacity-60"
+                className="size-9 items-center justify-center rounded-chip border-[1.5px] border-ink bg-raised active:opacity-60"
               >
                 <DynamicIcon {...ICONS.close} size={18} />
               </Pressable>
@@ -496,8 +500,8 @@ export function Sheet({
 }
 
 /**
- * A 36 round-cornered icon button for a sheet's title row, matching its close button:
- * `neutral` on the raised fill, `destructive` on the soft red one.
+ * A 36 round-cornered icon button for a sheet's title row, matching its close button (1.5 px
+ * ink outline): `neutral` on the raised fill, `destructive` on the soft red one.
  */
 export function SheetHeaderButton({
   icon,
@@ -521,7 +525,7 @@ export function SheetHeaderButton({
         onPress();
       }}
       className={cn(
-        "size-9 items-center justify-center rounded-chip active:opacity-60",
+        "size-9 items-center justify-center rounded-chip border-[1.5px] border-ink active:opacity-60",
         destructive ? "bg-destructive-soft" : "bg-raised",
       )}
     >
@@ -534,7 +538,7 @@ export function SheetHeaderButton({
   );
 }
 
-/** The sheet's action row: buttons side by side, 8 apart (Save & add another · Save). */
+/** The sheet's action row: buttons side by side, 10 apart (Save & add another · Save). */
 export function SheetActions({
   children,
   className,
@@ -543,6 +547,6 @@ export function SheetActions({
   className?: string;
 }) {
   return (
-    <View className={cn("flex-row gap-2 pt-0.5", className)}>{children}</View>
+    <View className={cn("flex-row gap-2.5 pt-0.5", className)}>{children}</View>
   );
 }

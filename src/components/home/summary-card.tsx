@@ -84,7 +84,7 @@ function BudgetRow({
        */}
       <Text className="min-w-0 flex-1 text-sm font-bold" numberOfLines={2}>
         {spent}{" "}
-        <Text className="text-sm font-semibold text-muted-foreground">
+        <Text className="text-sm font-semibold text-foreground">
           {detail}
         </Text>
       </Text>
@@ -110,14 +110,14 @@ function IncomePrompt({
 }) {
   if (!running) {
     return (
-      <Text className="text-[13px] font-semibold text-muted-foreground">
+      <Text className="text-[13px] font-semibold text-foreground">
         No income was added in this cycle.
       </Text>
     );
   }
   return (
     <>
-      <Text className="text-[13px] font-semibold text-muted-foreground">
+      <Text className="text-[13px] font-semibold text-foreground">
         Add this cycle&apos;s income to see how much of it you&apos;re spending.
       </Text>
       {suggestedPaise !== null ? (
@@ -153,8 +153,9 @@ function IncomePrompt({
 }
 
 /**
- * "Spent of income": the share of income spent, a bar with the cycle-elapsed marker, and
- * the budget row. Without income it shows "—%" and the income prompt.
+ * "Spent of income", Home's hero card (yellow with an ink outline in light, card with a yellow
+ * outline in dark, 5 px hard shadow): the share of income spent, an outlined bar with the
+ * cycle-elapsed marker, and the budget row. Without income it shows "—%" and the income prompt.
  */
 export function SummaryCard({
   overview,
@@ -174,16 +175,16 @@ export function SummaryCard({
   const finished = summary.status === "finished";
 
   return (
-    <Card className="gap-3.5">
+    <Card variant="hero" className="gap-3.5">
       <View className="flex-row items-end justify-between">
         <View className="gap-1">
-          <Text className="text-[13px] font-bold text-muted-foreground">
+          <Text className="text-[13px] font-bold text-foreground">
             Spent of income
           </Text>
           <Hero ratio={ratio} countKey={overview.cycle.id} />
         </View>
         {ratio !== null ? (
-          <Text className="pb-1.5 text-[13px] font-semibold text-muted-foreground">
+          <Text className="pb-1.5 text-[13px] font-semibold text-foreground">
             {finished
               ? `${summary.daysInCycle} days`
               : `Day ${summary.daysElapsed} of ${summary.daysInCycle}`}
@@ -200,10 +201,10 @@ export function SummaryCard({
             accessibilityLabel="Share of income spent"
           />
           <View className="flex-row justify-between gap-2">
-            <Text className="text-xs font-semibold text-muted-foreground tabular-nums">
+            <Text className="text-xs font-semibold text-foreground tabular-nums">
               {money(summary.spentPaise)} of {money(summary.incomePaise)}
             </Text>
-            <Text className="text-xs font-semibold text-muted-foreground">
+            <Text className="text-xs font-semibold text-foreground">
               {finished
                 ? "Cycle finished"
                 : `${formatPercent(progress.elapsedShare)} of cycle gone`}
@@ -223,7 +224,7 @@ export function SummaryCard({
 
       {showBudget ? (
         <>
-          <View className="h-px bg-border" />
+          <View className="h-px bg-ink" />
           <BudgetRow overview={overview} onPress={onBudgetPress} />
         </>
       ) : null}

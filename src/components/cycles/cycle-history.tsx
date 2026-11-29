@@ -35,7 +35,8 @@ export function HistoryTotalsRow({ totals }: { totals: HistoryTotals }) {
         valueClassName={
           rate === null ? TONE_TEXT.neutral : TONE_TEXT[savingsTone(rate)]
         }
-        className="px-4"
+        flat
+        className="border-[1.5px] px-4"
       />
       <StatCard
         label={historySavedLabel(totals.cycleCount)}
@@ -47,7 +48,8 @@ export function HistoryTotalsRow({ totals }: { totals: HistoryTotals }) {
               ? TONE_TEXT.destructive
               : undefined
         }
-        className="px-4"
+        flat
+        className="border-[1.5px] px-4"
       />
     </View>
   );
@@ -74,8 +76,8 @@ export function HistoryCycleRow({
       onPress={onPress}
       accessibilityLabel={`${dates}${item.isCurrent ? ", in progress" : ""}. ${badge.label}. Spent ${spent}, income ${income}`}
       className={cn(
-        "gap-2.5 rounded-[20px] px-4 py-3.5",
-        item.isCurrent && "border-[1.5px] border-brand",
+        "gap-2.5 rounded-list px-4 py-3.5",
+        item.isCurrent ? "border-brand" : "border border-hairline",
       )}
     >
       <View className="flex-row items-center gap-2">

@@ -34,7 +34,7 @@ export function BackButton({ onPress }: { onPress: () => void }) {
         triggerHaptic("light");
         onPress();
       }}
-      className="size-11 items-center justify-center rounded-icon-button border border-border bg-card"
+      className="size-11 items-center justify-center rounded-icon-button border-[1.5px] border-ink bg-card"
     >
       <DynamicIcon {...ICONS.back} size={20} className="text-foreground" />
     </StyledPressableScale>
@@ -137,7 +137,7 @@ export function AddIncomeBar({ onPress }: { onPress: () => void }) {
   const { bottom } = useSafeAreaInsets();
   return (
     <View
-      className="absolute inset-x-0 bottom-0 border-t border-border bg-background px-screen pt-4"
+      className="absolute inset-x-0 bottom-0 border-t border-hairline bg-background px-screen pt-4"
       style={{ paddingBottom: bottom + 16 }}
     >
       <Button size="action" onPress={onPress}>

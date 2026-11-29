@@ -46,13 +46,15 @@ export default function CategoryDetailScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="h-[52px] flex-row items-center justify-between">
+        <View className="min-h-[52px] flex-row items-center gap-3">
           <BackButton onPress={goBack} />
           {detail ? (
-            <Text className="text-[13px] font-bold text-muted-foreground tabular-nums">
+            <Text className="flex-1 text-center text-[15px] font-bold text-muted-foreground tabular-nums">
               {formatDateRange(detail.cycle.startDate, detail.cycle.endDate)}
             </Text>
-          ) : null}
+          ) : (
+            <View className="flex-1" />
+          )}
           <View className="w-11" />
         </View>
 

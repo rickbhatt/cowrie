@@ -18,6 +18,8 @@ export const ICONS = {
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
+  /** Budget warnings (approaching, over). */
+  warning: { family: "Ionicons", name: "warning-outline" },
   cloud: { family: "Ionicons", name: "cloud-outline" },
   cloudDone: { family: "Ionicons", name: "cloud-done-outline" },
   cloudOff: { family: "Ionicons", name: "cloud-offline-outline" },

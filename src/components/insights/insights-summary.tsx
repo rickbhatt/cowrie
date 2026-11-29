@@ -28,7 +28,7 @@ export function InsightsSummary({
   const needsIncome = !finished && summary.incomePaise === 0;
 
   return (
-    <Card className="gap-[18px] p-[18px]">
+    <Card variant="elevated" className="gap-[18px] p-[18px]">
       <View className="flex-row flex-wrap gap-y-[18px]">
         {items.map((item) => (
           <View
@@ -39,7 +39,7 @@ export function InsightsSummary({
               .join(", ")}
             className="w-1/2 gap-1 pr-3"
           >
-            <Text className="text-xs font-bold text-muted-foreground">
+            <Text className="text-[13px] font-bold text-muted-foreground">
               {item.label}
             </Text>
             <Text
@@ -66,7 +66,7 @@ export function InsightsSummary({
           </View>
         ))}
       </View>
-      <View className="gap-3 border-t border-border pt-3">
+      <View className="gap-3 border-t border-hairline pt-3">
         <View className="flex-row items-center gap-2">
           {finished ? (
             <Badge

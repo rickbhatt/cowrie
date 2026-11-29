@@ -33,7 +33,7 @@ export function InsightsSection({
     <Card className={cn("gap-4 p-[18px]", className)}>
       {title ? (
         <View className="flex-row items-end justify-between gap-3">
-          <View className="min-w-0 shrink gap-1.5">
+          <View className="min-w-0 flex-1 gap-1.5">
             <Text variant="section">{title}</Text>
             {caption ? (
               <Text className="text-xs font-semibold text-muted-foreground">

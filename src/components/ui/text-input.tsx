@@ -323,8 +323,8 @@ export function TextInput({
 }
 
 /**
- * A filled single-line field with a leading icon (canvas note field: 44, r14, raised; search
- * field: `size="lg"`, 48, r16, field colour).
+ * A filled single-line field with a leading icon and a calm 1.5 px ink outline (NB note field:
+ * 48, r16, raised; search field: `size="lg"`, 56, r14, field colour).
  */
 export function TextField({
   icon = ICONS.note,
@@ -344,22 +344,21 @@ export function TextField({
   return (
     <View
       className={cn(
-        "flex-row items-center gap-2.5 px-3.5",
+        "flex-row items-center border-[1.5px] border-ink",
         lg
-          ? "h-12 rounded-button bg-field"
-          : "h-11 rounded-icon-button bg-raised",
+          ? "h-14 gap-3 rounded-icon-button bg-field px-4"
+          : "h-12 gap-2.5 rounded-button bg-raised px-4",
         className,
       )}
     >
       <DynamicIcon
         {...(icon as DynamicIconProps)}
-        size={lg ? 18 : 16}
+        size={lg ? 20 : 18}
         className="text-muted-foreground"
       />
       <TextInput
         className={cn(
-          "h-full flex-1 font-semibold",
-          lg ? "text-[15px]" : "text-sm",
+          "h-full flex-1 text-base font-medium",
           inputClassName,
         )}
         {...props}

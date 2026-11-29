@@ -1,3 +1,5 @@
+import { View } from "react-native";
+
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -5,7 +7,10 @@ import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
 
-/** The entry sheets' outlined date button: calendar icon + "Today". Opens the date picker. */
+/**
+ * A standalone date chip (Cycle end date sheet, First launch "Starts on / Ends on"): 44, card
+ * fill, 1.5 px ink outline, a 32 brand-soft calendar tile. Opens the date picker.
+ */
 export function DateButton({
   label,
   onPress,
@@ -25,12 +30,14 @@ export function DateButton({
       }}
       hitSlop={{ top: 4, bottom: 4 }}
       className={cn(
-        "h-9 shrink-0 flex-row items-center gap-[5px] rounded-chip border border-border px-2.5",
+        "h-11 shrink-0 flex-row items-center gap-2 rounded-chip border-[1.5px] border-ink bg-card pr-3.5 pl-1.5",
         className,
       )}
     >
-      <DynamicIcon {...ICONS.calendar} size={15} className="text-foreground" />
-      <Text className="text-[13px] font-bold">{label}</Text>
+      <View className="size-8 items-center justify-center rounded-[9px] border-[1.5px] border-ink bg-brand-soft">
+        <DynamicIcon {...ICONS.calendar} size={17} className="text-brand-text" />
+      </View>
+      <Text className="text-[15px] font-extrabold">{label}</Text>
     </StyledPressableScale>
   );
 }

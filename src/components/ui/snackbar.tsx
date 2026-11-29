@@ -76,7 +76,7 @@ function Countdown({
 }
 
 /**
- * The snackbar itself (min 56, r18, dark surface): a tinted icon badge for the tone, the
+ * The snackbar itself (min 56, r18; ink in light, cream in dark, no shadow): a tinted icon badge for the tone, the
  * message, and an optional action ("Undo") with a countdown line. Tapping it dismisses it.
  * Use `showSnackbar()` to show one; this is exported for previews.
  */
@@ -106,7 +106,7 @@ export function Snackbar({
       onPress={onDismiss}
       disabled={!onDismiss}
       className={cn(
-        "min-h-14 flex-row items-center gap-3 rounded-[18px] bg-snackbar py-2.5 pr-2 pl-3 shadow-snackbar",
+        "min-h-14 flex-row items-center gap-3 rounded-[18px] bg-snackbar py-2.5 pr-2 pl-3",
         !hasAction && "pr-[18px]",
         className,
       )}

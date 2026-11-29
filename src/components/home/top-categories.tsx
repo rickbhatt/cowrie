@@ -33,7 +33,7 @@ export function SectionHeader({
         hitSlop={8}
         className="min-h-8 justify-center"
       >
-        <Text className="text-[13px] font-bold text-brand-text">
+        <Text className="text-sm font-extrabold text-brand-text">
           {linkLabel}
         </Text>
       </StyledPressableOpacity>
@@ -50,7 +50,7 @@ function CategoryLine({
   widthRatio: number;
 }) {
   const { category } = share;
-  const { fg } = useCategoryColor(category.color);
+  const { solid } = useCategoryColor(category.color);
   const amount = money(share.amountPaise);
   const pct = formatPercent(share.shareOfSpending);
   return (
@@ -62,17 +62,17 @@ function CategoryLine({
       <CategoryTile color={category.color} icon={category.icon} size="sm" />
       <View className="min-w-0 flex-1 gap-1.5">
         <View className="flex-row justify-between gap-2">
-          <Text className="shrink text-[13px] font-bold" numberOfLines={1}>
+          <Text className="shrink text-sm font-bold" numberOfLines={1}>
             {category.name}
           </Text>
-          <Text className="text-[13px] font-bold tabular-nums">
+          <Text className="text-sm font-bold tabular-nums">
             {amount}{" "}
-            <Text className="text-[13px] font-semibold text-muted-foreground">
+            <Text className="text-sm font-semibold text-muted-foreground">
               · {pct}
             </Text>
           </Text>
         </View>
-        <ProgressBar value={widthRatio} size="sm" fillColor={fg} />
+        <ProgressBar value={widthRatio} size="sm" fillColor={solid} />
       </View>
     </View>
   );

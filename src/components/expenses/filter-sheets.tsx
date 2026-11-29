@@ -66,13 +66,13 @@ function FilterSheet({
           <Button
             variant="neutral"
             size="action"
-            className="flex-1"
+            className="flex-[2]"
             disabled={!canClear}
             onPress={() => clear(sheet)}
           >
             Clear
           </Button>
-          <Button size="action" className="flex-[2]" onPress={closeSheet}>
+          <Button size="action" className="flex-[5]" onPress={closeSheet}>
             {showResultsLabel(resultCount)}
           </Button>
         </SheetActions>
@@ -111,6 +111,7 @@ function CategoryFilterSheet({
             icon={category.icon}
             selected={selected.includes(category.id)}
             multiple
+            idleSurface="raised"
             onPress={() => toggle(category.id)}
           />
         ))}
@@ -165,7 +166,7 @@ function BoundField({
       <Text className="px-1 text-xs font-bold text-muted-foreground">
         {label}
       </Text>
-      <View className="h-12 flex-row items-center gap-1 rounded-button bg-raised px-3.5">
+      <View className="h-[52px] flex-row items-center gap-1 rounded-button border-[1.5px] border-ink bg-raised px-4">
         <Text className="text-base font-bold text-muted-foreground">
           {RUPEE}
         </Text>

@@ -8,8 +8,8 @@ import type { CategoryColor, CategoryIcon } from "@/types";
 import { swatchLabel } from "./manage-labels";
 
 /**
- * One icon to pick for a category (r13): raised when not picked; the hue's tint with a 2 px
- * ring in it when picked. Sized by the caller (`className`/`style`): the Manage categories
+ * One icon to pick for a category (r13): raised when not picked; the hue's pastel with a
+ * 1.5 px ring and glyph in its solid tone when picked (NB "New category"). Sized by the caller (`className`/`style`): the Manage categories
  * grid stretches it to its column, the New category row gives it a fixed square.
  */
 export function IconChoice({
@@ -27,7 +27,7 @@ export function IconChoice({
   className?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { fg, soft } = useCategoryColor(color);
+  const { solid, pastel } = useCategoryColor(color);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -35,22 +35,22 @@ export function IconChoice({
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       className={cn(
-        "items-center justify-center rounded-tile active:opacity-70",
-        !selected && "bg-raised",
+        "items-center justify-center rounded-icon-button border-[1.5px] active:opacity-70",
+        !selected && "border-transparent bg-raised",
         className,
       )}
       style={[
         style,
         selected
-          ? { backgroundColor: soft, borderColor: fg, borderWidth: 2 }
+          ? { backgroundColor: pastel, borderColor: solid }
           : null,
       ]}
     >
       <DynamicIcon
         {...categoryIcon(icon)}
         size={20}
-        color={selected ? fg : undefined}
-        className={selected ? undefined : "text-muted-foreground"}
+        color={selected ? solid : undefined}
+        className={selected ? undefined : "text-foreground"}
       />
     </Pressable>
   );

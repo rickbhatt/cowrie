@@ -83,7 +83,7 @@ export function ExpenseDayGroup({
                 className={cn(
                   first && "rounded-t-[19px] pt-3.5",
                   last && "rounded-b-[19px] pb-3.5",
-                  isSelected && "bg-brand-soft",
+                  isSelected && "bg-selected-row",
                 )}
                 accessibilityLabel={
                   selecting
@@ -123,14 +123,16 @@ function SelectCheck({ checked }: { checked: boolean }) {
       exiting={ZoomOut.duration(120)}
       className={cn(
         "size-6 items-center justify-center rounded-full",
-        checked ? "bg-primary" : "border-2 border-faint",
+        checked
+          ? "border-[1.5px] border-brand bg-brand"
+          : "border-[1.5px] border-border-strong",
       )}
     >
       {checked ? (
         <DynamicIcon
           {...ICONS.check}
-          size={16}
-          className="text-primary-foreground"
+          size={14}
+          className="text-background"
         />
       ) : null}
     </Animated.View>

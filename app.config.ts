@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.6.0";
+const PREVIEW_VERSION = "1.7.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -118,10 +118,10 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         // The app's background (COLORS.*.background), so launch blends into the first screen.
-        backgroundColor: "#F6F6F3",
+        backgroundColor: "#FAF6EE",
         image: "./assets/images/cowrie-splash-icon.png",
         imageWidth: 200,
-        dark: { backgroundColor: "#0B0B0D" },
+        dark: { backgroundColor: "#121110" },
       },
     ],
     [

@@ -29,7 +29,7 @@ export function CycleSwitcher({
       }}
       hitSlop={{ top: 2, bottom: 2 }}
       className={cn(
-        "h-10 flex-row items-center gap-1 rounded-full border border-border bg-card pr-3 pl-3.5",
+        "h-10 flex-row items-center gap-1 rounded-full border-[1.5px] border-ink bg-card pr-3 pl-3.5",
         className,
       )}
     >
