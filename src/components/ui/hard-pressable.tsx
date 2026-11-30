@@ -59,15 +59,20 @@ export function HardPressable({
   ...props
 }: HardPressableProps) {
   const scheme = useColorScheme();
+  const isFlat = Boolean(flat || disabled);
   return (
     <HardPress
+      // Remount when the shadow comes or goes. Updating the animated style in place (shadow →
+      // empty list) doesn't reliably clear the shadow drawn on the native view, so a button
+      // that turns disabled could keep it; a fresh mount starts from the right style.
+      key={isFlat ? "flat" : "raised"}
       animationType="timing"
       animationConfig={{ duration: PRESS_MS }}
       disabled={disabled}
       metadata={{
         offset: HARD_SHADOW_OFFSET[level],
         color: hardShadowColor(level, scheme),
-        flat: Boolean(flat || disabled),
+        flat: isFlat,
       }}
       {...props}
     />
