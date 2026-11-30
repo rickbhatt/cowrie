@@ -912,7 +912,14 @@ export type Point = readonly [x: number, y: number];
 // ── components/insights/labels ────────────────────────────────────────────────────────────
 
 /** Colour role of a figure or delta: good, a warning, overspent, plain or secondary. */
-export type Tone = "default" | "success" | "warning" | "destructive" | "muted";
+export type Tone =
+  | "default"
+  | "success"
+  | "warning"
+  | "destructive"
+  /** A change for the worse (Insights summary deltas): red in light, amber in dark. */
+  | "bad"
+  | "muted";
 
 export type SummaryItem = {
   label: string;

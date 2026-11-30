@@ -22,8 +22,9 @@ const BASIS_OPTIONS = [
   { value: "income", label: "% of income" },
 ] as const;
 
-const SIZE = 220;
-const RADIUS = 86;
+/** Canvas: a 200 ring, r78, 22 stroke. */
+const SIZE = 200;
+const RADIUS = 78;
 const STROKE = 22;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const CENTER = SIZE / 2;
@@ -138,14 +139,14 @@ export function CategoryDonut({
         </Svg>
         <View className="absolute inset-0 items-center justify-center gap-0.5 px-10">
           <Text
-            className="self-stretch text-center text-[28px] font-extrabold tabular-nums"
+            className="self-stretch text-center text-2xl font-extrabold tracking-[-0.5px] tabular-nums"
             numberOfLines={1}
             adjustsFontSizeToFit
           >
             {center.big}
           </Text>
           <Text
-            className="text-center text-xs font-bold text-muted-foreground"
+            className="text-center text-[13px] font-bold text-muted-foreground"
             numberOfLines={2}
           >
             {center.small}
@@ -154,7 +155,7 @@ export function CategoryDonut({
       </View>
       {ofIncome && !hasIncome && onAddIncome ? (
         <Button
-          variant="tonal"
+          variant="lilac"
           className="rounded-button"
           labelClassName="text-[15px] font-extrabold"
           onPress={onAddIncome}
@@ -174,7 +175,7 @@ export function CategoryDonut({
               accessibilityLabel={`${share.category.name}: ${amount}, ${pct} of ${ofIncome ? "income" : "spending"}`}
               accessibilityHint="Opens the category"
               onPress={() => onCategoryPress(share.categoryId)}
-              className="min-h-[47px] flex-row items-center gap-2.5 px-0.5 py-2"
+              className="min-h-[46px] flex-row items-center gap-3 py-2"
             >
               <View
                 className="size-2.5 shrink-0 rounded-full"
@@ -184,24 +185,24 @@ export function CategoryDonut({
                 }}
               />
               <Text
-                className="min-w-0 flex-1 text-sm font-bold"
+                className="min-w-0 flex-1 text-base font-bold"
                 numberOfLines={1}
               >
                 {share.category.name}
               </Text>
-              <Text className="text-sm font-semibold text-muted-foreground tabular-nums">
+              <Text className="text-[15px] font-medium text-muted-foreground tabular-nums">
                 {amount}
               </Text>
               <Text
-                className="min-w-11 shrink-0 text-right text-sm font-extrabold tabular-nums"
+                className="min-w-11 shrink-0 text-right text-base font-extrabold tabular-nums"
                 numberOfLines={1}
               >
                 {pct}
               </Text>
               <DynamicIcon
                 {...ICONS.chevronRight}
-                size={14}
-                className="-mr-1 text-faint"
+                size={15}
+                className="text-faint"
               />
             </StyledPressableOpacity>
           );

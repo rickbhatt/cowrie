@@ -14,17 +14,19 @@ import { Text } from "@/components/ui/text";
 import { formatINRCompact } from "@/domain/money";
 import { BAR_STAGGER_MS, CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { useThemeColors } from "@/theme";
+import { useColorScheme, useThemeColors } from "@/theme";
 import type { DailySpending, Projection } from "@/types";
 
-import { dailyAxisLabels, dailyScaleTop } from "./chart-math";
+import { dailyAxisLabels, dailyScaleTop, peakLabelLift } from "./chart-math";
 import { dailyAverageLabel } from "./labels";
 import { InsightsSection } from "./section";
 
 /** Bar area height (canvas: 160). */
 const HEIGHT = 160;
-/** Room above the bars for the tallest bar's amount. */
-const HEADROOM = 18;
+/** Room above the bars for the tallest bar's amount (canvas: 20). */
+const HEADROOM = 20;
+/** The peak label's line height (11 px text), for keeping it off the average line. */
+const PEAK_LABEL_HEIGHT = 15;
 /** Shortest bar, so a day with little spending still shows. */
 const MIN_BAR = 4;
 
@@ -32,7 +34,7 @@ const MIN_BAR = 4;
  * "Daily spending": a bar per day of the cycle (one day far above the rest stops at the top,
  * so the others stay readable; see `dailyScaleTop`), and
  * (running cycle, day 4 on) dashed bars at the daily average for the days still to come: the
- * projection. Today's bar is lighter, as it's still filling up. The tallest bar has its amount
+ * projection. In dark, today's bar is yellow, as it's still filling up. The tallest bar has its amount
  * above it ("₹18k"). A dashed line marks the daily average (its amount is in the caption).
  */
 export function DailySpendingChart({
@@ -43,6 +45,7 @@ export function DailySpendingChart({
   projection: Projection;
 }) {
   const colors = useThemeColors();
+  const light = useColorScheme() === "light";
   const { days, averagePaise } = daily;
   const finished = projection.kind === "finished";
   const projecting = projection.kind === "ready";
@@ -61,14 +64,20 @@ export function DailySpendingChart({
     peak > 0 ? days.findIndex((d) => d.amountPaise === peak) : -1;
   // Near the right edge the label lines up with the bar's right side, so it stays in the card.
   const peakAlignEnd = peakIndex > (days.length * 3) / 4;
+  // The label sits above the peak bar, lifted over the average line if that would cross it.
+  const peakLift = peakLabelLift(
+    HEADROOM + HEIGHT - px(peak),
+    average > 0 ? averageY : null,
+    PEAK_LABEL_HEIGHT,
+  );
 
   const badge =
     projection.kind === "ready" ? (
-      <Badge tone="brand" className="shrink-0">
+      <Badge tone="brand" className="shrink-0" labelClassName="text-[13px]">
         {`Projected ${money(projection.projectedPaise)}`}
       </Badge>
     ) : projection.kind === "not-enough-data" ? (
-      <Badge tone="neutral" className="shrink-0">
+      <Badge tone="neutral" className="shrink-0" labelClassName="text-[13px]">
         Not enough data yet
       </Badge>
     ) : null;
@@ -89,6 +98,8 @@ export function DailySpendingChart({
       title="Daily spending"
       caption={averageLabel}
       trailing={badge}
+      alignTrailing="start"
+      className="gap-3.5"
     >
       <View
         accessible
@@ -104,7 +115,7 @@ export function DailySpendingChart({
                 key={day.date}
                 index={i}
                 height={px(average)}
-                className="rounded-t rounded-b-[2px] border-[1.5px] border-dashed border-brand bg-brand-soft opacity-60"
+                className="rounded-t-[3px] rounded-b-[1px] border-[1.5px] border-dashed border-brand bg-brand-soft opacity-60"
               />
             ) : (
               <View key={day.date} className="flex-1" />
@@ -116,21 +127,23 @@ export function DailySpendingChart({
               index={i}
               height={px(day.amountPaise)}
               className={cn(
-                "rounded-t rounded-b-[2px]",
-                // Brand (ink / off-white) bars; the yellow accent only marks today.
-                day.isToday && !finished
+                "rounded-t-[3px] rounded-b-[1px]",
+                // Blue bars with an ink outline (off-white in dark); no-spend days are a
+                // pale stub. In dark, the yellow accent marks today.
+                day.isToday && !finished && !light
                   ? "border-[1.5px] border-on-accent bg-primary"
                   : day.amountPaise === 0
-                    ? "bg-track"
-                    : "bg-brand",
+                    ? "bg-chart-bar-soft"
+                    : "border-[1.2px] border-chart-bar-line bg-chart-bar",
               )}
             >
               {i === peakIndex ? (
                 <Text
                   className={cn(
-                    "absolute -top-[18px] w-12 text-[10px] font-extrabold text-muted-foreground",
+                    "absolute w-12 text-[11px] leading-[15px] font-normal text-foreground",
                     peakAlignEnd ? "right-0 text-right" : "left-0",
                   )}
+                  style={{ bottom: "100%", marginBottom: peakLift }}
                   numberOfLines={1}
                 >
                   {formatINRCompact(day.amountPaise)}
@@ -151,8 +164,8 @@ export function DailySpendingChart({
               x2="100%"
               y1={averageY}
               y2={averageY}
-              stroke={colors.mutedForeground}
-              strokeOpacity={0.7}
+              stroke={light ? colors.faint : colors.mutedForeground}
+              strokeOpacity={light ? 1 : 0.7}
               strokeWidth={1.5}
               strokeDasharray="5 4"
             />
@@ -198,7 +211,7 @@ function AxisLabels({ days }: { days: DailySpending["days"] }) {
   const labels = dailyAxisLabels(days);
   return (
     <View
-      className="h-4 flex-row gap-[3px]"
+      className="h-[17px] flex-row gap-[3px]"
       importantForAccessibility="no-hide-descendants"
     >
       {days.map((day, i) => {
@@ -208,7 +221,7 @@ function AxisLabels({ days }: { days: DailySpending["days"] }) {
             {label ? (
               <Text
                 className={cn(
-                  "absolute w-16 text-[11px] font-bold text-muted-foreground",
+                  "absolute w-16 text-xs font-normal text-foreground",
                   label.align === "start" && "left-0 text-left",
                   label.align === "end" && "right-0 text-right",
                   label.align === "center" && "text-center",

@@ -44,7 +44,7 @@ export function InsightsSummary({
             </Text>
             <Text
               className={cn(
-                "text-2xl font-extrabold tracking-[-0.6px] tabular-nums",
+                "text-[26px] font-extrabold tracking-[-0.6px] tabular-nums",
                 item.tone === "muted" ? "text-subtle" : TONE_TEXT[item.tone],
               )}
               numberOfLines={1}
@@ -55,7 +55,7 @@ export function InsightsSummary({
             {item.delta ? (
               <Text
                 className={cn(
-                  "text-xs font-bold tabular-nums",
+                  "text-[13px] font-bold tabular-nums",
                   TONE_TEXT[item.delta.tone],
                 )}
                 numberOfLines={1}
@@ -76,13 +76,13 @@ export function InsightsSummary({
               Finished
             </Badge>
           ) : null}
-          <Text className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground">
+          <Text className="min-w-0 flex-1 text-[13px] font-semibold text-muted-foreground">
             {summaryFootnote(summary, previous !== null)}
           </Text>
         </View>
         {needsIncome ? (
           <Button
-            variant="tonal"
+            variant="lilac"
             className="rounded-button"
             labelClassName="text-[15px] font-extrabold"
             onPress={onAddIncome}

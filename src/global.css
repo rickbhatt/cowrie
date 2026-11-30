@@ -87,7 +87,7 @@
   --color-destructive-strong: #b02e2e;
   --color-tab-bar: #ffffff;
   --color-tab-bar-border: #111214;
-  --color-tab-inactive: #55524a;
+  --color-tab-inactive: #2b2925;
   --color-field: #ffffff;
   --color-segment-on: #ffd23f;
   --color-sheet: #faf6ee;
@@ -121,6 +121,10 @@
   --color-border-strong: #111214;
   --color-subtle: #6f6a5e;
   --color-brand-line: #111214;
+  --color-chart-bar: #7fb2f0;
+  --color-chart-bar-line: #111214;
+  --color-chart-bar-soft: #cfe2fb;
+  --color-delta-bad: #b02e2e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -198,5 +202,9 @@
     --color-border-strong: #e8e3d8;
     --color-subtle: #9a9488;
     --color-brand-line: #e8e3d8;
+    --color-chart-bar: #f4f1ea;
+    --color-chart-bar-line: #00000000;
+    --color-chart-bar-soft: #2e2b27;
+    --color-delta-bad: #f5b23d;
   }
 }

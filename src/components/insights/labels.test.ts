@@ -48,7 +48,7 @@ describe("summaryItems", () => {
         label: "Spent",
         value: "₹10,600",
         tone: "default",
-        delta: { text: "▲ 6% vs last", tone: "warning" },
+        delta: { text: "▲ 6% vs last", tone: "bad" },
       },
       {
         label: "Left so far",
@@ -61,7 +61,7 @@ describe("summaryItems", () => {
         value: "77%",
         tone: "default",
         // 77.0% now vs 77.8% then.
-        delta: { text: "▼ 1 pt vs last", tone: "warning" },
+        delta: { text: "▼ 1 pt vs last", tone: "bad" },
       },
     ]);
   });
@@ -107,14 +107,42 @@ describe("summaryItems", () => {
       incomes: [],
     });
     const [inc, spent, left, rate] = summaryItems(summary, PREVIOUS, 9);
-    expect(inc).toMatchObject({
-      value: "₹0",
-      tone: "muted",
-      delta: { text: "No change vs last", tone: "muted" },
-    });
-    expect(spent.delta).toEqual({ text: "▲ ₹500 vs last", tone: "warning" });
+    expect(inc).toMatchObject({ value: "₹0", tone: "muted", delta: null });
+    expect(spent.delta).toEqual({ text: "▲ ₹500 vs last", tone: "bad" });
     expect(left).toMatchObject({ value: "—", tone: "muted" });
     expect(rate).toMatchObject({ value: "—", tone: "muted", delta: null });
+  });
+
+  it("says just No change when a figure is the same as last cycle", () => {
+    const summary = cycleSummary({
+      cycle: PREVIOUS,
+      previous: { startDate: "2026-08-25", endDate: "2026-09-24" },
+      today: "2026-11-16",
+      expenses: [expense(100_000, "2026-09-01")],
+      incomes: [
+        income(4_000_000, "2026-08-25"),
+        income(4_000_000, "2026-09-25"),
+      ],
+    });
+    const [inc] = summaryItems(
+      summary,
+      { startDate: "2026-08-25", endDate: "2026-09-24" },
+      0,
+    );
+    expect(inc.delta).toEqual({ text: "No change", tone: "muted" });
+  });
+
+  it("has no Income or Spent delta while that figure is ₹0", () => {
+    const summary = cycleSummary({
+      cycle: CURRENT,
+      previous: PREVIOUS,
+      today: "2026-11-16",
+      expenses: [expense(1_000_000, "2026-09-26")],
+      incomes: [income(4_500_000, "2026-09-25")],
+    });
+    const [inc, spent] = summaryItems(summary, PREVIOUS, 9);
+    expect(inc).toMatchObject({ value: "₹0", delta: null });
+    expect(spent).toMatchObject({ value: "₹0", delta: null });
   });
 
   it("marks an overspent cycle and has no deltas without a previous cycle", () => {

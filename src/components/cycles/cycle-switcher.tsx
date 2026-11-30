@@ -33,7 +33,10 @@ export function CycleSwitcher({
         className,
       )}
     >
-      <Text className="text-sm font-extrabold tabular-nums">{dates}</Text>
+      {/* One line: Android otherwise breaks "30 Oct – 29 Nov" before the measured width. */}
+      <Text numberOfLines={1} className="text-sm font-extrabold tabular-nums">
+        {dates}
+      </Text>
       <DynamicIcon {...ICONS.chevronDown} size={15} />
     </StyledPressableScale>
   );

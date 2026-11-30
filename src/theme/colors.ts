@@ -75,7 +75,8 @@ export const COLORS = {
     destructiveStrong: "#B02E2E",
     tabBar: "#FFFFFF",
     tabBarBorder: "#111214",
-    tabInactive: "#55524A",
+    /** Inactive tab labels and icons: the secondary-text colour, not the canvas's #55524A. */
+    tabInactive: "#2B2925",
 
     /** Search field and other standalone inputs. */
     field: "#FFFFFF",
@@ -133,6 +134,14 @@ export const COLORS = {
     subtle: "#6F6A5E",
     /** Outline of the empty-state illustration. */
     brandLine: "#111214",
+
+    /** Chart bars (Insights daily spending, category drill-down): pastel blue with an ink outline. */
+    chartBar: "#7FB2F0",
+    chartBarLine: "#111214",
+    /** No-spend days and earlier cycles' bars. */
+    chartBarSoft: "#CFE2FB",
+    /** A change for the worse in the Insights summary (spent up, savings rate down). */
+    deltaBad: "#B02E2E",
   },
   dark: {
     background: "#121110",
@@ -212,5 +221,10 @@ export const COLORS = {
     borderStrong: "#E8E3D8",
     subtle: "#9A9488",
     brandLine: "#E8E3D8",
+
+    chartBar: "#F4F1EA",
+    chartBarLine: "#00000000",
+    chartBarSoft: "#2E2B27",
+    deltaBad: "#F5B23D",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;

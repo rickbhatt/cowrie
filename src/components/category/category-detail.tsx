@@ -2,6 +2,7 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { expenseMeta, money } from "@/components/home/labels";
+import { axisLabelLines } from "@/components/insights/chart-math";
 import { comparisonLabel } from "@/components/insights/labels";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
@@ -11,6 +12,7 @@ import { Text } from "@/components/ui/text";
 import { cycleAxisLabels } from "@/domain/dates";
 import { formatINR, formatINRCompact } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { useCategoryColor, useColorScheme } from "@/theme";
 import type { CalendarDate, CategoryDetail } from "@/types";
 
@@ -25,11 +27,8 @@ import {
 const BAR_HEIGHT = 104;
 /** Height of a bar with little or nothing spent (canvas: 8). */
 const BAR_STUB = 8;
-/**
- * Older cycles' bars: the hue at this strength over the card (canvas: a pale tint of the hue
- * in light, the hue at 25% alpha in dark).
- */
-const FADED_OPACITY = { light: 0.27, dark: 0.25 } as const;
+/** Dark: older cycles' bars are the category hue at 25% alpha over the card. */
+const DARK_FADED_OPACITY = 0.25;
 
 /** The category's 52 tile, its name and "14 expenses this cycle". */
 export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
@@ -64,7 +63,7 @@ export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
  */
 export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
   const { solid: fg } = useCategoryColor(detail.category.color);
-  const fadedOpacity = FADED_OPACITY[useColorScheme()];
+  const light = useColorScheme() === "light";
   const amount = money(detail.amountPaise);
   const share = categoryShareLine(detail.shareOfSpending, detail.shareOfIncome);
   const vs = comparisonLabel(detail, detail.previous);
@@ -117,9 +116,12 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
         <View
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Spending in ${detail.category.name} by cycle: ${trendLabel}`}
+          accessibilityLabel={`Spending in ${detail.category.name} over the last ${detail.trend.length} cycles: ${trendLabel}`}
           className="gap-2"
         >
+          <Text className="text-sm font-normal text-foreground">
+            {`Last ${detail.trend.length} cycles`}
+          </Text>
           <View className="h-[150px] flex-row items-end gap-2">
             {detail.trend.map((point, i) => {
               const current = i === lastIndex;
@@ -128,16 +130,28 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
                   key={point.cycle.id}
                   className="h-full flex-1 items-center justify-end gap-1.5"
                 >
-                  <Text className="text-xs font-extrabold text-muted-foreground tabular-nums">
+                  <Text className="text-xs font-normal text-foreground tabular-nums">
                     {formatINRCompact(point.amountPaise)}
                   </Text>
+                  {/* Light: this cycle blue with an ink outline, earlier ones pale blue.
+                      Dark: the category hue, faded for earlier cycles. */}
                   <View
-                    className="w-full rounded-t-[10px] rounded-b-[4px]"
-                    style={{
-                      height: heights[i],
-                      backgroundColor: fg,
-                      opacity: current ? 1 : fadedOpacity,
-                    }}
+                    className={cn(
+                      "w-full rounded-t-[10px] rounded-b-[4px]",
+                      light &&
+                        (current
+                          ? "border-[1.2px] border-chart-bar-line bg-chart-bar"
+                          : "bg-chart-bar-soft"),
+                    )}
+                    style={[
+                      { height: heights[i] },
+                      light
+                        ? null
+                        : {
+                            backgroundColor: fg,
+                            opacity: current ? 1 : DARK_FADED_OPACITY,
+                          },
+                    ]}
                   />
                 </View>
               );
@@ -147,14 +161,11 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
             {detail.trend.map((point, i) => (
               <Text
                 key={point.cycle.id}
-                className={
-                  i === lastIndex
-                    ? "flex-1 text-center text-xs font-extrabold"
-                    : "flex-1 text-center text-xs font-bold text-muted-foreground"
-                }
-                numberOfLines={1}
+                className="flex-1 text-center text-[13px] font-normal text-foreground"
+                numberOfLines={2}
               >
-                {axisLabels[i]}
+                {/* A month span over two lines ("Oct –" / "Nov"), as on the Insights trend. */}
+                {axisLabelLines(axisLabels[i]).join("\n")}
               </Text>
             ))}
           </View>
