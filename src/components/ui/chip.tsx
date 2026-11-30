@@ -149,8 +149,8 @@ export function SelectChip({
 
 /**
  * Category chip (Add expense row): 44, r14, a 32 solid category tile + short name, with a
- * 1.5 px ink outline. Unselected = card fill. Selected = the hue's pastel (light) or the
- * raised surface (dark), with the bold 3 px hard shadow.
+ * 1.5 px ink outline and no shadow. Unselected = card fill. Selected = the hue's pastel
+ * (light) or the raised surface (dark), with a heavier label.
  */
 export function CategoryChip({
   label,
@@ -183,7 +183,7 @@ export function CategoryChip({
   return (
     <HardPressable
       level="bold"
-      flat={!selected}
+      flat
       accessibilityRole={multiple ? "checkbox" : "radio"}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
@@ -251,6 +251,7 @@ export function ChipRow({
       style={{ marginHorizontal: -20, flexGrow: 0 }}
       contentContainerStyle={{
         paddingHorizontal: 20,
+        paddingVertical: 2,
         gap: 8,
         alignItems: "center",
       }}

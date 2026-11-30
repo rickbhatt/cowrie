@@ -118,7 +118,9 @@ function disabledClasses(variant: Variant) {
   if (variant === "ghost") return "opacity-50";
   return cn(
     "border-2 border-disabled-border",
-    variant === "tonal" ? "bg-tonal-disabled" : "bg-disabled",
+    variant === "tonal" || variant === "lilac"
+      ? "bg-tonal-disabled"
+      : "bg-disabled",
   );
 }
 

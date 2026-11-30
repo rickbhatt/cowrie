@@ -101,7 +101,7 @@ function CategoryFilterSheet({
     >
       <View
         accessibilityLabel="Categories"
-        className="flex-row flex-wrap gap-2 pb-1"
+        className="flex-row flex-wrap gap-2.5 pb-1"
       >
         {categories.map((category) => (
           <CategoryChip

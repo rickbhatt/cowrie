@@ -434,7 +434,8 @@ export function Sheet({
         style={{ paddingBottom: bottomPadding, maxHeight: maxContentHeight }}
       >
         <SheetStateContext value={sheetState}>
-          <View className={cn("shrink gap-3 px-5", className)}>
+          {/* 20 inside the 2.5 px side outlines, so bleeding rows (−20) stop at the outline. */}
+          <View className={cn("shrink gap-3 px-[22.5px]", className)}>
             <View className="flex-row items-center justify-between gap-2">
               {onBack ? (
                 <Pressable

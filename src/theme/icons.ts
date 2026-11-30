@@ -18,6 +18,8 @@ export const ICONS = {
   calendar: { family: "Ionicons", name: "calendar-clear-outline" },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
+  /** The Save button's confirm tick: heavier than `check`, so it reads dark on yellow. */
+  checkBold: { family: "MaterialCommunityIcons", name: "check-bold" },
   /** Budget warnings (approaching, over). */
   warning: { family: "Ionicons", name: "warning-outline" },
   cloud: { family: "Ionicons", name: "cloud-outline" },

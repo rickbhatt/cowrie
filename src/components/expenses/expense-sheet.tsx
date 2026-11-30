@@ -448,7 +448,7 @@ export function ExpenseSheet() {
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel="All categories"
-            className="flex-row flex-wrap gap-2 pb-1"
+            className="flex-row flex-wrap gap-2.5 pb-1"
           >
             {categories.map((category) => (
               <CategoryChip
@@ -618,7 +618,7 @@ export function ExpenseSheet() {
       ) : (
         <SheetActions>
           <Button
-            variant="tonal"
+            variant="lilac"
             size="action"
             className="flex-1"
             disabled={!canSave}
