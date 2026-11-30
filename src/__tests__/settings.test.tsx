@@ -289,12 +289,13 @@ describe("Cycle end date sheet", () => {
     expect(listCycles()).toHaveLength(3);
   });
 
-  it("saves nothing when the end is unchanged", async () => {
+  it("keeps Save disabled until the end changes", async () => {
     await setup();
     const before = listCycles();
     await renderScreen(CycleSettings);
 
     await fireEvent.press(screen.getByText("Change end date"));
+    expect(screen.getByText("Save")).toBeDisabled();
     await fireEvent.press(screen.getByText("Save"));
     expect(listCycles()).toEqual(before);
     expect(useSnackbarStore.getState().current).toBeNull();

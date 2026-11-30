@@ -34,7 +34,8 @@ type Shown = {
  * the result: this cycle with its new end and the next cycle repeating the new range. Ending
  * yesterday starts a new cycle today that repeats the range from before.
  *
- * Save moves the end through `changeCycleEnd`; an unchanged end saves nothing. Look follows
+ * Save moves the end through `changeCycleEnd`; it stays disabled until the picked end differs
+ * from the cycle's own (and stays enabled while the sheet slides away after Save). Look follows
  * the canvas SalaryDaySheet (title row, brand-soft "Next cycle" card, info note, Save).
  */
 export function CycleEndSheet({
@@ -117,7 +118,12 @@ export function CycleEndSheet({
       actions={
         pane === "form" ? (
           <SheetActions>
-            <Button size="action" className="flex-1" onPress={save}>
+            <Button
+              size="action"
+              className="flex-1"
+              disabled={frozen === null && end === current.endDate}
+              onPress={save}
+            >
               Save
             </Button>
           </SheetActions>
