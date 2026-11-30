@@ -14,7 +14,7 @@ import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { Text, TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import { useThemeColors } from "@/theme";
+import { menuShadow, useColorScheme } from "@/theme";
 
 /*
  * react-native-reusables Dropdown Menu (nativewind), trimmed to the parts the app uses and
@@ -64,7 +64,7 @@ function DropdownMenuContent({
     left: insets?.left ?? EDGE_GAP,
     right: insets?.right ?? EDGE_GAP,
   };
-  const popShadow = `4px 4px 0px ${useThemeColors().shadow}`;
+  const scheme = useColorScheme();
   // The primitive positions against the whole screen, so measure space the same way.
   const screenHeight = Dimensions.get("screen").height;
   const fitsBelow =
@@ -100,11 +100,13 @@ function DropdownMenuContent({
             <TextClassContext.Provider value="text-popover-foreground">
               <DropdownMenuPrimitive.Content
                 className={cn(
-                  "min-w-[168px] overflow-hidden rounded-2xl border-2 border-ink bg-popover p-1.5",
+                  "min-w-[168px] overflow-hidden rounded-2xl border-ink bg-popover p-1.5",
+                  // Light: 1.5 ink outline; dark keeps the bold 2 px one.
+                  scheme === "light" ? "border-[1.5px]" : "border-2",
                   className,
                 )}
-                // Bold level: a hard shadow (NativeWind shadow classes don't reach native).
-                style={{ boxShadow: popShadow }}
+                // The menu shadow token (NativeWind shadow classes don't reach native).
+                style={{ boxShadow: menuShadow(scheme) }}
                 side={side ?? (fitsBelow ? "bottom" : "top")}
                 sideOffset={sideOffset}
                 insets={edges}

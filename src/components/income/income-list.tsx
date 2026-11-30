@@ -11,6 +11,7 @@ import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { collapseOut } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
 import type { Income } from "@/types";
 
@@ -21,8 +22,8 @@ import {
   incomeRowText,
 } from "./labels";
 
-/** The pinned Add income bar's height above the bottom inset: 16 + 56 button + 16. */
-export const ADD_INCOME_BAR_HEIGHT = 88;
+/** The pinned Add income bar's height above the bottom inset: 16 + 52 button + 16. */
+export const ADD_INCOME_BAR_HEIGHT = 84;
 
 /** The Income screen's back button: a 44 outlined square. */
 export function BackButton({ onPress }: { onPress: () => void }) {
@@ -48,14 +49,14 @@ export function IncomeTotalCard({ totalPaise }: { totalPaise: number }) {
     <Card
       accessible
       accessibilityLabel={`Total income this cycle, ${total}`}
-      className="gap-3.5 py-[22px]"
+      className="gap-2 py-[22px]"
     >
-      <Text className="text-[13px] font-bold text-muted-foreground">
+      <Text className="text-sm font-bold text-muted-foreground">
         Total income this cycle
       </Text>
       <Text
         variant="amountXl"
-        className="leading-[48px]"
+        className="text-[44px] leading-[44px] tracking-[-1.6px]"
         numberOfLines={1}
         adjustsFontSizeToFit
       >
@@ -69,24 +70,28 @@ export function IncomeTotalCard({ totalPaise }: { totalPaise: number }) {
 export function IncomeEntries({ incomes }: { incomes: Income[] }) {
   const { bottom } = useSafeAreaInsets();
   return (
-    <View className="gap-1.5">
-      <Text className="px-1 text-[13px] font-bold text-muted-foreground">
+    <View className="gap-3">
+      <Text className="px-1 pt-1.5 text-sm font-bold text-muted-foreground">
         {incomeCountLabel(incomes.length)}
       </Text>
-      <Card variant="list" className="overflow-hidden">
-        {incomes.map((income) => {
+      <Card variant="list" className="overflow-hidden py-0">
+        {incomes.map((income, i) => {
           const { title, subtitle, amount } = incomeRowText(income);
           return (
             <Animated.View
               key={income.id}
               exiting={collapseOut}
-              className="overflow-hidden"
+              className={cn("overflow-hidden", i > 0 && "border-t border-hairline")}
             >
+              {/* Income rows are roomier than expense rows: 12/8/12/16, 16 title, 17 amount. */}
               <ListRow
                 title={title}
                 subtitle={subtitle}
                 amount={amount}
-                amountClassName="text-success"
+                className="py-3 pr-2 pl-4"
+                titleClassName="text-base"
+                subtitleClassName="text-[13px] font-medium"
+                amountClassName="text-[17px] text-success"
                 leading={
                   <IconTile
                     glyph={ICONS.income}
@@ -114,8 +119,8 @@ export function IncomeEmpty({ finished }: { finished: boolean }) {
   return (
     <View className="flex-1 items-center justify-center gap-3.5 px-4">
       <View className="h-24 w-28" aria-hidden>
-        <View className="absolute top-3 left-2 h-[72px] w-24 -rotate-[8deg] rounded-[20px] bg-success-soft" />
-        <View className="absolute top-2.5 left-2 h-[72px] w-24 items-center justify-center rounded-[20px] border-[1.5px] border-success-soft bg-card">
+        <View className="absolute top-3 left-2 h-[72px] w-24 -rotate-[8deg] rounded-list bg-success-soft" />
+        <View className="absolute top-2.5 left-2 h-[72px] w-24 items-center justify-center rounded-list border-[1.5px] border-success-soft bg-card">
           <DynamicIcon {...ICONS.income} size={36} className="text-success" />
         </View>
       </View>
@@ -142,7 +147,7 @@ export function AddIncomeBar({ onPress }: { onPress: () => void }) {
     >
       <Button size="action" onPress={onPress}>
         <DynamicIcon {...ICONS.add} size={20} />
-        <Text className="font-bold">Add income</Text>
+        <Text className="text-[17px] font-bold">Add income</Text>
       </Button>
     </View>
   );

@@ -33,8 +33,8 @@ export function CycleSwitcher({
         className,
       )}
     >
-      <Text className="text-[13px] font-bold tabular-nums">{dates}</Text>
-      <DynamicIcon {...ICONS.chevronDown} size={14} />
+      <Text className="text-sm font-extrabold tabular-nums">{dates}</Text>
+      <DynamicIcon {...ICONS.chevronDown} size={15} />
     </StyledPressableScale>
   );
 }

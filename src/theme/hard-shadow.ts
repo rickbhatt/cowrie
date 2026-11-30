@@ -34,3 +34,14 @@ export function hardShadow(level: HardShadowLevel, scheme: ColorScheme): string 
   const d = HARD_SHADOW_OFFSET[level];
   return `${d}px ${d}px 0px ${hardShadowColor(level, scheme)}`;
 }
+
+/**
+ * Floating menus and popovers (the ⋯ dropdowns). Light: a soft hard shadow straight down from
+ * the bottom edge only, no sideways offset or blur. Dark keeps the bold level's offset shadow.
+ * Their triggers (cycle switcher, filter pills) stay calm: no shadow.
+ */
+export function menuShadow(scheme: ColorScheme): string {
+  return scheme === "light"
+    ? "0px 6px 0px rgba(17,18,20,0.22)"
+    : `4px 4px 0px ${COLORS.dark.shadow}`;
+}
