@@ -6,25 +6,18 @@ import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
 import { buttonLabelVariants, buttonVariants } from "@/components/ui/button";
+import { HardPressable } from "@/components/ui/hard-pressable";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import { hardShadow, useColorScheme } from "@/theme";
 
 /*
  * react-native-reusables Alert Dialog (nativewind), styled from the tokens: a plain card (r18)
  * over the scrim, a 20 ExtraBold title, 16 muted copy, and 52-tall bold-level buttons side by
- * side (Cancel secondary, the action solid; pass `variant="destructive"` for a delete).
+ * side (NB "Confirm dialogs" board: Cancel at the tertiary level, 1.5 px outline and 2 px
+ * shadow; the action at the bold level, 2 px outline and 3 px shadow; pass
+ * `variant="destructive"` for a red Delete). Both press like every other NB button.
  */
-
-/** Bold level: a 3 px hard shadow that collapses while pressed (the button slides into it). */
-function useBoldPress() {
-  const shadow = hardShadow("bold", useColorScheme());
-  return ({ pressed }: { pressed: boolean }) =>
-    pressed
-      ? { transform: [{ translateX: 3 }, { translateY: 3 }] }
-      : { boxShadow: shadow };
-}
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -136,46 +129,61 @@ type ActionVariant = VariantProps<typeof buttonVariants>["variant"];
 function AlertDialogAction({
   className,
   variant = "default",
+  children,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & {
+}: Omit<
+  React.ComponentProps<typeof AlertDialogPrimitive.Action>,
+  "asChild" | "children"
+> & {
   variant?: ActionVariant;
+  children?: React.ReactNode;
 }) {
-  const boldPress = useBoldPress();
   return (
     <TextClassContext.Provider
       value={buttonLabelVariants({ variant, size: "action" })}
     >
-      <AlertDialogPrimitive.Action
-        className={cn(
-          buttonVariants({ variant, size: "action" }),
-          "flex-1",
-          className,
-        )}
-        style={boldPress}
-        {...props}
-      />
+      <AlertDialogPrimitive.Action asChild {...props}>
+        <HardPressable
+          level="bold"
+          className={cn(
+            buttonVariants({ variant, size: "action" }),
+            "flex-1",
+            className,
+          )}
+        >
+          {children}
+        </HardPressable>
+      </AlertDialogPrimitive.Action>
     </TextClassContext.Provider>
   );
 }
 
 function AlertDialogCancel({
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
-  const boldPress = useBoldPress();
+}: Omit<
+  React.ComponentProps<typeof AlertDialogPrimitive.Cancel>,
+  "asChild" | "children"
+> & {
+  children?: React.ReactNode;
+}) {
   return (
     <TextClassContext.Provider
-      value={buttonLabelVariants({ variant: "neutral", size: "action" })}
+      value={buttonLabelVariants({ variant: "tertiary", size: "action" })}
     >
-      <AlertDialogPrimitive.Cancel
-        className={cn(
-          buttonVariants({ variant: "neutral", size: "action" }),
-          "flex-1",
-          className,
-        )}
-        style={boldPress}
-        {...props}
-      />
+      <AlertDialogPrimitive.Cancel asChild {...props}>
+        <HardPressable
+          level="subtle"
+          className={cn(
+            buttonVariants({ variant: "tertiary", size: "action" }),
+            "flex-1",
+            className,
+          )}
+        >
+          {children}
+        </HardPressable>
+      </AlertDialogPrimitive.Cancel>
     </TextClassContext.Provider>
   );
 }

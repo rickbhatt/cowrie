@@ -75,12 +75,16 @@ describe("colour tokens", () => {
         );
       }
       expect(contrast(c.onAccent, c.primary)).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(c.snackbarForeground, c.snackbar),
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(c.snackbarAction, c.snackbar)).toBeGreaterThanOrEqual(
-        4.5,
-      );
+      // Snackbar: ink message on each pastel, white glyph on each badge.
+      for (const tone of ["Success", "Error", "Info"] as const) {
+        const soft = c[`snackbar${tone}Soft`];
+        expect(contrast(c.snackbarForeground, soft)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+        expect(
+          contrast("#FFFFFF", c[`snackbar${tone}`]),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
       // Disabled labels are exempt (WCAG 1.4.3) and sit just under 4.5 on the boards.
     },
   );

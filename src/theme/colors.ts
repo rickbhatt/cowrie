@@ -113,21 +113,19 @@ export const COLORS = {
     /** Disabled secondary button fill ("Save & add another"). */
     tonalDisabled: "#FBF6E4",
     /** Switch thumb. */
-    knob: "#FFFFFF",
+    knob: "#111214",
     /** Selected row in select mode. */
     selectedRow: "#FFF1B8",
 
-    /** Snackbar surface, text, icon and action. */
-    snackbar: "#111214",
-    snackbarForeground: "#F4F4F6",
-    snackbarMuted: "#A3A5AD",
-    snackbarAction: "#FFD23F",
-    /** Snackbar tones: icon, countdown, badge. */
-    snackbarSuccess: "#3DD68C",
-    snackbarSuccessSoft: "#3DD68C29",
-    snackbarError: "#FF7A7A",
-    snackbarErrorSoft: "#FF7A7A29",
-    snackbarInfoSoft: "#FFD23F29",
+    /** Snackbar (NB board): pastel tone fill, ink text, solid tone badge and countdown. */
+    snackbarForeground: "#111214",
+    snackbarTrack: "#11121414",
+    snackbarSuccess: "#12805C",
+    snackbarSuccessSoft: "#DDF3E8",
+    snackbarError: "#B02E2E",
+    snackbarErrorSoft: "#FCE6E6",
+    snackbarInfo: "#2F6FE4",
+    snackbarInfoSoft: "#E3ECFF",
 
     /** Dashed placeholder borders (no-income cards), empty "—%". */
     borderStrong: "#111214",
@@ -202,15 +200,14 @@ export const COLORS = {
     knob: "#F4F1EA",
     selectedRow: "#FFD23F24",
 
-    snackbar: "#F4F1EA",
-    snackbarForeground: "#121110",
-    snackbarMuted: "#55524A",
-    snackbarAction: "#6B4E00",
+    snackbarForeground: "#F4F1EA",
+    snackbarTrack: "#F4F1EA14",
     snackbarSuccess: "#12805C",
-    snackbarSuccessSoft: "#12805C29",
+    snackbarSuccessSoft: "#16342A",
     snackbarError: "#B02E2E",
-    snackbarErrorSoft: "#B02E2E29",
-    snackbarInfoSoft: "#6B4E0029",
+    snackbarErrorSoft: "#3A1F1F",
+    snackbarInfo: "#2F6FE4",
+    snackbarInfoSoft: "#1E2A45",
 
     borderStrong: "#E8E3D8",
     subtle: "#9A9488",
