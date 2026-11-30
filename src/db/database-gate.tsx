@@ -5,7 +5,9 @@ import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
 import {
+  effectiveThemePreference,
   ensureCycles,
+  getDarkModeEnabled,
   getThemePreference,
   markInterruptedBackup,
   setBackupCloud,
@@ -14,6 +16,7 @@ import {
   takeRestoreNotice,
   useAutoBackup,
   useCycleKeeper,
+  useDarkModeEnabled,
   useThemePreference,
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
@@ -25,7 +28,7 @@ import { useThemeStore } from "@/stores/theme.store";
 import { deviceBackupFiles } from "./backup-files";
 import { db, expoDb } from "./client";
 import migrations from "./migrations/migrations";
-import { seedDatabase } from "./seed";
+import { seedDatabase, seedFlags } from "./seed";
 
 type DatabaseState =
   | { status: "pending" }
@@ -42,22 +45,34 @@ type DatabaseState =
 async function prepareDatabase() {
   await migrate(db, migrations);
   seedDatabase(db);
+  seedFlags(db);
   setDatabase(db);
   setBackupFiles(deviceBackupFiles);
   setBackupCloud(googleDriveCloud, backupNotifier);
   markInterruptedBackup();
   ensureCycles(toCalendarDate());
-  useThemeStore.getState().setPreference(getThemePreference());
+  useThemeStore
+    .getState()
+    .setPreference(
+      effectiveThemePreference(getThemePreference(), getDarkModeEnabled()),
+    );
   if (takeRestoreNotice()) {
     showSnackbar({ message: "Backup restored", tone: "success" });
   }
 }
 
-/** Keeps the theme store on the saved theme (Settings → Appearance writes it). */
+/**
+ * Keeps the theme store on the saved theme (Settings → Appearance writes it), or on light
+ * while the `dark_mode` flag is off.
+ */
 function useThemeSync() {
   const preference = useThemePreference();
+  const darkModeEnabled = useDarkModeEnabled();
   const setPreference = useThemeStore((s) => s.setPreference);
-  useEffect(() => setPreference(preference), [preference, setPreference]);
+  useEffect(
+    () => setPreference(effectiveThemePreference(preference, darkModeEnabled)),
+    [preference, darkModeEnabled, setPreference],
+  );
 }
 
 /**

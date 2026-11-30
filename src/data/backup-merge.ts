@@ -33,6 +33,7 @@ const OWN_SETTINGS: readonly SettingKey[] = [
   SETTING_KEYS.activeLedgerId,
   SETTING_KEYS.backupExportedAt,
   SETTING_KEYS.backupRestored,
+  SETTING_KEYS.darkMode,
 ];
 
 const isNewer = (mine: { updatedAt: Date }, theirs: { updatedAt: Date }) =>

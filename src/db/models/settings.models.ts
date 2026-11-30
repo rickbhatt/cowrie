@@ -15,6 +15,11 @@ export const SETTING_KEYS = {
   defaultBudgetPaise: "default_budget_paise",
   /** Theme override: "light" or "dark"; absent = follow the system. */
   themePreference: "theme_preference",
+  /**
+   * Feature flag: "true" lets the app use dark mode (and shows Settings → Appearance);
+   * anything else keeps it light-only. Seeded as "false".
+   */
+  darkMode: "dark_mode",
   /** Only inside a backup file: when it was exported (ISO). Removed when it's restored. */
   backupExportedAt: "backup_exported_at",
   /** Set in a restored backup; the next launch says "Backup restored" and removes it. */

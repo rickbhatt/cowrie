@@ -107,10 +107,13 @@ export {
   useSampleHistoryCount,
 } from "./sample-data";
 export {
+  effectiveThemePreference,
+  getDarkModeEnabled,
   getDefaultBudget,
   getThemePreference,
   setDefaultBudget,
   setThemePreference,
+  useDarkModeEnabled,
   useDefaultBudget,
   useThemePreference,
 } from "./settings";
