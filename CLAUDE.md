@@ -110,6 +110,10 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
 - For ui components except for the button use react-native-reusables
 - For icons always use `DynamicIcon` from `@/components/dynamic-icon` (`@expo/vector-icons` families, e.g. `<DynamicIcon family="Ionicons" name="add" className="size-4" />`). Don't add lucide-react-native or other icon packages. When adding a react-native-reusables component, replace its lucide `Icon` usages with `DynamicIcon`; it reads `TextClassContext`, so it inherits the parent's text colour like reusables' `Icon` did.
 - Light and dark themes come from shared tokens. No hard-coded colours in screens.
+- Restyling a component from the canvas changes only its look. If the canvas or a design
+  prompt conflicts with how the code works (timings, actions, buttons, flows, or features
+  already dropped, e.g. an Undo button or countdown on the expense-deleted snackbar), stop
+  and ask before making any change.
 
 ## Instruction for SQLite
 
