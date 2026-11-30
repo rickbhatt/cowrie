@@ -159,7 +159,7 @@ function IncomePrompt({
     "text-[13px]",
     light ? "font-bold text-hero-foreground" : "font-semibold text-foreground",
   );
-  // Light: a mint primary (never yellow on the yellow card) and a tertiary, 48 tall.
+  // Light: a lilac primary (never yellow on the yellow card) and a tertiary, 48 tall.
   // Dark keeps the yellow primary and the neutral button.
   const primary = light
     ? ({ variant: "primaryOnAccent", size: "hero" } as const)
@@ -226,7 +226,7 @@ export function SummaryCard({
   const { summary, progress } = overview;
   const ratio = summary.spentOfIncome;
   const finished = summary.status === "finished";
-  // The light-mode restyle: near-black secondary text one weight heavier, mint/tertiary
+  // The light-mode restyle: near-black secondary text one weight heavier, lilac/tertiary
   // buttons, the unclipped bar, a 2 px ink divider. Dark keeps the earlier look for now.
   const light = useColorScheme() === "light";
   const muted = light ? "text-hero-foreground" : "text-foreground";

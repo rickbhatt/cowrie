@@ -97,8 +97,8 @@ export const COLORS = {
     heroShadow: "#111214",
     /** Secondary text inside the hero card (light: near-black on yellow). */
     heroForeground: "#2B2925",
-    /** Primary button on a yellow surface (the hero card): mint, so yellow never sits on yellow. */
-    primaryOnAccent: "#BFEFD4",
+    /** Primary button on a yellow surface (the hero card): lilac, so yellow never sits on yellow. */
+    primaryOnAccent: "#DDD3FF",
     /** Secondary button fill. */
     lilac: "#DDD3FF",
     /** Status pill on the hero card ("Not enough data yet"): fill and label. */

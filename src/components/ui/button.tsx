@@ -23,14 +23,14 @@ type Variant = NonNullable<ButtonProps["variant"]>;
  * `ghost` are calm (no shadow, scale press).
  *
  * The button levels (Home restyle): primary = `default`, primary on a yellow surface =
- * `primaryOnAccent` (mint; yellow never sits on yellow), secondary = `lilac`, tertiary =
+ * `primaryOnAccent` (lilac; yellow never sits on yellow), secondary = `lilac`, tertiary =
  * `tertiary`, destructive = `destructiveSoft`, and the shared disabled look.
  */
 const buttonVariants = cva("flex-row items-center justify-center gap-2", {
   variants: {
     variant: {
       default: "border-[2.5px] border-on-accent bg-primary",
-      /** Primary on the yellow hero card: mint, same outline and shadow as `default`. */
+      /** Primary on the yellow hero card: lilac, same outline and shadow as `default`. */
       primaryOnAccent: "border-[2.5px] border-on-accent bg-primary-on-accent",
       /** Secondary level: lilac, 2 px ink outline. */
       lilac: "border-2 border-ink bg-lilac",
