@@ -218,7 +218,7 @@ export default function BackupSettings() {
             <Text>{running ? "Backing up…" : "Back up now"}</Text>
           </Button>
           <Button
-            variant="tonal"
+            variant="lilac"
             size="action"
             className="flex-1"
             disabled={disabled}
