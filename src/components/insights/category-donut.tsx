@@ -202,7 +202,7 @@ export function CategoryDonut({
               <DynamicIcon
                 {...ICONS.chevronRight}
                 size={15}
-                className="text-faint"
+                className="text-foreground"
               />
             </StyledPressableOpacity>
           );

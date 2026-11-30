@@ -208,7 +208,7 @@ function SortableRow({
             }}
             className="mr-3 ml-1 size-9 items-center justify-center"
           >
-            <DynamicIcon {...ICONS.drag} size={20} className="text-faint" />
+            <DynamicIcon {...ICONS.drag} size={20} className="text-foreground" />
           </View>
         </GestureDetector>
       </View>

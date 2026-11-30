@@ -86,7 +86,7 @@ export function ListRow({
       ) : null}
       {trailing}
       {chevron ? (
-        <DynamicIcon {...ICONS.chevronRight} size={16} className="text-faint" />
+        <DynamicIcon {...ICONS.chevronRight} size={16} className="text-foreground" />
       ) : null}
     </>
   );

@@ -53,7 +53,7 @@ export const COLORS = {
     hairline: "#E9E2D3",
     /** Raised surface: fields in sheets, neutral keys, close buttons. */
     raised: "#F3EEE3",
-    /** Tertiary marks: elapsed-time tick, chevrons, inactive dots. Not for body text. */
+    /** Tertiary marks: elapsed-time tick, inactive dots. Not for body text or icons. */
     faint: "#8F8A7E",
     /** Progress and bar tracks. */
     track: "#EFE9DC",
