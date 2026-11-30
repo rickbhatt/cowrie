@@ -20,9 +20,11 @@ const HardPress = styled(
   createAnimatedPressable<HardPressMeta>((progress, { metadata }) => {
     "worklet";
     const { offset, color, flat } = metadata;
-    // Without a shadow it presses like a calm element: a slight scale.
+    // Without a shadow it presses like a calm element: a slight scale. An empty list, not
+    // "none": Reanimated maps "none" to undefined, which leaves the old shadow drawn when a
+    // button turns disabled after mount.
     if (flat || offset === 0)
-      return { boxShadow: "none", transform: [{ scale: 1 - 0.04 * progress }] };
+      return { boxShadow: [], transform: [{ scale: 1 - 0.04 * progress }] };
     const moved = offset * progress;
     const left = offset - moved;
     return {
