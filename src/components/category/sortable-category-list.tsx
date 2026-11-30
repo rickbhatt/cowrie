@@ -140,14 +140,15 @@ function SortableRow({
       style={[{ height: CATEGORY_ROW_HEIGHT }, rowStyle]}
     >
       {/* The list card's 4 px top/bottom padding sits outside the rows, so the selected tint
-          reaches past the first and last rows to the card's rounded edge. */}
+          reaches past the first and last rows to the card's rounded edge. Its corners follow
+          the card's inner curve: `rounded-list` (16 px) minus the 1.5 px border. */}
       {selected ? (
         <View
           pointerEvents="none"
           className={cn(
             "absolute inset-x-0 bg-brand-soft",
-            first && "rounded-t-[19px]",
-            last && "rounded-b-[19px]",
+            first && "rounded-t-[14.5px]",
+            last && "rounded-b-[14.5px]",
           )}
           style={{
             top: first ? -CARD_PADDING_Y : 0,
