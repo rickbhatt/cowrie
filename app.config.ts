@@ -77,6 +77,9 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/cowrie-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    // No Android Auto Backup: the app's own Drive backup is the only restore path, so a
+    // reinstall never brings back an old DB behind the user's back.
+    allowBackup: false,
     package: getUniqueIdentifier(),
   },
 
