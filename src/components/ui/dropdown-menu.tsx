@@ -14,6 +14,7 @@ import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { Text, TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { menuShadow, useColorScheme } from "@/theme";
 
 /*
  * react-native-reusables Dropdown Menu (nativewind), trimmed to the parts the app uses and
@@ -63,6 +64,7 @@ function DropdownMenuContent({
     left: insets?.left ?? EDGE_GAP,
     right: insets?.right ?? EDGE_GAP,
   };
+  const scheme = useColorScheme();
   // The primitive positions against the whole screen, so measure space the same way.
   const screenHeight = Dimensions.get("screen").height;
   const fitsBelow =
@@ -98,9 +100,13 @@ function DropdownMenuContent({
             <TextClassContext.Provider value="text-popover-foreground">
               <DropdownMenuPrimitive.Content
                 className={cn(
-                  "min-w-[168px] overflow-hidden rounded-2xl border border-border bg-popover p-1.5 shadow-pop",
+                  "min-w-[168px] overflow-hidden rounded-2xl border-ink bg-popover p-1.5",
+                  // Light: 1.5 ink outline; dark keeps the bold 2 px one.
+                  scheme === "light" ? "border-[1.5px]" : "border-2",
                   className,
                 )}
+                // The menu shadow token (NativeWind shadow classes don't reach native).
+                style={{ boxShadow: menuShadow(scheme) }}
                 side={side ?? (fitsBelow ? "bottom" : "top")}
                 sideOffset={sideOffset}
                 insets={edges}
@@ -173,7 +179,7 @@ function DropdownMenuSeparator({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
   return (
     <DropdownMenuPrimitive.Separator
-      className={cn("-mx-1.5 my-1 h-px bg-border", className)}
+      className={cn("-mx-1.5 my-1 h-px bg-hairline", className)}
       {...props}
     />
   );

@@ -26,6 +26,7 @@ import {
   useCategories,
   useDriveBackup,
   useCycleIncomes,
+  useDarkModeEnabled,
   useSampleExpenseCount,
   useSampleHistoryCount,
   useThemePreference,
@@ -53,6 +54,7 @@ export default function Settings() {
   const thisCycle = useCycleIncomes(null, today);
   const categories = useCategories();
   const theme = useThemePreference();
+  const darkModeEnabled = useDarkModeEnabled();
   const backup = useDriveBackup();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
 
@@ -102,14 +104,19 @@ export default function Settings() {
         </Card>
 
         <Card variant="list">
-          <SettingsLinkRow
-            icon="appearance"
-            hue="violet"
-            title="Appearance"
-            subtitle={THEME_LABELS[theme]}
-            onPress={() => router.push("/settings/appearance")}
-          />
-          <ListDivider className="ml-[60px]" />
+          {/* Light-only while the dark_mode flag is off, so there's nothing to choose. */}
+          {darkModeEnabled ? (
+            <>
+              <SettingsLinkRow
+                icon="appearance"
+                hue="violet"
+                title="Appearance"
+                subtitle={THEME_LABELS[theme]}
+                onPress={() => router.push("/settings/appearance")}
+              />
+              <ListDivider className="ml-[60px]" />
+            </>
+          ) : null}
           <SettingsLinkRow
             icon="backup"
             hue="amber"

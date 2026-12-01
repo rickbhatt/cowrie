@@ -58,7 +58,7 @@ export function HomeHeader({
     <DynamicIcon {...ICONS.income} size={20} className="text-foreground" />
   );
   const incomeClass =
-    "size-11 items-center justify-center rounded-icon-button border border-border bg-card";
+    "size-11 items-center justify-center rounded-icon-button border-[1.5px] border-ink bg-card";
 
   return (
     <View className="h-[52px] flex-row items-center justify-between">

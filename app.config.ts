@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.5.0";
+const PREVIEW_VERSION = "1.7.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -70,12 +70,16 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: "automatic",
   android: {
     adaptiveIcon: {
-      // Theme brand (COLORS.light.brand).
-      backgroundColor: "#4B3FE0",
+      // Theme brand-soft (COLORS.light.brandSoft): the full brand indigo is too dark behind
+      // the tan shell.
+      backgroundColor: "#EEEBFF",
       foregroundImage: "./assets/images/cowrie-adaptive-icon.png",
       monochromeImage: "./assets/images/cowrie-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    // No Android Auto Backup: the app's own Drive backup is the only restore path, so a
+    // reinstall never brings back an old DB behind the user's back.
+    allowBackup: false,
     package: getUniqueIdentifier(),
   },
 
@@ -86,12 +90,12 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     "@react-native-google-signin/google-signin",
     // Local notifications only (backup progress); no push.
     // Status-bar icon: the cowrie as a white silhouette (Android tints it); accent is the
-    // theme brand (COLORS.light.brand).
+    // theme brand-soft (COLORS.light.brandSoft), matching the adaptive icon background.
     [
       "expo-notifications",
       {
         icon: "./assets/images/cowrie-notification-icon.png",
-        color: "#4B3FE0",
+        color: "#EEEBFF",
       },
     ],
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
@@ -117,10 +121,10 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         // The app's background (COLORS.*.background), so launch blends into the first screen.
-        backgroundColor: "#F6F6F3",
+        backgroundColor: "#FAF6EE",
         image: "./assets/images/cowrie-splash-icon.png",
         imageWidth: 200,
-        dark: { backgroundColor: "#0B0B0D" },
+        dark: { backgroundColor: "#121110" },
       },
     ],
     [

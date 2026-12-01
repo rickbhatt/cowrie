@@ -28,7 +28,8 @@ export function comparisonLabel(
 
 /**
  * "▲ 6% vs last". `goodWhenUp` sets the tone: income and savings going up are good,
- * spending going up is a warning. No change is neutral.
+ * spending going up is bad. No change is a neutral "No change" (no "vs …": it has to fit
+ * half the card, and the footnote says what's compared).
  */
 function deltaLine(
   change: number,
@@ -36,11 +37,11 @@ function deltaLine(
   vs: string,
   goodWhenUp: boolean,
 ): { text: string; tone: Tone } {
-  if (change === 0) return { text: `No change ${vs}`, tone: "muted" };
+  if (change === 0) return { text: "No change", tone: "muted" };
   const up = change > 0;
   return {
     text: `${up ? "▲" : "▼"} ${amount} ${vs}`,
-    tone: up === goodWhenUp ? "success" : "warning",
+    tone: up === goodWhenUp ? "success" : "bad",
   };
 }
 
@@ -65,7 +66,11 @@ export function daysToGoLabel(daysLeftWithToday: number): string {
     : `${daysLeftWithToday} days to go`;
 }
 
-/** The four figures of the summary card: Income, Spent, Left so far / Saved, Savings rate. */
+/**
+ * The four figures of the summary card: Income, Spent, Left so far / Saved, Savings rate.
+ * Income and Spent compare with last cycle only when they're above ₹0 (no "▼ 100% vs last"
+ * for a cycle with nothing in it yet).
+ */
 export function summaryItems(
   summary: CycleSummary,
   previous: Range | null,
@@ -89,13 +94,19 @@ export function summaryItems(
       label: "Income",
       value: money(summary.incomePaise),
       tone: hasIncome ? "default" : "muted",
-      delta: deltas ? moneyDeltaLine(deltas.income, vs, true, false) : null,
+      delta:
+        deltas && hasIncome
+          ? moneyDeltaLine(deltas.income, vs, true, false)
+          : null,
     },
     {
       label: "Spent",
       value: money(summary.spentPaise),
       tone: summary.spentPaise > 0 ? "default" : "muted",
-      delta: deltas ? moneyDeltaLine(deltas.spent, vs, false, true) : null,
+      delta:
+        deltas && summary.spentPaise > 0
+          ? moneyDeltaLine(deltas.spent, vs, false, true)
+          : null,
     },
     {
       label: finished ? "Saved" : "Left so far",
@@ -132,7 +143,7 @@ export function summaryFootnote(
       : "Final figures. There's no earlier cycle to compare with.";
   }
   return hasPrevious
-    ? `Running cycle: compared with day ${summary.comparedThroughDay ?? 1} of last cycle.`
+    ? "Running cycle: compared with last cycle's totals."
     : "Running cycle: there's no earlier cycle to compare with yet.";
 }
 

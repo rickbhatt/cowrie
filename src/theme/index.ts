@@ -6,3 +6,4 @@ export * from "./typography";
 export * from "./category-icons";
 export * from "./icons";
 export * from "./payment-methods";
+export * from "./hard-shadow";

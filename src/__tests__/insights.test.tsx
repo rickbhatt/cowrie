@@ -100,7 +100,7 @@ describe("Insights", () => {
     expect(screen.getByText("▲ 6% vs last")).toBeOnTheScreen();
     expect(screen.getByText("9 days to go")).toBeOnTheScreen();
     expect(
-      screen.getByText("Running cycle: compared with day 23 of last cycle."),
+      screen.getByText("Running cycle: compared with last cycle's totals."),
     ).toBeOnTheScreen();
 
     expect(screen.getByText("By category")).toBeOnTheScreen();

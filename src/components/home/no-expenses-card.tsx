@@ -14,16 +14,12 @@ function Illustration() {
         style={{ transform: [{ rotate: "-8deg" }] }}
       />
       <View className="absolute top-3.5 left-1.5 h-[76px] w-[120px] justify-center gap-2 rounded-[18px] border-[1.5px] border-brand-line bg-card px-4">
-        <View className="h-2 w-[60%] rounded-full bg-border" />
+        <View className="h-2 w-[60%] rounded-full bg-ink" />
         <View className="h-2 w-[85%] rounded-full bg-track" />
         <View className="h-2 w-[40%] rounded-full bg-track" />
       </View>
-      <View className="absolute -right-1 bottom-0 size-10 items-center justify-center rounded-icon-button bg-primary">
-        <DynamicIcon
-          {...ICONS.add}
-          size={22}
-          className="text-primary-foreground"
-        />
+      <View className="absolute -right-1 bottom-0 size-10 items-center justify-center rounded-icon-button border-[1.5px] border-on-accent bg-primary">
+        <DynamicIcon {...ICONS.add} size={22} className="text-on-accent" />
       </View>
     </View>
   );
@@ -32,7 +28,7 @@ function Illustration() {
 /** The cycle has no expenses yet: an illustration and an Add expense button. */
 export function NoExpensesCard({ onAddExpense }: { onAddExpense: () => void }) {
   return (
-    <View className="mt-3 items-center gap-3.5 rounded-sheet border border-border bg-card px-7 pt-9 pb-7">
+    <View className="items-center gap-3.5 rounded-[20px] border-[1.5px] border-ink bg-card px-7 pt-9 pb-7">
       <Illustration />
       <Text
         role="heading"

@@ -15,9 +15,14 @@ export const ICONS = {
   appearance: { family: "Ionicons", name: "contrast-outline" },
   back: { family: "Ionicons", name: "chevron-back" },
   backup: { family: "Ionicons", name: "archive-outline" },
-  calendar: { family: "Ionicons", name: "calendar-clear-outline" },
+  /** Heavier stroke than Ionicons' outline, so it reads as ink, not grey. */
+  calendar: { family: "MaterialCommunityIcons", name: "calendar-blank-outline" },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
+  /** The Save button's confirm tick: heavier than `check`, so it reads dark on yellow. */
+  checkBold: { family: "MaterialCommunityIcons", name: "check-bold" },
+  /** Budget warnings (approaching, over). */
+  warning: { family: "Ionicons", name: "warning-outline" },
   cloud: { family: "Ionicons", name: "cloud-outline" },
   cloudDone: { family: "Ionicons", name: "cloud-done-outline" },
   cloudOff: { family: "Ionicons", name: "cloud-offline-outline" },
@@ -34,7 +39,8 @@ export const ICONS = {
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
-  info: { family: "Ionicons", name: "information-circle-outline" },
+  /** Heavier stroke than Ionicons' outline, so it reads as ink, not grey. */
+  info: { family: "MaterialCommunityIcons", name: "information-outline" },
   more: { family: "Ionicons", name: "ellipsis-horizontal" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },

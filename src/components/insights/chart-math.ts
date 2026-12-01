@@ -121,21 +121,30 @@ export function dailyAxisLabels(
   return [first, ...middle, end];
 }
 
-/** A smooth SVG path through the points (Catmull-Rom as cubic Béziers). */
-export function smoothPath(points: readonly Point[]): string {
-  if (points.length === 0) return "";
+/**
+ * How far above its bar's top the daily chart's peak label sits (bottom edge to bar top, px).
+ * Normally `gap`; when the average line (`lineY`) would run through the label, the label moves
+ * up so its bottom clears the line by `clear`. Ys are measured down from the chart's top.
+ */
+export function peakLabelLift(
+  barTopY: number,
+  lineY: number | null,
+  labelHeight: number,
+  gap = 2,
+  clear = 4,
+): number {
+  if (lineY === null) return gap;
+  const labelTop = barTopY - gap - labelHeight;
+  const crosses = lineY >= labelTop - gap && lineY <= barTopY + gap;
+  return crosses ? Math.max(gap, barTopY - lineY + clear) : gap;
+}
+
+/** An SVG path of straight segments through the points (canvas: the trend's lines). */
+export function linePath(points: readonly Point[]): string {
   const f = (n: number) => n.toFixed(1);
-  let d = `M${f(points[0][0])} ${f(points[0][1])}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
-  }
-  return d;
+  return points
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"}${f(x)} ${f(y)}`)
+    .join(" ");
 }
 
 /** Evenly spaced x positions across `width`, inset by `pad`; one point sits in the middle. */
@@ -146,8 +155,17 @@ export function spreadX(count: number, width: number, pad: number): number[] {
   return Array.from({ length: count }, (_, i) => pad + i * step);
 }
 
-/** Rough width of one character of the trend's 10 px bold axis labels. */
-const AXIS_CHAR_WIDTH = 6;
+/** Rough width of one character of the trend's 12 px bold axis labels. */
+const AXIS_CHAR_WIDTH = 7.2;
+
+/**
+ * A trend axis label as lines: a month span goes over two ("Oct –" / "Nov") so neighbours
+ * never run together; anything else stays on one line.
+ */
+export function axisLabelLines(label: string): string[] {
+  const [from, to] = label.split("–");
+  return to === undefined ? [label] : [`${from} –`, to];
+}
 
 /**
  * Where to put an axis label centred under a point at `x`, kept inside `0…width`: a label that
@@ -158,7 +176,8 @@ export function axisLabelPlacement(
   label: string,
   width: number,
 ): { x: number; anchor: "start" | "middle" | "end" } {
-  const half = (label.length * AXIS_CHAR_WIDTH) / 2;
+  const longest = Math.max(...axisLabelLines(label).map((l) => l.length));
+  const half = (longest * AXIS_CHAR_WIDTH) / 2;
   if (x - half < 0) return { x: 0, anchor: "start" };
   if (x + half > width) return { x: width, anchor: "end" };
   return { x, anchor: "middle" };

@@ -8,7 +8,7 @@ import { ICONS } from "@/theme";
 import type { DynamicIconProps } from "@/types";
 
 /**
- * Empty screen body (Expenses · Empty): a 96 brand-soft tile with a 40 line icon, a 22 title,
+ * Empty screen body (Expenses · Empty): a 96 r24 brand-soft tile with a 40 line icon, a 22 title,
  * a muted line of copy and an optional primary action.
  */
 export function EmptyState({
@@ -36,7 +36,7 @@ export function EmptyState({
         className,
       )}
     >
-      <View className="size-24 items-center justify-center rounded-[32px] bg-brand-soft">
+      <View className="size-24 items-center justify-center rounded-[24px] bg-brand-soft">
         <DynamicIcon
           {...(icon as DynamicIconProps)}
           size={40}

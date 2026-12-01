@@ -1,12 +1,14 @@
 import { addDays } from "@/domain/dates";
 
 import {
+  axisLabelLines,
   axisLabelPlacement,
   dailyAxisLabels,
   dailyScaleTop,
   donutSegments,
   mixSegments,
-  smoothPath,
+  linePath,
+  peakLabelLift,
   spreadX,
   sweptLength,
 } from "./chart-math";
@@ -85,18 +87,17 @@ describe("dailyAxisLabels", () => {
   });
 });
 
-describe("smoothPath / spreadX", () => {
-  it("draws a curve through every point", () => {
-    expect(smoothPath([])).toBe("");
-    expect(smoothPath([[0, 10]])).toBe("M0.0 10.0");
-    const d = smoothPath([
-      [0, 10],
-      [10, 0],
-      [20, 10],
-    ]);
-    expect(d.startsWith("M0.0 10.0 C")).toBe(true);
-    expect(d.endsWith("20.0 10.0")).toBe(true);
-    expect(d.match(/C/g)).toHaveLength(2);
+describe("linePath / spreadX", () => {
+  it("draws straight segments through every point", () => {
+    expect(linePath([])).toBe("");
+    expect(linePath([[0, 10]])).toBe("M0.0 10.0");
+    expect(
+      linePath([
+        [0, 10],
+        [10, 0],
+        [20, 10],
+      ]),
+    ).toBe("M0.0 10.0 L10.0 0.0 L20.0 10.0");
   });
 
   it("spreads points evenly, centring a single one", () => {
@@ -151,6 +152,33 @@ describe("sweptLength", () => {
 
   it("never shows more than the segment", () => {
     expect(sweptLength(segment, 500)).toBe(50);
+  });
+});
+
+describe("peakLabelLift", () => {
+  it("sits just above the bar when the average line is clear of the label", () => {
+    expect(peakLabelLift(100, 150, 16)).toBe(2);
+    expect(peakLabelLift(100, 40, 16)).toBe(2);
+    expect(peakLabelLift(100, null, 16)).toBe(2);
+  });
+
+  it("moves above the average line when the line would cross the label", () => {
+    // Line level with the bar's top (one day of spending: the peak is the average).
+    expect(peakLabelLift(20, 20, 16)).toBe(4);
+    // Line through the middle of the label: lift so the label's bottom clears it.
+    expect(peakLabelLift(100, 92, 16)).toBe(12);
+    expect(peakLabelLift(100, 84, 16)).toBe(20);
+  });
+});
+
+describe("axisLabelLines", () => {
+  it("puts a month span over two lines", () => {
+    expect(axisLabelLines("Oct–Nov")).toEqual(["Oct –", "Nov"]);
+  });
+
+  it("keeps a single month or a date on one line", () => {
+    expect(axisLabelLines("Nov")).toEqual(["Nov"]);
+    expect(axisLabelLines("21 Nov")).toEqual(["21 Nov"]);
   });
 });
 

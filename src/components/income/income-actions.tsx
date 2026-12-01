@@ -53,11 +53,11 @@ export function IncomeMenu({
       <DropdownMenuTrigger
         accessibilityLabel={incomeMenuLabel(income)}
         hitSlop={4}
-        className="-my-1 -mr-3 -ml-1 size-11 items-center justify-center rounded-full active:bg-accent"
+        className="size-10 items-center justify-center rounded-xl active:bg-accent"
       >
         <DynamicIcon
           {...ICONS.more}
-          size={18}
+          size={20}
           className="text-muted-foreground"
         />
       </DropdownMenuTrigger>
@@ -65,16 +65,20 @@ export function IncomeMenu({
         align="end"
         insets={{ top: top + 8, bottom: bottomInset + 8, left: 16, right: 16 }}
       >
-        <DropdownMenuItem onPress={() => openEditIncome(income.id)}>
+        <DropdownMenuItem
+          className="gap-3 rounded-[10px]"
+          onPress={() => openEditIncome(income.id)}
+        >
           <DynamicIcon {...ICONS.note} size={18} />
-          <Text>Edit</Text>
+          <Text className="text-base font-bold">Edit</Text>
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
+          className="gap-3 rounded-[10px]"
           onPress={() => requestDeleteIncome(income)}
         >
           <DynamicIcon {...ICONS.delete} size={18} />
-          <Text>Delete</Text>
+          <Text className="text-base font-extrabold">Delete</Text>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

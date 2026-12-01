@@ -44,6 +44,10 @@ export function DatePicker({
       themeVariant={scheme}
       onValueChange={(_event, date) => onChange(toCalendarDate(date))}
       onDismiss={onClose}
+      // The Android dialog's host view is empty but still a flex child: in a column with a
+      // gap (a sheet's body) mounting it added one more gap and the sheet jumped. Absolute
+      // children take no part in flex layout or gaps.
+      style={DATE_PICKER_IS_DIALOG ? { position: "absolute" } : undefined}
     />
   );
 }

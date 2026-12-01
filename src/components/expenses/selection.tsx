@@ -54,7 +54,7 @@ export function SelectModeHeader({
           triggerHaptic("light");
           clear();
         }}
-        className="size-10 items-center justify-center rounded-full border border-border bg-card"
+        className="size-10 items-center justify-center rounded-full border-[1.5px] border-ink bg-card"
       >
         <DynamicIcon {...ICONS.close} size={20} className="text-foreground" />
       </StyledPressableScale>

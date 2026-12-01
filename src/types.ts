@@ -86,9 +86,7 @@ export type CycleSummary = Totals & {
   daysElapsed: number;
   /** Days left after today. */
   daysLeft: number;
-  /** Day N of the previous cycle the deltas compare with; null for a finished cycle. */
-  comparedThroughDay: number | null;
-  /** Null when there's no previous cycle. */
+  /** Against the previous cycle's totals; null when there's no previous cycle. */
   deltas: SummaryDeltas | null;
   projection: Projection;
 };
@@ -505,6 +503,8 @@ export type RestoreParams = {
   size: string;
   modifiedTime: string;
   accountEmail: string;
+  /** "1" right after connecting: restore or skip before leaving (back twice exits). */
+  required?: string;
 };
 
 export type BackupRunResult = { ok: true } | { ok: false; message: string };
@@ -792,6 +792,17 @@ export type Snackbar = SnackbarOptions & { id: number };
 
 export type CategoryColor = keyof typeof CATEGORY_COLORS;
 
+/** A category hue: solid tile/chart tone, the glyph on it, and the light-mode chip tint. */
+export type CategoryTone = { solid: string; glyph: string; pastel: string };
+
+// ── theme/hard-shadow ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Surface levels with a hard offset shadow: `bold` (2 px outline, 3 px shadow), `accent`
+ * (yellow, 2.5 px ink outline, 4 px), `hero` (2.5 px, 5 px), `dialog` (2.5 px, 5 px).
+ */
+export type HardShadowLevel = "subtle" | "bold" | "accent" | "hero" | "dialog";
+
 // ── theme/colors ──────────────────────────────────────────────────────────────────────────
 
 export type ColorScheme = keyof typeof COLORS;
@@ -899,7 +910,14 @@ export type Point = readonly [x: number, y: number];
 // ── components/insights/labels ────────────────────────────────────────────────────────────
 
 /** Colour role of a figure or delta: good, a warning, overspent, plain or secondary. */
-export type Tone = "default" | "success" | "warning" | "destructive" | "muted";
+export type Tone =
+  | "default"
+  | "success"
+  | "warning"
+  | "destructive"
+  /** A change for the worse (Insights summary deltas): red in light, amber in dark. */
+  | "bad"
+  | "muted";
 
 export type SummaryItem = {
   label: string;

@@ -15,15 +15,55 @@ export function clampProgress(value: number): number {
 }
 
 const SIZES = {
-  /** Summary card: 10 tall. */
-  md: "h-2.5",
-  /** Top categories: 6 tall. */
-  sm: "h-1.5",
+  /** 14 tall, a 2 px ink outline on the card fill, clipping its fill. */
+  md: {
+    bar: "h-3.5 overflow-hidden rounded-md border-2 border-ink bg-card",
+    border: 2,
+    fill: "rounded-full",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
+  /**
+   * Home hero card (light): 14 tall, r6, a 2 px ink outline on the card fill. Nothing is
+   * clipped; the fill rounds its own corners, and the 3×30 marker is centred on the bar.
+   */
+  hero: {
+    bar: "h-3.5 rounded-[6px] border-2 border-ink bg-card",
+    border: 2,
+    fill: "rounded-[4px]",
+    marker: "top-[-8px] h-[30px] w-[3px] rounded-[2px]",
+    markerWidth: 3,
+  },
+  /** Cycle picker rows (light): 8 tall, r4, on the darker track. */
+  mini: {
+    bar: "h-2 rounded-[4px] bg-track-strong",
+    border: 0,
+    fill: "rounded-[4px]",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
+  /** The selected cycle picker row (light): 8 tall, r4, a 1.5 px ink outline on the card fill. */
+  miniOutlined: {
+    bar: "h-2 rounded-[4px] border-[1.5px] border-ink bg-card",
+    border: 1.5,
+    fill: "rounded-[2.5px]",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
+  /** Top categories, cycle rows: 6 tall on the darker track (the standard mini-bar grey). */
+  sm: {
+    bar: "h-1.5 rounded-full bg-track-strong",
+    border: 0,
+    fill: "rounded-full",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
 } as const;
 
 /**
- * A rounded bar on the track colour that fills from the left with a spring. `marker` draws the
- * canvas's elapsed-time tick (a 2 × 18 faint line) at that fraction.
+ * A bar that fills from the left with a spring: outlined on the card fill (`md`) or a plain
+ * track (`sm`). `marker` draws the elapsed-time tick at that fraction: a 2 px ink line that
+ * pokes out 4 px above and below the bar.
  */
 export function ProgressBar({
   value,
@@ -46,7 +86,10 @@ export function ProgressBar({
   className?: string;
   accessibilityLabel?: string;
 }) {
-  const [width, setWidth] = useState(0);
+  const s = SIZES[size];
+  const [outer, setOuter] = useState(0);
+  // The fill sits inside the outline.
+  const width = Math.max(0, outer - s.border * 2);
   const fraction = clampProgress(value);
   const target = width * fraction;
 
@@ -59,20 +102,22 @@ export function ProgressBar({
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      className={cn("relative rounded-full bg-track", SIZES[size], className)}
+      onLayout={(e) => setOuter(e.nativeEvent.layout.width)}
+      className={cn("relative", className)}
     >
-      <Animated.View
-        className={cn(
-          "absolute top-0 bottom-0 left-0 rounded-full",
-          fillClassName,
-        )}
-        style={[fillStyle, fillColor ? { backgroundColor: fillColor } : null]}
-      />
+      {/* `md` clips its fill to the rounded outline; the marker sits outside that clip. */}
+      <View className={s.bar}>
+        <Animated.View
+          className={cn("absolute top-0 bottom-0 left-0", s.fill, fillClassName)}
+          style={[fillStyle, fillColor ? { backgroundColor: fillColor } : null]}
+        />
+      </View>
       {marker !== undefined && width > 0 ? (
         <View
-          className="absolute -top-1 h-[18px] w-0.5 rounded-sm bg-faint"
-          style={{ left: width * clampProgress(marker) - 1 }}
+          className={cn("absolute bg-ink", s.marker)}
+          style={{
+            left: s.border + width * clampProgress(marker) - s.markerWidth / 2,
+          }}
         />
       ) : null}
     </View>

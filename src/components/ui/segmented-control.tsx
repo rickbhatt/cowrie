@@ -13,11 +13,11 @@ import { cn } from "@/lib/utils";
 import type { SegmentOption } from "@/types";
 
 const SIZES = {
-  /** Insights "Amount / % of income": 36 segments, r10 in an r14 track. */
+  /** Insights "% of spending / % of income": 33 segments, r10 in a 44, r14 track. */
   md: {
     track: "rounded-[14px]",
-    item: "h-9 rounded-[10px]",
-    label: "text-[13px]",
+    item: "h-[33px] rounded-[10px]",
+    label: "text-[15px]",
   },
   /** Settings Appearance: 42 segments, r14 in an r18 track. */
   lg: {
@@ -30,10 +30,12 @@ const SIZES = {
 /** Track padding and gap between segments (canvas: 4 / 4). */
 const PAD = 4;
 const GAP = 4;
+/** The track's ink outline, inside the measured width. */
+const OUTLINE = 1.5;
 
 /**
- * Equal-width segments with a raised "thumb" that springs to the selected one. `size="md"`
- * sits on a card (raised track); `size="lg"` sits on the screen background (field track).
+ * Equal-width segments with a yellow "thumb" (1.5 px ink outline) that springs to the selected
+ * one, in a field-coloured track with a calm 1.5 px ink outline.
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -58,7 +60,8 @@ export function SegmentedControl<T extends string>({
   );
   const segment =
     width > 0
-      ? (width - PAD * 2 - GAP * (options.length - 1)) / options.length
+      ? (width - OUTLINE * 2 - PAD * 2 - GAP * (options.length - 1)) /
+        options.length
       : 0;
 
   // The thumb's offset lives in a shared value so re-renders (e.g. a theme switch) don't
@@ -89,8 +92,7 @@ export function SegmentedControl<T extends string>({
       accessibilityLabel={accessibilityLabel}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       className={cn(
-        "flex-row gap-1 overflow-hidden p-1",
-        size === "lg" ? "bg-field" : "bg-raised",
+        "flex-row gap-1 overflow-hidden border-[1.5px] border-ink bg-field p-1",
         s.track,
         className,
       )}
@@ -99,7 +101,8 @@ export function SegmentedControl<T extends string>({
         <Animated.View
           pointerEvents="none"
           className={cn(
-            "absolute top-1 left-1 bg-segment-on shadow-segment",
+            // Inside the 1.5 px track outline, so 4 px in from the outline's inner edge.
+            "absolute top-1 left-1 border-[1.5px] border-on-accent bg-segment-on",
             s.item,
           )}
           style={thumbStyle}
@@ -122,9 +125,8 @@ export function SegmentedControl<T extends string>({
             <Text
               className={cn(
                 s.label,
-                selected
-                  ? "font-extrabold text-foreground"
-                  : "font-bold text-muted-foreground",
+                "font-extrabold",
+                selected ? "text-on-accent" : "text-muted-foreground",
               )}
             >
               {option.label}

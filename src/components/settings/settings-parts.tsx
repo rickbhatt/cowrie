@@ -5,10 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { BackButton } from "@/components/income/income-list";
-import {
-  StyledPressableOpacity,
-  StyledPressableScale,
-} from "@/components/ui/button";
+import { StyledPressableOpacity } from "@/components/ui/button";
+import { HardPressable } from "@/components/ui/hard-pressable";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
@@ -40,7 +38,7 @@ export function SettingsLinkRow({
   chevron?: boolean;
   onPress: () => void;
 }) {
-  const { fg, soft } = useCategoryColor(hue);
+  const { solid, glyph } = useCategoryColor(hue);
   return (
     <ListRow
       title={title}
@@ -51,9 +49,10 @@ export function SettingsLinkRow({
       leading={
         <IconTile
           glyph={ICONS[icon]}
-          size="sm"
-          tileColor={soft}
-          iconColor={fg}
+          size="row"
+          tileColor={solid}
+          iconColor={glyph}
+          className="border-[1.5px] border-ink"
         />
       }
     />
@@ -78,6 +77,7 @@ export function SettingsPage({
   children,
   className,
   action,
+  back = true,
   scrollEnabled = true,
 }: {
   title: string;
@@ -85,6 +85,8 @@ export function SettingsPage({
   className?: string;
   /** A 44 px button opposite Back. */
   action?: ReactNode;
+  /** Off on a screen the user must decide on before leaving. */
+  back?: boolean;
   /** Off while a row is being dragged. */
   scrollEnabled?: boolean;
 }) {
@@ -107,7 +109,7 @@ export function SettingsPage({
         scrollEnabled={scrollEnabled}
       >
         <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
-          <BackButton onPress={goBack} />
+          {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
           <Text role="heading" className="text-[17px] font-extrabold">
             {title}
           </Text>
@@ -135,21 +137,18 @@ export function HeaderActionButton({
   onPress: () => void;
 }) {
   return (
-    <StyledPressableScale
+    <HardPressable
+      level="accent"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={() => {
         triggerHaptic("light");
         onPress();
       }}
-      className="size-11 items-center justify-center rounded-icon-button bg-primary"
+      className="size-11 items-center justify-center rounded-icon-button border-2 border-on-accent bg-primary"
     >
-      <DynamicIcon
-        {...ICONS[icon]}
-        size={22}
-        className="text-primary-foreground"
-      />
-    </StyledPressableScale>
+      <DynamicIcon {...ICONS[icon]} size={22} className="text-on-accent" />
+    </HardPressable>
   );
 }
 

@@ -60,6 +60,7 @@ export default function Expenses() {
   const search = useExpenseFiltersStore((s) => s.search);
   const setSearch = useExpenseFiltersStore((s) => s.setSearch);
   const filters = useExpenseFiltersStore((s) => s.filters);
+  const draft = useExpenseFiltersStore((s) => s.draft);
   const clearAll = useExpenseFiltersStore((s) => s.clearAll);
   const selecting = useSelectedExpenseCount() > 0;
   const clearSelection = useExpenseSelectionStore((s) => s.clear);
@@ -95,7 +96,10 @@ export default function Expenses() {
   // The Category filter offers the cycle's categories, plus any still chosen from another cycle.
   const usedIds = new Set(expenses.map((e) => e.categoryId));
   const filterCategories = allCategories.filter(
-    (c) => usedIds.has(c.id) || filters.categoryIds.includes(c.id),
+    (c) =>
+      usedIds.has(c.id) ||
+      filters.categoryIds.includes(c.id) ||
+      draft.categoryIds.includes(c.id),
   );
   const chosenCategoryNames = allCategories
     .filter((c) => filters.categoryIds.includes(c.id))
@@ -208,7 +212,7 @@ export default function Expenses() {
       />
       <ExpenseFilterSheets
         categories={filterCategories}
-        resultCount={shown.length}
+        resultCount={filterExpenses(expenses, search, draft).length}
       />
       <DeleteExpensesDialog />
     </View>

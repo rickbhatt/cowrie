@@ -2,7 +2,11 @@ import { SETTING_KEYS } from "@/db/models/settings.models";
 import type { ThemePreference } from "@/types";
 
 import { getActiveLedger } from "./ledgers";
+import { seedFlags } from "@/db/seed";
+
 import {
+  effectiveThemePreference,
+  getDarkModeEnabled,
   getDefaultBudget,
   getThemePreference,
   setDefaultBudget,
@@ -88,5 +92,23 @@ describe("theme preference", () => {
       .prepare("INSERT INTO settings (key, value) VALUES (?, 'sepia')")
       .run(SETTING_KEYS.themePreference);
     expect(getThemePreference()).toBe("system");
+  });
+});
+
+describe("dark mode flag", () => {
+  it("is seeded off, and a saved value is kept", async () => {
+    const { db, raw } = await setupData();
+    seedFlags(db);
+    expect(getDarkModeEnabled()).toBe(false);
+    raw.exec("UPDATE settings SET value = 'true' WHERE key = 'dark_mode'");
+    seedFlags(db);
+    expect(getDarkModeEnabled()).toBe(true);
+  });
+
+  it("keeps the theme light while off", () => {
+    expect(effectiveThemePreference("dark", false)).toBe("light");
+    expect(effectiveThemePreference("system", false)).toBe("light");
+    expect(effectiveThemePreference("dark", true)).toBe("dark");
+    expect(effectiveThemePreference("system", true)).toBe("system");
   });
 });

@@ -35,6 +35,17 @@ function readSetting(db: Pick<Db, "select">, key: string) {
 }
 
 /**
+ * Writes feature flags that aren't set yet (dark mode off). Idempotent, and runs on every
+ * launch so existing installs get new flags too; a value already saved is kept.
+ */
+export function seedFlags(db: Db): void {
+  db.insert(schema.settings)
+    .values({ key: schema.SETTING_KEYS.darkMode, value: "false" })
+    .onConflictDoNothing()
+    .run();
+}
+
+/**
  * Creates the local user, the "Personal" ledger (owned by that user) and the default
  * categories, all in one transaction. Idempotent: once `local_user_id` and
  * `active_ledger_id` are set it changes nothing and returns them.

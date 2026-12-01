@@ -90,7 +90,7 @@ function ColorChoice({
   hitSlop: Insets;
   onPress: () => void;
 }) {
-  const { fg } = useCategoryColor(color);
+  const { solid } = useCategoryColor(color);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -99,13 +99,12 @@ function ColorChoice({
       hitSlop={hitSlop}
       onPress={onPress}
       className="rounded-full active:opacity-70"
-      style={{ backgroundColor: fg, width: size, height: size }}
+      style={{ backgroundColor: solid, width: size, height: size }}
     >
       {selected ? (
         <View
           pointerEvents="none"
-          className="absolute -inset-[5px] rounded-full border-2"
-          style={{ borderColor: fg }}
+          className="absolute -inset-[5px] rounded-full border-2 border-ink"
         />
       ) : null}
     </Pressable>
@@ -244,7 +243,7 @@ export function CategorySheet({
       <View className="gap-1.5">
         <View className="flex-row items-center gap-3">
           <CategoryTile color={form.color} icon={form.icon} size="field" />
-          <View className="h-12 flex-1 justify-center rounded-icon-button bg-raised px-3.5">
+          <View className="h-12 flex-1 justify-center rounded-button border-[1.5px] border-ink bg-raised px-4">
             <TextInput
               value={form.name}
               onChangeText={(name) => update({ name })}

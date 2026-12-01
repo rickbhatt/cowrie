@@ -1,3 +1,4 @@
+import "@/lib/silence-logs";
 import "@/global.css";
 
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";

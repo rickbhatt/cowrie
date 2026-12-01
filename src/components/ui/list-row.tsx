@@ -28,6 +28,7 @@ type ListRowProps = {
   onLongPress?: () => void;
   className?: string;
   titleClassName?: string;
+  subtitleClassName?: string;
   accessibilityLabel?: string;
 };
 
@@ -48,6 +49,7 @@ export function ListRow({
   onLongPress,
   className,
   titleClassName,
+  subtitleClassName,
   accessibilityLabel,
 }: ListRowProps) {
   const content = (
@@ -58,7 +60,11 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" numberOfLines={1}>
+          <Text
+            variant="caption"
+            className={subtitleClassName}
+            numberOfLines={1}
+          >
             {subtitle}
           </Text>
         ) : null}
@@ -80,7 +86,7 @@ export function ListRow({
       ) : null}
       {trailing}
       {chevron ? (
-        <DynamicIcon {...ICONS.chevronRight} size={16} className="text-faint" />
+        <DynamicIcon {...ICONS.chevronRight} size={16} className="text-foreground" />
       ) : null}
     </>
   );
@@ -118,7 +124,7 @@ export function ListRow({
 
 /** Hairline between settings rows, inset 16 from the left. */
 export function ListDivider({ className }: { className?: string }) {
-  return <View className={cn("ml-4 h-px bg-track", className)} />;
+  return <View className={cn("ml-4 h-px bg-hairline", className)} />;
 }
 
 /** Uppercase label above a group of rows ("CYCLE", "APPEARANCE"). */

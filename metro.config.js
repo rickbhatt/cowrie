@@ -8,4 +8,6 @@ config.resolver.sourceExts.push("sql");
 
 // react-native-reusables components are sized for 1rem = 16px (the web
 // default); NativeWind otherwise inlines rem as 14px.
-module.exports = withNativewind(config, { inlineRem: 16 });
+// warnings: "none" silences react-native-css's "declarations dropped" summaries
+// (web-only CSS from Tailwind preflight and @expo/log-box); they're advisory.
+module.exports = withNativewind(config, { inlineRem: 16, warnings: "none" });
