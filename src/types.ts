@@ -86,9 +86,7 @@ export type CycleSummary = Totals & {
   daysElapsed: number;
   /** Days left after today. */
   daysLeft: number;
-  /** Day N of the previous cycle the deltas compare with; null for a finished cycle. */
-  comparedThroughDay: number | null;
-  /** Null when there's no previous cycle. */
+  /** Against the previous cycle's totals; null when there's no previous cycle. */
   deltas: SummaryDeltas | null;
   projection: Projection;
 };

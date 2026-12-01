@@ -94,25 +94,6 @@ export function totalsForRange(
   };
 }
 
-/**
- * The part of the previous cycle a cycle is compared with. A running cycle on day N is
- * compared with the first N days of the previous one (all of it if that's shorter); a
- * finished cycle with the whole previous cycle.
- */
-export function comparisonRange(
-  previous: CycleRange,
-  current: CycleRange,
-  today: CalendarDate,
-): CycleRange {
-  if (cycleStatus(current, today) === "finished") return previous;
-  const day = Math.max(1, daysElapsed(current, today));
-  const sameDay = addDays(previous.startDate, day - 1);
-  return {
-    startDate: previous.startDate,
-    endDate: sameDay < previous.endDate ? sameDay : previous.endDate,
-  };
-}
-
 export function moneyDelta(current: Paise, previous: Paise): MoneyDelta {
   return {
     changePaise: current - previous,
@@ -148,7 +129,8 @@ function leftDelta(current: Paise, previous: Paise): MoneyDelta {
 
 /**
  * Everything the summary cards show for a cycle. "Left so far" while running, "Saved"
- * once finished: both are `leftPaise`.
+ * once finished: both are `leftPaise`. The deltas compare with the previous cycle's
+ * totals, whether this cycle is running or finished.
  */
 export function cycleSummary({
   cycle,
@@ -160,14 +142,7 @@ export function cycleSummary({
   const totals = totalsForRange(cycle, expenses, incomes);
   const status = cycleStatus(cycle, today);
   const deltas = previous
-    ? summaryDeltas(
-        totals,
-        totalsForRange(
-          comparisonRange(previous, cycle, today),
-          expenses,
-          incomes,
-        ),
-      )
+    ? summaryDeltas(totals, totalsForRange(previous, expenses, incomes))
     : null;
   return {
     ...totals,
@@ -175,8 +150,6 @@ export function cycleSummary({
     daysInCycle: cycleLength(cycle),
     daysElapsed: daysElapsed(cycle, today),
     daysLeft: daysLeft(cycle, today),
-    comparedThroughDay:
-      status === "finished" ? null : Math.max(1, daysElapsed(cycle, today)),
     deltas,
     projection: projectSpending(cycle, today, totals.spentPaise),
   };

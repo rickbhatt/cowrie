@@ -143,7 +143,7 @@ export function summaryFootnote(
       : "Final figures. There's no earlier cycle to compare with.";
   }
   return hasPrevious
-    ? `Running cycle: compared with day ${summary.comparedThroughDay ?? 1} of last cycle.`
+    ? "Running cycle: compared with last cycle's totals."
     : "Running cycle: there's no earlier cycle to compare with yet.";
 }
 

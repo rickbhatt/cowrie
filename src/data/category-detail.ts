@@ -4,7 +4,6 @@ import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
 import {
   categoryTrend,
-  comparisonRange,
   cycleStatus,
   moneyDelta,
   sumInRange,
@@ -64,10 +63,7 @@ function readCategoryDetail(
     shareOfSpending: spentPaise > 0 ? amountPaise / spentPaise : null,
     shareOfIncome: incomePaise > 0 ? amountPaise / incomePaise : null,
     delta: previous
-      ? moneyDelta(
-          amountPaise,
-          sumInRange(inCategory, comparisonRange(previous, cycle, today)),
-        )
+      ? moneyDelta(amountPaise, sumInRange(inCategory, previous))
       : null,
     trend: categoryTrend(trendCycles, categoryId, inCategory),
     expenses,

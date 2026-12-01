@@ -183,7 +183,7 @@ describe("summary copy", () => {
     expect(comparisonLabel(running, PREVIOUS)).toBe("vs last");
     expect(comparisonLabel(finished, PREVIOUS)).toBe("vs Sep–Oct");
     expect(summaryFootnote(running, true)).toBe(
-      "Running cycle: compared with day 23 of last cycle.",
+      "Running cycle: compared with last cycle's totals.",
     );
     expect(summaryFootnote(running, false)).toBe(
       "Running cycle: there's no earlier cycle to compare with yet.",
