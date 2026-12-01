@@ -68,9 +68,7 @@ export default function Home() {
         <HomeHeader
           dates={formatDateRange(cycle.startDate, cycle.endDate)}
           subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
-          showIncomeButton={!isEmpty}
           onCyclePress={openCyclePicker}
-          onIncomePress={openIncome}
         />
 
         <View className="flex-row gap-2">

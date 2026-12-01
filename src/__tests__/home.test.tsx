@@ -157,14 +157,14 @@ describe("Home", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/insights");
   });
 
-  it("opens the Income list from the header button and the Income card", async () => {
+  it("opens the Income list from the Income card, with no header button", async () => {
     await setup();
     addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
     await renderHome();
 
-    await fireEvent.press(screen.getByLabelText("Income"));
+    expect(screen.queryByLabelText("Income")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Income ₹46,000"));
-    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/income");
   });
 

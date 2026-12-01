@@ -6,31 +6,26 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { ICONS } from "@/theme";
 
-/** A 44 square; the header's left slot stays empty for Phase 2's ledger switcher. */
+/** A 44 square; the left slot stays empty for Phase 2's ledger switcher, the right one keeps the switcher centred. */
 function Slot() {
   return <View className="size-11" aria-hidden />;
 }
 
 /**
- * Home's header: the cycle switcher in the middle (dates + ▾ over the days left) and the
- * Income button on the right. Each is pressable once it has a handler.
+ * Home's header: the cycle switcher in the middle (dates + ▾ over the days left). It is
+ * pressable once it has a handler. Income is reached from its tab and the Income stat card.
  */
 export function HomeHeader({
   dates,
   subtitle,
-  showIncomeButton,
   onCyclePress,
-  onIncomePress,
 }: {
   /** "25 Oct – 24 Nov". */
   dates: string;
   /** "9 days left". */
   subtitle: string;
-  showIncomeButton: boolean;
   /** Opens the cycle picker. */
   onCyclePress?: () => void;
-  /** Opens the Income list. */
-  onIncomePress?: () => void;
 }) {
   const switcher = (
     <>
@@ -53,12 +48,6 @@ export function HomeHeader({
   );
   const switcherClass =
     "mx-2 min-h-11 flex-1 items-center justify-center gap-0.5";
-
-  const income = (
-    <DynamicIcon {...ICONS.income} size={20} className="text-foreground" />
-  );
-  const incomeClass =
-    "size-11 items-center justify-center rounded-icon-button border-[1.5px] border-ink bg-card";
 
   return (
     <View className="h-[52px] flex-row items-center justify-between">
@@ -84,25 +73,7 @@ export function HomeHeader({
           {switcher}
         </View>
       )}
-      {!showIncomeButton ? (
-        <Slot />
-      ) : onIncomePress ? (
-        <StyledPressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Income"
-          onPress={() => {
-            triggerHaptic("light");
-            onIncomePress();
-          }}
-          className={incomeClass}
-        >
-          {income}
-        </StyledPressableScale>
-      ) : (
-        <View accessible accessibilityLabel="Income" className={incomeClass}>
-          {income}
-        </View>
-      )}
+      <Slot />
     </View>
   );
 }
