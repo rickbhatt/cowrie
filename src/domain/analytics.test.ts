@@ -9,7 +9,6 @@ import {
   budgetStatus,
   categoryBreakdown,
   categoryTrend,
-  comparisonRange,
   cycleProgress,
   cycleStatus,
   cycleSummary,
@@ -135,30 +134,6 @@ describe("totalsForRange", () => {
   });
 });
 
-describe("comparisonRange", () => {
-  it("compares a running cycle with the same day of the previous one", () => {
-    // 16 Nov is day 23 of 25 Oct – 24 Nov.
-    expect(comparisonRange(PREVIOUS, CURRENT, "2026-11-16")).toEqual(
-      range("2026-09-25", "2026-10-17"),
-    );
-  });
-
-  it("uses day 1 on the first day", () => {
-    expect(comparisonRange(PREVIOUS, CURRENT, "2026-10-25")).toEqual(
-      range("2026-09-25", "2026-09-25"),
-    );
-  });
-
-  it("stops at the previous cycle's end when it was shorter", () => {
-    // Day 31 of a 31-day cycle against a 30-day one.
-    expect(comparisonRange(PREVIOUS, CURRENT, "2026-11-24")).toEqual(PREVIOUS);
-  });
-
-  it("compares a finished cycle with the whole previous cycle", () => {
-    expect(comparisonRange(PREVIOUS, CURRENT, "2026-12-01")).toEqual(PREVIOUS);
-  });
-});
-
 describe("moneyDelta", () => {
   it("gives the change and its ratio", () => {
     expect(moneyDelta(106, 100)).toEqual({ changePaise: 6, ratio: 0.06 });
@@ -234,7 +209,7 @@ describe("cycleSummary", () => {
   ];
   const incomes = [income("2026-09-25", 45000), income("2026-10-25", 46000)];
 
-  it("compares a running cycle with the same day of the last one", () => {
+  it("compares a running cycle with the whole of the last one", () => {
     const summary = cycleSummary({
       cycle: CURRENT,
       previous: PREVIOUS,
@@ -250,7 +225,6 @@ describe("cycleSummary", () => {
       daysInCycle: 31,
       daysElapsed: 23,
       daysLeft: 8,
-      comparedThroughDay: 23,
       projection: {
         kind: "ready",
         projectedPaise: Math.round((106000 * 31) / 23),
@@ -258,11 +232,11 @@ describe("cycleSummary", () => {
     });
     expect(summary.deltas?.income.changePaise).toBe(100000);
     expect(summary.deltas?.income.ratio).toBeCloseTo(1000 / 45000);
-    // ₹1,060 now against ₹1,000 by day 23 last cycle.
-    expect(summary.deltas?.spent.changePaise).toBe(6000);
-    expect(summary.deltas?.spent.ratio).toBeCloseTo(0.06);
+    // ₹1,060 so far against all ₹6,000 of last cycle, not just its first 23 days.
+    expect(summary.deltas?.spent.changePaise).toBe(106000 - 600000);
+    expect(summary.deltas?.spent.ratio).toBeCloseTo((1060 - 6000) / 6000);
     expect(summary.deltas?.savingsRate).toBeCloseTo(
-      (46000 - 1060) / 46000 - (45000 - 1000) / 45000,
+      (46000 - 1060) / 46000 - (45000 - 6000) / 45000,
     );
   });
 
@@ -275,7 +249,6 @@ describe("cycleSummary", () => {
       incomes,
     });
     expect(summary.status).toBe("finished");
-    expect(summary.comparedThroughDay).toBeNull();
     expect(summary.daysLeft).toBe(0);
     expect(summary.daysElapsed).toBe(31);
     expect(summary.projection).toEqual({ kind: "finished" });
@@ -297,12 +270,10 @@ describe("cycleSummary", () => {
     });
     expect(summary.status).toBe("running");
     expect(summary.daysLeft).toBe(0);
-    expect(summary.comparedThroughDay).toBe(31);
     expect(summary.projection).toEqual({
       kind: "ready",
       projectedPaise: 106000,
     });
-    // Previous cycle has 30 days, so all of it is compared.
     expect(summary.deltas?.spent.changePaise).toBe(106000 - 600000);
   });
 

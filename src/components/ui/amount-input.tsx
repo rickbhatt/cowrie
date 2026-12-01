@@ -53,15 +53,15 @@ export function AmountInput({
   return (
     <View
       className={cn(
-        "h-[60px] flex-row items-center justify-center gap-2",
+        "h-16 flex-row items-center justify-center gap-1.5",
         className,
       )}
     >
-      <Text className="text-[30px] font-bold text-muted-foreground">
+      <Text className="text-[32px] font-bold text-muted-foreground">
         {RUPEE}
       </Text>
       {/* `shrink` keeps a huge amount inside the row (the field then scrolls). */}
-      <View className="h-[60px] shrink justify-center">
+      <View className="h-16 shrink justify-center">
         <Text
           testID="amount-sizer"
           numberOfLines={1}
@@ -85,7 +85,7 @@ export function AmountInput({
           autoFocus={autoFocus}
           onSubmitEditing={onSubmitEditing}
           accessibilityLabel={accessibilityLabel}
-          className={cn("absolute inset-0 h-[60px] pr-1", AMOUNT_TEXT)}
+          className={cn("absolute inset-0 h-16 pr-1", AMOUNT_TEXT)}
         />
       </View>
     </View>

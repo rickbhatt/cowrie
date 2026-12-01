@@ -2,6 +2,7 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { expenseMeta, money } from "@/components/home/labels";
+import { axisLabelLines } from "@/components/insights/chart-math";
 import { comparisonLabel } from "@/components/insights/labels";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
@@ -11,7 +12,8 @@ import { Text } from "@/components/ui/text";
 import { cycleAxisLabels } from "@/domain/dates";
 import { formatINR, formatINRCompact } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
-import { useCategoryColor } from "@/theme";
+import { cn } from "@/lib/utils";
+import { useCategoryColor, useColorScheme } from "@/theme";
 import type { CalendarDate, CategoryDetail } from "@/types";
 
 import {
@@ -21,24 +23,33 @@ import {
   trendBarHeights,
 } from "./labels";
 
-/** Height the tallest trend bar reaches (canvas: 84 in a 120 row). */
-const BAR_HEIGHT = 84;
+/** Height the tallest trend bar reaches (canvas: 104 in a 150 row). */
+const BAR_HEIGHT = 104;
+/** Height of a bar with little or nothing spent (canvas: 8). */
+const BAR_STUB = 8;
+/** Dark: older cycles' bars are the category hue at 25% alpha over the card. */
+const DARK_FADED_OPACITY = 0.25;
 
 /** The category's 52 tile, its name and "14 expenses this cycle". */
 export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
   const { category, expenses } = detail;
   return (
     <View className="flex-row items-center gap-3.5">
-      <CategoryTile color={category.color} icon={category.icon} size="lg" />
+      <CategoryTile
+        color={category.color}
+        icon={category.icon}
+        size="lg"
+        className="rounded-[16px]"
+      />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text
           role="heading"
-          className="text-2xl font-extrabold tracking-[-0.5px]"
+          className="text-[28px] font-extrabold tracking-[-0.6px]"
           numberOfLines={1}
         >
           {category.name}
         </Text>
-        <Text className="text-[13px] font-semibold text-muted-foreground">
+        <Text className="text-[15px] font-medium text-muted-foreground">
           {categoryCountLabel(expenses.length)}
         </Text>
       </View>
@@ -51,7 +62,8 @@ export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
  * the previous cycle, and bars for up to six cycles ending with this one.
  */
 export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
-  const { fg } = useCategoryColor(detail.category.color);
+  const { solid: fg } = useCategoryColor(detail.category.color);
+  const light = useColorScheme() === "light";
   const amount = money(detail.amountPaise);
   const share = categoryShareLine(detail.shareOfSpending, detail.shareOfIncome);
   const vs = comparisonLabel(detail, detail.previous);
@@ -60,6 +72,7 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
   const heights = trendBarHeights(
     detail.trend.map((p) => p.amountPaise),
     BAR_HEIGHT,
+    BAR_STUB,
   );
   const lastIndex = detail.trend.length - 1;
   const axisLabels = cycleAxisLabels(detail.trend.map((p) => p.cycle));
@@ -68,41 +81,48 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
     .join(", ");
 
   return (
-    <Card className="gap-3.5 rounded-card p-[18px]">
+    <Card className="gap-4">
       <View
         accessible
         accessibilityLabel={[amount, share, badge?.label]
           .filter(Boolean)
           .join(". ")}
-        className="flex-row items-end justify-between gap-3"
+        className="gap-1.5"
       >
-        <View className="min-w-0 shrink gap-1">
-          <Text
-            className="text-[40px] leading-[40px] font-extrabold tracking-[-1.5px] tabular-nums"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {amount}
-          </Text>
-          <Text className="text-[13px] font-bold text-muted-foreground">
+        <Text
+          className="text-[40px] leading-[40px] font-extrabold tracking-[-1.4px] tabular-nums"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {amount}
+        </Text>
+        <View className="flex-row items-center justify-between gap-2.5">
+          <Text className="min-w-0 shrink text-[15px] font-bold text-muted-foreground">
             {share}
           </Text>
+          {badge ? (
+            <Badge
+              tone={badge.tone}
+              className="shrink-0 self-center"
+              labelClassName="text-[13px]"
+            >
+              {badge.label}
+            </Badge>
+          ) : null}
         </View>
-        {badge ? (
-          <Badge tone={badge.tone} className="shrink-0 self-end">
-            {badge.label}
-          </Badge>
-        ) : null}
       </View>
 
       {detail.trend.length > 1 ? (
         <View
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Spending in ${detail.category.name} by cycle: ${trendLabel}`}
-          className="gap-2.5"
+          accessibilityLabel={`Spending in ${detail.category.name} over the last ${detail.trend.length} cycles: ${trendLabel}`}
+          className="gap-2"
         >
-          <View className="h-[120px] flex-row items-end gap-2.5 pt-[18px]">
+          <Text className="text-sm font-normal text-foreground">
+            {`Last ${detail.trend.length} cycles`}
+          </Text>
+          <View className="h-[150px] flex-row items-end gap-2">
             {detail.trend.map((point, i) => {
               const current = i === lastIndex;
               return (
@@ -110,33 +130,42 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
                   key={point.cycle.id}
                   className="h-full flex-1 items-center justify-end gap-1.5"
                 >
-                  <Text className="text-[10px] font-extrabold text-muted-foreground tabular-nums">
+                  <Text className="text-xs font-normal text-foreground tabular-nums">
                     {formatINRCompact(point.amountPaise)}
                   </Text>
+                  {/* Light: this cycle blue with an ink outline, earlier ones pale blue.
+                      Dark: the category hue, faded for earlier cycles. */}
                   <View
-                    className="w-full rounded-t-lg rounded-b-[4px]"
-                    style={{
-                      height: heights[i],
-                      backgroundColor: fg,
-                      opacity: current ? 1 : 0.28,
-                    }}
+                    className={cn(
+                      "w-full rounded-t-[10px] rounded-b-[4px]",
+                      light &&
+                        (current
+                          ? "border-[1.2px] border-chart-bar-line bg-chart-bar"
+                          : "bg-chart-bar-soft"),
+                    )}
+                    style={[
+                      { height: heights[i] },
+                      light
+                        ? null
+                        : {
+                            backgroundColor: fg,
+                            opacity: current ? 1 : DARK_FADED_OPACITY,
+                          },
+                    ]}
                   />
                 </View>
               );
             })}
           </View>
-          <View className="flex-row gap-2.5">
+          <View className="flex-row gap-2">
             {detail.trend.map((point, i) => (
               <Text
                 key={point.cycle.id}
-                className={
-                  i === lastIndex
-                    ? "flex-1 text-center text-[10px] font-bold"
-                    : "flex-1 text-center text-[10px] font-bold text-muted-foreground"
-                }
-                numberOfLines={1}
+                className="flex-1 text-center text-[13px] font-normal text-foreground"
+                numberOfLines={2}
               >
-                {axisLabels[i]}
+                {/* A month span over two lines ("Oct –" / "Nov"), as on the Insights trend. */}
+                {axisLabelLines(axisLabels[i]).join("\n")}
               </Text>
             ))}
           </View>
@@ -158,17 +187,17 @@ export function CategoryExpenses({
   return (
     <View className="gap-1.5">
       <View className="flex-row justify-between px-1">
-        <Text className="text-[13px] font-bold text-muted-foreground">
+        <Text className="text-[15px] font-bold text-muted-foreground">
           This cycle
         </Text>
         {expenses.length > 1 ? (
-          <Text className="text-[13px] font-bold text-muted-foreground">
+          <Text className="text-[15px] font-bold text-muted-foreground">
             Newest first
           </Text>
         ) : null}
       </View>
       {expenses.length > 0 ? (
-        <Card variant="list" className="overflow-hidden rounded-[22px]">
+        <Card variant="list" className="overflow-hidden">
           {expenses.map((expense) => (
             <Animated.View
               key={expense.id}
@@ -183,7 +212,10 @@ export function CategoryExpenses({
                   expense.paymentMethod,
                 )}
                 amount={formatINR(expense.amountPaise)}
-                className="h-auto min-h-11 py-[11px]"
+                className="h-auto min-h-[52px] px-5 py-2.5"
+                titleClassName="text-base"
+                subtitleClassName="text-[13px] font-medium"
+                amountClassName="text-base"
               />
             </Animated.View>
           ))}

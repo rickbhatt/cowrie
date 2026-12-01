@@ -73,3 +73,25 @@ export function setThemePreference(preference: ThemePreference): void {
 export function useThemePreference(): ThemePreference {
   return useLiveQuery(["settings"], readThemePreference, []);
 }
+
+/** The `dark_mode` flag: only "true" turns dark mode on. */
+export function readDarkModeEnabled(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.darkMode) === "true";
+}
+
+export function getDarkModeEnabled(): boolean {
+  return readDarkModeEnabled(getDatabase());
+}
+
+/** Whether dark mode is available (when it isn't, the app is light-only). */
+export function useDarkModeEnabled(): boolean {
+  return useLiveQuery(["settings"], readDarkModeEnabled, []);
+}
+
+/** The theme to apply: the saved preference, or always light while dark mode is off. */
+export function effectiveThemePreference(
+  preference: ThemePreference,
+  darkModeEnabled: boolean,
+): ThemePreference {
+  return darkModeEnabled ? preference : "light";
+}

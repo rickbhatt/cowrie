@@ -40,6 +40,19 @@ function block(start: RegExp): string {
   return css.slice(match.index, css.indexOf("}", match.index));
 }
 
+/** WCAG contrast ratio of two opaque `#RRGGBB` colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 describe("colour tokens", () => {
   it("global.css light values match COLORS.light", () => {
     expect(colorVars(block(/@theme\s*\{/))).toEqual(lowercased(COLORS.light));
@@ -51,6 +64,31 @@ describe("colour tokens", () => {
     );
   });
 
+  it.each(["light", "dark"] as const)(
+    "body text passes 4.5:1 on the %s surfaces",
+    (scheme) => {
+      const c = COLORS[scheme];
+      for (const surface of [c.background, c.card, c.sheet, c.raised]) {
+        expect(contrast(c.foreground, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.mutedForeground, surface)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+      expect(contrast(c.onAccent, c.primary)).toBeGreaterThanOrEqual(4.5);
+      // Snackbar: ink message on each pastel, white glyph on each badge.
+      for (const tone of ["Success", "Error", "Info"] as const) {
+        const soft = c[`snackbar${tone}Soft`];
+        expect(contrast(c.snackbarForeground, soft)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+        expect(
+          contrast("#FFFFFF", c[`snackbar${tone}`]),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      // Disabled labels are exempt (WCAG 1.4.3) and sit just under 4.5 on the boards.
+    },
+  );
+
   it("light and dark define the same tokens", () => {
     expect(Object.keys(COLORS.dark).sort()).toEqual(
       Object.keys(COLORS.light).sort(),
@@ -59,29 +97,38 @@ describe("colour tokens", () => {
 });
 
 describe("categoryColor", () => {
-  it("uses the base tone on the soft tint in light mode", () => {
+  it("returns the solid tone, its glyph colour and the pastel tint", () => {
     expect(categoryColor("orange", "light")).toEqual({
-      fg: "#D9622B",
-      soft: "#FDEEE4",
+      solid: "#F26B2A",
+      glyph: "#111214",
+      pastel: "#FFD9C2",
     });
   });
 
-  it("uses the bright tone, and that tone at 14% alpha for the tile, in dark mode", () => {
-    expect(categoryColor("orange", "dark")).toEqual({
-      fg: "#FF9A62",
-      soft: "#FF9A6224",
-    });
+  it("uses the same hue in both schemes", () => {
+    for (const key of CATEGORY_COLOR_KEYS) {
+      expect(categoryColor(key, "dark")).toEqual(categoryColor(key, "light"));
+    }
   });
 
   it("falls back to neutral tokens for an unknown key", () => {
     expect(categoryColor("nope", "light")).toEqual({
-      fg: COLORS.light.mutedForeground,
-      soft: COLORS.light.raised,
+      solid: COLORS.light.raised,
+      glyph: COLORS.light.mutedForeground,
+      pastel: COLORS.light.raised,
     });
     expect(categoryColor("toString", "dark")).toEqual({
-      fg: COLORS.dark.mutedForeground,
-      soft: COLORS.dark.raised,
+      solid: COLORS.dark.raised,
+      glyph: COLORS.dark.mutedForeground,
+      pastel: COLORS.dark.raised,
     });
+  });
+
+  it("pairs each solid tone with a glyph colour that passes 4.5:1", () => {
+    for (const key of CATEGORY_COLOR_KEYS) {
+      const { solid, glyph } = categoryColor(key, "light");
+      expect(contrast(solid, glyph)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("has the nine canvas hues", () => {

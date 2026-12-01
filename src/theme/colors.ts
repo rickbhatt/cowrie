@@ -1,156 +1,230 @@
 /**
- * Colour tokens from the design canvas (Components.dc.html, plus the dark values used by the
- * TabBar and Home boards). This is the JS copy for places that can't take a className
- * (navigation theme, status bar, SVG charts, native props). `src/global.css` holds the same
- * values as CSS variables for NativeWind; `tokens.test.ts` fails if the two drift.
+ * Colour tokens from the design canvas ("Cowrie · Soft neo-brutalism", the NB boards). This is
+ * the JS copy for places that can't take a className (navigation theme, status bar, SVG charts,
+ * hard shadows, native props). `src/global.css` holds the same values as CSS variables for
+ * NativeWind; `tokens.test.ts` fails if the two drift.
  *
  * Naming: the reusables/shadcn names (background, card, primary, muted, accent, ...) are kept so
- * reusables components pick up the design. Note that shadcn's `accent` is a neutral highlight
- * surface (= the design's "raised"); the design's purple "accent" is `brand` here.
+ * reusables components pick up the design. shadcn's `accent` is a neutral highlight surface
+ * (= the design's "raised"); the design's yellow accent is `primary`.
+ *
+ * The look: cream paper, ink outlines, one yellow accent. Yellow (`primary`) only ever means
+ * "the main action / the current selection", and anything yellow takes ink text and an ink
+ * border (`onAccent`) in both schemes. `ink` is the outline of everything else (off-white in
+ * dark). Hard shadows (no blur) use `shadow` on non-yellow surfaces and `shadowAccent` on
+ * yellow ones; see `hard-shadow.ts`.
  *
  * Semantic colours carry meaning only: success = saved / on track, warning = approaching budget,
- * destructive = over budget or destructive. Dark mode lifts surfaces by elevation
- * (background → card → raised), it never inverts.
+ * destructive = over budget or destructive.
  */
 export const COLORS = {
   light: {
-    background: "#F6F6F3",
+    background: "#FAF6EE",
     foreground: "#111214",
     card: "#FFFFFF",
     cardForeground: "#111214",
     popover: "#FFFFFF",
     popoverForeground: "#111214",
-    /** Solid button fill (Save, centre Add). */
-    primary: "#4B3FE0",
-    primaryForeground: "#FFFFFF",
-    secondary: "#F2F1ED",
+    /** The yellow accent: primary buttons, the centre Add, the current selection. */
+    primary: "#FFD23F",
+    primaryForeground: "#111214",
+    secondary: "#F3EEE3",
     secondaryForeground: "#111214",
-    muted: "#F2F1ED",
-    /** Secondary text ("text-2"). */
-    mutedForeground: "#5E6066",
-    accent: "#F2F1ED",
+    muted: "#F3EEE3",
+    /** Secondary text ("text-2"). Darker than the canvas's #55524A, by choice. */
+    mutedForeground: "#2B2925",
+    /** Input placeholders: lighter than secondary text so an empty field never looks filled. */
+    placeholder: "#55524A",
+    accent: "#F3EEE3",
     accentForeground: "#111214",
-    destructive: "#C93636",
-    /** Label on a solid destructive button (not on the canvas; dark mode needs dark text for contrast). */
+    destructive: "#B02E2E",
+    /** Label on a solid destructive button. */
     destructiveForeground: "#FFFFFF",
-    border: "#E7E6E1",
-    input: "#E7E6E1",
-    ring: "#4B3FE0",
+    /** Outlines (calm, bold and hero surfaces): ink. */
+    border: "#111214",
+    input: "#111214",
+    ring: "#111214",
 
-    /** Raised surface / keys / neutral buttons. */
-    raised: "#F2F1ED",
-    /** Tertiary marks: elapsed-time tick, inactive dots. Not for text. */
-    faint: "#9A9CA2",
+    /** Ink: outlines and the hard-shadow colour on non-yellow surfaces. */
+    ink: "#111214",
+    /** Text and outline on anything with a yellow fill (both schemes). */
+    onAccent: "#111214",
+    /** Hairline between rows inside one card. */
+    hairline: "#E9E2D3",
+    /** Raised surface: fields in sheets, neutral keys, close buttons. */
+    raised: "#F3EEE3",
+    /** Tertiary marks: elapsed-time tick, inactive dots. Not for body text or icons. */
+    faint: "#8F8A7E",
     /** Progress and bar tracks. */
-    track: "#EFEEEA",
-    /** Accent fills: progress, chart bars, selection. */
-    brand: "#4B3FE0",
-    brandSoft: "#EEEBFF",
-    /** Links and active tab. */
-    brandText: "#4B3FE0",
-    /** Text on brand-soft (tonal button), pressed primary. */
-    brandStrong: "#3A2FC4",
+    track: "#EFE9DC",
+    /** Ink accents: progress fills, chart bars and lines. */
+    brand: "#111214",
+    brandSoft: "#FFF1B8",
+    /** Links. */
+    brandText: "#111214",
+    /** Text on brand-soft, secondary button labels. */
+    brandStrong: "#111214",
     success: "#12805C",
-    successSoft: "#E3F4EC",
-    warning: "#A35F00",
-    warningSoft: "#FDF0DC",
+    successSoft: "#DDF3E8",
+    warning: "#8A5000",
+    warningSoft: "#FCE3B6",
     /** Text on warning-soft. */
     warningStrong: "#8A5000",
     destructiveSoft: "#FCE6E6",
     /** Text on destructive-soft badges. */
     destructiveStrong: "#B02E2E",
-    /** Solid (the canvas has it translucent; changed 2026-11-20 for legibility). */
     tabBar: "#FFFFFF",
-    tabBarBorder: "#1112140F",
-    tabInactive: "#6A6C72",
-    /** Glow under the centre Add button. */
-    fabGlow: "#4B3FE08C",
+    tabBarBorder: "#111214",
+    /** Inactive tab labels and icons: the secondary-text colour, not the canvas's #55524A. */
+    tabInactive: "#2B2925",
 
-    /** Search field and the Appearance segmented control (sits on the background). */
-    field: "#ECEBE6",
+    /** Search field and other standalone inputs. */
+    field: "#FFFFFF",
     /** Selected segment in a segmented control. */
-    segmentOn: "#FFFFFF",
+    segmentOn: "#FFD23F",
+    /** Bottom sheet surface. */
+    sheet: "#FAF6EE",
     /** Bottom sheet grab handle. */
-    grabber: "#D6D5D0",
+    grabber: "#111214",
     /** Dim layer behind sheets and dialogs. */
-    scrim: "#11121452",
-    /** Snackbar surface, text, icon and action (dark in both schemes). */
-    snackbar: "#1C1C21",
-    snackbarForeground: "#F4F4F6",
-    snackbarMuted: "#A3A5AD",
-    snackbarAction: "#A7A1FF",
-    /** Snackbar tones (same in both schemes, the surface is dark): icon, countdown, badge. */
-    snackbarSuccess: "#3DD68C",
-    snackbarSuccessSoft: "#3DD68C29",
-    snackbarError: "#FF7A7A",
-    snackbarErrorSoft: "#FF7A7A29",
-    snackbarInfoSoft: "#A7A1FF29",
+    scrim: "#11121461",
+    /** Hard shadow under non-yellow bold/hero surfaces. */
+    shadow: "#111214",
+    /** Hard shadow under yellow surfaces (primary buttons, the centre Add). */
+    shadowAccent: "#111214",
+    /** Home "Spent of income" card: fill, outline and shadow. */
+    heroBg: "#FFD23F",
+    heroLine: "#111214",
+    heroShadow: "#111214",
+    /** Secondary text inside the hero card (light: near-black on yellow). */
+    heroForeground: "#2B2925",
+    /** Primary button on a yellow surface (the hero card): lilac, so yellow never sits on yellow. */
+    primaryOnAccent: "#DDD3FF",
+    /** Secondary button fill. */
+    lilac: "#DDD3FF",
+    /** Status pill on the hero card ("Not enough data yet"): fill and label. */
+    statusPill: "#FFFFFFA6",
+    statusPillForeground: "#2B2925",
+    /** Track of the small progress bars (Top categories, cycle rows): darker than `track`. */
+    trackStrong: "#D3C9B4",
+    /** Disabled button (any kind): fill, label, outline. */
+    disabled: "#F3E7B8",
+    disabledForeground: "#6F6A5E",
+    disabledBorder: "#1112144D",
+    /** Disabled secondary button fill ("Save & add another"). */
+    tonalDisabled: "#FBF6E4",
+    /** Switch thumb. */
+    knob: "#111214",
+    /** Selected row in select mode. */
+    selectedRow: "#FFF1B8",
+
+    /** Snackbar (NB board): pastel tone fill, ink text, solid tone badge and countdown. */
+    snackbarForeground: "#111214",
+    snackbarTrack: "#11121414",
+    snackbarSuccess: "#12805C",
+    snackbarSuccessSoft: "#DDF3E8",
+    snackbarError: "#B02E2E",
+    snackbarErrorSoft: "#FCE6E6",
+    snackbarInfo: "#2F6FE4",
+    snackbarInfoSoft: "#E3ECFF",
 
     /** Dashed placeholder borders (no-income cards), empty "—%". */
-    borderStrong: "#CFCEC8",
+    borderStrong: "#111214",
     /** Muted amounts: ₹0, "—" when there's no income. */
-    subtle: "#6A6C72",
-    /** Brand-tinted outline (empty-state illustration). */
-    brandLine: "#D9D5FF",
+    subtle: "#6F6A5E",
+    /** Outline of the empty-state illustration. */
+    brandLine: "#111214",
+
+    /** Chart bars (Insights daily spending, category drill-down): pastel blue with an ink outline. */
+    chartBar: "#7FB2F0",
+    chartBarLine: "#111214",
+    /** No-spend days and earlier cycles' bars. */
+    chartBarSoft: "#CFE2FB",
+    /** A change for the worse in the Insights summary (spent up, savings rate down). */
+    deltaBad: "#B02E2E",
   },
   dark: {
-    background: "#0B0B0D",
-    foreground: "#F4F4F6",
-    card: "#151518",
-    cardForeground: "#F4F4F6",
-    popover: "#1F1F25",
-    popoverForeground: "#F4F4F6",
-    primary: "#5B50F0",
-    primaryForeground: "#FFFFFF",
-    secondary: "#1F1F25",
-    secondaryForeground: "#F4F4F6",
-    muted: "#1F1F25",
-    mutedForeground: "#A3A5AD",
-    accent: "#1F1F25",
-    accentForeground: "#F4F4F6",
+    background: "#121110",
+    foreground: "#F4F1EA",
+    card: "#1C1B19",
+    cardForeground: "#F4F1EA",
+    popover: "#1C1B19",
+    popoverForeground: "#F4F1EA",
+    primary: "#FFD23F",
+    primaryForeground: "#111214",
+    secondary: "#262420",
+    secondaryForeground: "#F4F1EA",
+    muted: "#262420",
+    mutedForeground: "#B8B2A6",
+    placeholder: "#B8B2A6",
+    accent: "#262420",
+    accentForeground: "#F4F1EA",
     destructive: "#FF7A7A",
-    destructiveForeground: "#0B0B0D",
-    border: "#24242A",
-    input: "#24242A",
-    ring: "#8B83FF",
+    destructiveForeground: "#121110",
+    border: "#E8E3D8",
+    input: "#E8E3D8",
+    ring: "#FFD23F",
 
-    raised: "#1F1F25",
-    faint: "#6E7078",
-    track: "#24242A",
-    brand: "#8B83FF",
-    brandSoft: "#25233F",
-    brandText: "#A7A1FF",
-    brandStrong: "#A7A1FF",
+    ink: "#E8E3D8",
+    onAccent: "#111214",
+    hairline: "#2E2B27",
+    raised: "#262420",
+    faint: "#8A847A",
+    track: "#2E2B27",
+    brand: "#F4F1EA",
+    brandSoft: "#3A3218",
+    brandText: "#FFD23F",
+    brandStrong: "#F4F1EA",
     success: "#3DD68C",
-    successSoft: "#3DD68C24",
+    successSoft: "#3DD68C29",
     warning: "#F5B23D",
-    warningSoft: "#F5B23D24",
+    warningSoft: "#F5B23D29",
     warningStrong: "#F5B23D",
-    destructiveSoft: "#FF7A7A24",
-    destructiveStrong: "#FF7A7A",
-    tabBar: "#141417",
-    tabBarBorder: "#FFFFFF12",
-    tabInactive: "#8E9099",
-    fabGlow: "#5B50F0B3",
+    destructiveSoft: "#FF7A7A29",
+    destructiveStrong: "#FF8F8F",
+    tabBar: "#1C1B19",
+    tabBarBorder: "#E8E3D8",
+    tabInactive: "#B8B2A6",
 
-    field: "#1B1B20",
-    segmentOn: "#2C2C34",
-    grabber: "#3A3A42",
-    scrim: "#0000008C",
-    /** Not on the canvas in dark: one elevation step above the popover. */
-    snackbar: "#2A2A31",
-    snackbarForeground: "#F4F4F6",
-    snackbarMuted: "#A3A5AD",
-    snackbarAction: "#A7A1FF",
-    /** Snackbar tones (same in both schemes, the surface is dark): icon, countdown, badge. */
-    snackbarSuccess: "#3DD68C",
-    snackbarSuccessSoft: "#3DD68C29",
-    snackbarError: "#FF7A7A",
-    snackbarErrorSoft: "#FF7A7A29",
-    snackbarInfoSoft: "#A7A1FF29",
+    field: "#1C1B19",
+    segmentOn: "#FFD23F",
+    sheet: "#171614",
+    grabber: "#E8E3D8",
+    scrim: "#0000009E",
+    shadow: "#FFD23F",
+    shadowAccent: "#F4F1EA",
+    heroBg: "#1C1B19",
+    heroLine: "#FFD23F",
+    heroShadow: "#FFD23F",
+    heroForeground: "#F4F1EA",
+    primaryOnAccent: "#FFD23F",
+    lilac: "#1C1B19",
+    statusPill: "#262420",
+    statusPillForeground: "#B8B2A6",
+    trackStrong: "#2E2B27",
+    disabled: "#2A2722",
+    disabledForeground: "#8A847A",
+    disabledBorder: "#E8E3D840",
+    tonalDisabled: "#221F1B",
+    knob: "#F4F1EA",
+    selectedRow: "#FFD23F24",
 
-    borderStrong: "#3A3A42",
-    subtle: "#8E9099",
-    brandLine: "#3B3670",
+    snackbarForeground: "#F4F1EA",
+    snackbarTrack: "#F4F1EA14",
+    snackbarSuccess: "#12805C",
+    snackbarSuccessSoft: "#16342A",
+    snackbarError: "#B02E2E",
+    snackbarErrorSoft: "#3A1F1F",
+    snackbarInfo: "#2F6FE4",
+    snackbarInfoSoft: "#1E2A45",
+
+    borderStrong: "#E8E3D8",
+    subtle: "#9A9488",
+    brandLine: "#E8E3D8",
+
+    chartBar: "#F4F1EA",
+    chartBarLine: "#00000000",
+    chartBarSoft: "#2E2B27",
+    deltaBad: "#F5B23D",
   },
 } as const satisfies Record<"light" | "dark", Record<string, string>>;

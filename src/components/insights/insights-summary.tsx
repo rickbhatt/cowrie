@@ -28,7 +28,7 @@ export function InsightsSummary({
   const needsIncome = !finished && summary.incomePaise === 0;
 
   return (
-    <Card className="gap-[18px] p-[18px]">
+    <Card variant="elevated" className="gap-[18px] p-[18px]">
       <View className="flex-row flex-wrap gap-y-[18px]">
         {items.map((item) => (
           <View
@@ -39,12 +39,12 @@ export function InsightsSummary({
               .join(", ")}
             className="w-1/2 gap-1 pr-3"
           >
-            <Text className="text-xs font-bold text-muted-foreground">
+            <Text className="text-[13px] font-bold text-muted-foreground">
               {item.label}
             </Text>
             <Text
               className={cn(
-                "text-2xl font-extrabold tracking-[-0.6px] tabular-nums",
+                "text-[26px] font-extrabold tracking-[-0.6px] tabular-nums",
                 item.tone === "muted" ? "text-subtle" : TONE_TEXT[item.tone],
               )}
               numberOfLines={1}
@@ -55,7 +55,7 @@ export function InsightsSummary({
             {item.delta ? (
               <Text
                 className={cn(
-                  "text-xs font-bold tabular-nums",
+                  "text-[13px] font-bold tabular-nums",
                   TONE_TEXT[item.delta.tone],
                 )}
                 numberOfLines={1}
@@ -66,7 +66,7 @@ export function InsightsSummary({
           </View>
         ))}
       </View>
-      <View className="gap-3 border-t border-border pt-3">
+      <View className="gap-3 border-t border-hairline pt-3">
         <View className="flex-row items-center gap-2">
           {finished ? (
             <Badge
@@ -76,13 +76,13 @@ export function InsightsSummary({
               Finished
             </Badge>
           ) : null}
-          <Text className="min-w-0 flex-1 text-xs font-semibold text-muted-foreground">
+          <Text className="min-w-0 flex-1 text-[13px] font-semibold text-muted-foreground">
             {summaryFootnote(summary, previous !== null)}
           </Text>
         </View>
         {needsIncome ? (
           <Button
-            variant="tonal"
+            variant="lilac"
             className="rounded-button"
             labelClassName="text-[15px] font-extrabold"
             onPress={onAddIncome}

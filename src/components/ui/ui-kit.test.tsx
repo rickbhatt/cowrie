@@ -146,7 +146,7 @@ describe("SnackbarHost", () => {
       });
     });
     expect(screen.getByText("Expense deleted")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Undo" }));
+    await fireEvent.press(screen.getByText("Undo"));
     expect(onUndo).toHaveBeenCalledTimes(1);
 
     await act(async () => {

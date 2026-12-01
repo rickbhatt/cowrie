@@ -1,51 +1,44 @@
-import type { CategoryColor, ColorScheme } from "@/types";
+import type { CategoryColor, ColorScheme, CategoryTone } from "@/types";
 
 import { COLORS } from "./colors";
 
 /**
- * Category hues from the design canvas. Each category owns one hue, used for its icon tile,
- * chart segment and chips. Light mode: `base` on a `soft` tint. Dark mode: the brighter `dark`
- * tone, with the tile filled by that tone at 14% alpha.
+ * Category hues from the design canvas (NB boards). Each category owns one hue:
+ * - `solid`: its tile fill, chart segment, bar and legend dot (same in both schemes);
+ * - `glyph`: the icon on the solid tile, white or ink, whichever passes 4.5:1;
+ * - `pastel`: the selected chip's tint in light mode.
  *
  * Keys are hue names (stored in `categories.color`), so a user-made category can pick any of
  * them. The comment on each is the default category that uses it.
  */
 export const CATEGORY_COLORS = {
-  orange: { base: "#D9622B", dark: "#FF9A62", soft: "#FDEEE4" }, // Food & Dining
-  teal: { base: "#0F7F7F", dark: "#3CCFCF", soft: "#DFF3F3" }, // Groceries
-  blue: { base: "#2F6FE4", dark: "#6E9BFF", soft: "#E5EDFC" }, // Transport
-  violet: { base: "#6E4FE8", dark: "#A28CFF", soft: "#EEE9FE" }, // Rent
-  amber: { base: "#A87F00", dark: "#F2C94C", soft: "#FBF3D9" }, // Bills & Utilities
-  pink: { base: "#D23F80", dark: "#FF7FB6", soft: "#FCE6EF" }, // Shopping
-  cyan: { base: "#0C87B0", dark: "#4FC3EA", soft: "#E0F3FA" }, // Health
-  purple: { base: "#A43FC6", dark: "#D88CF2", soft: "#F6E7FB" }, // Entertainment
-  indigo: { base: "#4F5AA6", dark: "#9AA4F0", soft: "#E8EAF6" }, // Subscriptions
+  orange: { solid: "#F26B2A", glyph: "#111214", pastel: "#FFD9C2" }, // Food & Dining
+  teal: { solid: "#0B7A6F", glyph: "#FFFFFF", pastel: "#C4EEEA" }, // Groceries
+  blue: { solid: "#2F6FE4", glyph: "#FFFFFF", pastel: "#CFE0FF" }, // Transport
+  violet: { solid: "#6B46E5", glyph: "#FFFFFF", pastel: "#DDD3FF" }, // Rent
+  amber: { solid: "#F2B705", glyph: "#111214", pastel: "#FFEAA6" }, // Bills & Utilities
+  pink: { solid: "#E0458A", glyph: "#111214", pastel: "#FFD3E6" }, // Shopping
+  cyan: { solid: "#38B6F0", glyph: "#111214", pastel: "#C7EDFA" }, // Health
+  purple: { solid: "#B5179E", glyph: "#FFFFFF", pastel: "#F0D4FA" }, // Entertainment
+  indigo: { solid: "#46507A", glyph: "#FFFFFF", pastel: "#DADFF7" }, // Subscriptions / Misc
 } as const;
 
 export const CATEGORY_COLOR_KEYS = Object.keys(
   CATEGORY_COLORS,
 ) as CategoryColor[];
 
-/** 14% alpha, as an 8-digit hex suffix. */
-const DARK_SOFT_ALPHA = "24";
-
 export function isCategoryColor(value: string): value is CategoryColor {
   return Object.hasOwn(CATEGORY_COLORS, value);
 }
 
 /**
- * The foreground (icon, chart segment) and soft tile colour for a category in a scheme.
- * An unknown key (e.g. a bad DB value) falls back to neutral tokens instead of throwing.
+ * A category's tones. The hues are the same in both schemes; `scheme` only picks the neutral
+ * fallback for an unknown key (e.g. a bad DB value), so it never throws.
  */
-export function categoryColor(
-  key: string,
-  scheme: ColorScheme,
-): { fg: string; soft: string } {
+export function categoryColor(key: string, scheme: ColorScheme): CategoryTone {
   if (!isCategoryColor(key)) {
-    return { fg: COLORS[scheme].mutedForeground, soft: COLORS[scheme].raised };
+    const c = COLORS[scheme];
+    return { solid: c.raised, glyph: c.mutedForeground, pastel: c.raised };
   }
-  const hue = CATEGORY_COLORS[key];
-  return scheme === "dark"
-    ? { fg: hue.dark, soft: hue.dark + DARK_SOFT_ALPHA }
-    : { fg: hue.base, soft: hue.soft };
+  return CATEGORY_COLORS[key];
 }

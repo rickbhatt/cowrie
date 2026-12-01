@@ -6,7 +6,13 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Text as SvgText,
+  TSpan,
+} from "react-native-svg";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
@@ -15,19 +21,30 @@ import { cycleAxisLabels } from "@/domain/dates";
 import { formatINRCompact } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ICONS, useThemeColors } from "@/theme";
+import { ICONS, useColorScheme, useThemeColors } from "@/theme";
 import type { Cycle, CycleTrendPoint, Point } from "@/types";
 
-import { axisLabelPlacement, smoothPath, spreadX } from "./chart-math";
+import {
+  axisLabelLines,
+  axisLabelPlacement,
+  linePath,
+  spreadX,
+} from "./chart-math";
 import { trendIncomeLabel, trendSpentLabel } from "./labels";
 import { InsightsSection } from "./section";
 
-/** Chart height, the baseline and the height values can reach (canvas: 180 / 150 / 140). */
-const HEIGHT = 180;
-const BASELINE = 150;
-const PLOT = 140;
+/**
+ * The plot is 190 high with its baseline at 180 and values reaching 168 above it (canvas).
+ * The cycle labels (12 px; a month span over two lines, "Oct –" / "Nov") sit 10 below it.
+ */
+const PLOT_HEIGHT = 190;
+const BASELINE = 180;
+const PLOT = 168;
+const LABEL_FONT = 12;
+const LABEL_LINE = 15;
+const LABEL_Y = PLOT_HEIGHT + 10 + LABEL_FONT;
 /** Inset of the first and last points from the sides. */
-const PAD_X = 12;
+const PAD_X = 8;
 const FONT = "Manrope";
 /** How long the lines take to draw across (canvas: left → right). */
 const DRAW_MS = 800;
@@ -54,6 +71,7 @@ export function CycleTrendChart({
   playKey?: string;
 }) {
   const colors = useThemeColors();
+  const light = useColorScheme() === "light";
   const [width, setWidth] = useState(0);
   // The lines and points are revealed left → right once the width is known and
   // `play` is on; the baseline and the cycle labels under it are there from the start.
@@ -83,6 +101,9 @@ export function CycleTrendChart({
   const y = (paise: number) => BASELINE - (paise / top) * PLOT;
   const xs = spreadX(points.length, width, PAD_X);
   const axisLabels = cycleAxisLabels(points.map((p) => p.cycle));
+  const labelLines = axisLabels.map(axisLabelLines);
+  const lineCount = Math.max(1, ...labelLines.map((l) => l.length));
+  const chartHeight = LABEL_Y + (lineCount - 1) * LABEL_LINE + 4;
 
   const income: Point[] = points.map((p, i) => [xs[i], y(p.incomePaise)]);
   const spent: Point[] = points.map((p, i) => [xs[i], y(spentAt(p))]);
@@ -121,18 +142,18 @@ export function CycleTrendChart({
             }}
             className="flex-row items-center gap-0.5"
           >
-            <Text className="text-[13px] font-extrabold text-brand-strong">
+            <Text className="text-[15px] font-extrabold text-brand-text">
               All cycles
             </Text>
             <DynamicIcon
               {...ICONS.chevronRight}
-              size={14}
-              className="text-brand-strong"
+              size={15}
+              className="text-brand-text"
             />
           </StyledPressableScale>
         ) : null
       }
-      className="gap-3"
+      className="gap-2.5"
     >
       <View
         accessible
@@ -141,10 +162,10 @@ export function CycleTrendChart({
         onLayout={(e: LayoutChangeEvent) =>
           setWidth(e.nativeEvent.layout.width)
         }
-        style={{ height: HEIGHT }}
+        style={{ height: chartHeight }}
       >
         {measured ? (
-          <Svg width={width} height={HEIGHT}>
+          <Svg width={width} height={chartHeight}>
             <Line
               x1={0}
               y1={BASELINE}
@@ -159,14 +180,22 @@ export function CycleTrendChart({
                 <SvgText
                   key={`label-${p.cycle.id}`}
                   x={place.x}
-                  y={172}
+                  y={LABEL_Y}
                   textAnchor={place.anchor}
-                  fontSize={10}
-                  fontWeight="700"
+                  fontSize={LABEL_FONT}
+                  fontWeight="400"
                   fontFamily={FONT}
-                  fill={colors.mutedForeground}
+                  fill={colors.foreground}
                 >
-                  {axisLabels[i]}
+                  {labelLines[i].map((line, l) => (
+                    <TSpan
+                      key={line}
+                      x={place.x}
+                      dy={l === 0 ? 0 : LABEL_LINE}
+                    >
+                      {line}
+                    </TSpan>
+                  ))}
                 </SvgText>
               );
             })}
@@ -175,22 +204,24 @@ export function CycleTrendChart({
         {measured ? (
           <Animated.View
             className="absolute top-0 left-0 overflow-hidden"
-            style={[{ height: HEIGHT }, revealStyle]}
+            style={[{ height: chartHeight }, revealStyle]}
           >
-            <Svg width={width} height={HEIGHT}>
+            <Svg width={width} height={chartHeight}>
               <Path
-                d={smoothPath(income)}
+                d={linePath(income)}
                 fill="none"
                 stroke={colors.success}
                 strokeWidth={2.5}
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
               <Path
-                d={smoothPath(solid)}
+                d={linePath(solid)}
                 fill="none"
                 stroke={colors.brand}
                 strokeWidth={2.5}
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
               {dashed ? (
                 <Path
@@ -199,25 +230,31 @@ export function CycleTrendChart({
                   stroke={colors.brand}
                   strokeWidth={2.5}
                   strokeLinecap="round"
-                  strokeDasharray="4 5"
+                  strokeDasharray="5 5"
                 />
               ) : null}
-              {points.map((p, i) => (
-                <Circle
-                  key={p.cycle.id}
-                  cx={spent[i][0]}
-                  cy={spent[i][1]}
-                  r={3.5}
-                  fill={colors.card}
-                  stroke={colors.brand}
-                  strokeWidth={2}
-                />
-              ))}
+              {points.map((p, i) => {
+                // Light: every point is white with an ink ring. Dark: the running cycle is the
+                // only point in the yellow accent.
+                const current =
+                  !light && Boolean(dashed) && i === points.length - 1;
+                return (
+                  <Circle
+                    key={p.cycle.id}
+                    cx={spent[i][0]}
+                    cy={spent[i][1]}
+                    r={current || light ? 4.5 : 3.5}
+                    fill={current ? colors.primary : colors.card}
+                    stroke={current ? colors.onAccent : colors.brand}
+                    strokeWidth={current ? 1.5 : 2}
+                  />
+                );
+              })}
             </Svg>
           </Animated.View>
         ) : null}
       </View>
-      <View className="flex-row flex-wrap gap-x-4 gap-y-1.5">
+      <View className="flex-row flex-wrap gap-x-4 gap-y-1.5 pt-1">
         <LegendItem
           dotClassName="bg-success"
           textClassName="text-success"
@@ -225,7 +262,7 @@ export function CycleTrendChart({
         />
         <LegendItem
           dotClassName="bg-brand"
-          textClassName="text-brand-strong"
+          textClassName="text-brand-text"
           label={spentLabel}
         />
       </View>
@@ -245,9 +282,9 @@ function LegendItem({
 }) {
   return (
     <View className="flex-row items-center gap-1.5">
-      <View className={cn("size-2.5 rounded-full", dotClassName)} />
+      <View className={cn("size-[9px] rounded-full", dotClassName)} />
       <Text
-        className={cn("text-xs font-extrabold tabular-nums", textClassName)}
+        className={cn("text-sm font-extrabold tabular-nums", textClassName)}
       >
         {label}
       </Text>

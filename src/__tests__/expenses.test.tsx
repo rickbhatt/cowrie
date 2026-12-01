@@ -178,6 +178,7 @@ beforeEach(() => {
   useExpenseFiltersStore.setState({
     search: "",
     filters: NO_FILTERS,
+    draft: NO_FILTERS,
     sheet: null,
   });
   useSnackbarStore.setState({ current: null });
@@ -265,16 +266,31 @@ describe("Expenses", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Payment" }));
     expect(filters().sheet).toBe("payment");
     await fireEvent.press(screen.getByRole("checkbox", { name: "UPI" }));
+    // The list waits for "Show …"; the button counts what the choice would show.
+    expect(rowTitles()).toHaveLength(5);
+    expect(screen.getByText("5 expenses")).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getAllByRole("button", { name: "Show 3 expenses" })[0],
+    );
+    expect(filters().sheet).toBeNull();
     expect(rowTitles()).toEqual(["Rapido ride", "Swiggy order", "Metro card"]);
     expect(screen.getByText("3 expenses · filtered")).toBeOnTheScreen();
-    expect(screen.getAllByText("Show 3 expenses").length).toBeGreaterThan(0);
 
+    await act(async () => filters().openSheet("category"));
     await fireEvent.press(
       screen.getByRole("checkbox", { name: transport.name }),
     );
+    expect(rowTitles()).toHaveLength(3);
+    await fireEvent.press(
+      screen.getAllByRole("button", { name: "Show 2 expenses" })[0],
+    );
     expect(rowTitles()).toEqual(["Rapido ride", "Metro card"]);
 
-    await act(async () => filters().setAmountRange(10_000, null));
+    await act(async () => {
+      filters().openSheet("amount");
+      filters().setAmountRange(10_000, null);
+      filters().apply();
+    });
     expect(rowTitles()).toEqual(["Metro card"]);
     expect(
       screen.getByRole("button", { name: "Amount filter: ₹100+" }),
@@ -299,17 +315,65 @@ describe("Expenses", () => {
     expect(screen.getByText("5 expenses")).toBeOnTheScreen();
   });
 
+  it("drops filter choices when the sheet closes without Show", async () => {
+    await setup();
+    seedCanvasList();
+    await renderExpenses();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Payment" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "UPI" }));
+    await act(async () => filters().closeSheet());
+    expect(rowTitles()).toHaveLength(5);
+    expect(filters().filters).toEqual(NO_FILTERS);
+  });
+
   it("filters by an amount typed into the Amount sheet", async () => {
     await setup();
     seedCanvasList();
     await renderExpenses();
 
+    await act(async () => filters().openSheet("amount"));
     await fireEvent.changeText(screen.getByLabelText("Min amount"), "420");
     await fireEvent.changeText(screen.getByLabelText("Max amount"), "1,000");
+    expect(rowTitles()).toHaveLength(5);
+    await fireEvent.press(
+      screen.getAllByRole("button", { name: "Show 2 expenses" })[0],
+    );
     expect(rowTitles()).toEqual(["Swiggy order", "Metro card"]);
     expect(
       screen.getByRole("button", { name: "Amount filter: ₹420 – ₹1,000" }),
     ).toBeOnTheScreen();
+  });
+
+  it("shows the min-over-max error after typing pauses and blocks Show", async () => {
+    jest.useFakeTimers();
+    try {
+      await setup();
+      seedCanvasList();
+      await renderExpenses();
+
+      await act(async () => filters().openSheet("amount"));
+      await fireEvent.changeText(screen.getByLabelText("Min amount"), "500");
+      await fireEvent.changeText(screen.getByLabelText("Max amount"), "1");
+      expect(screen.queryByText("Min is more than max")).toBeNull();
+      // "Show …" is off straight away, before the error appears (the Amount sheet renders last).
+      const show = () =>
+        screen.getAllByRole("button", { name: "No matches" }).at(-1)!;
+      expect(show()).toBeDisabled();
+
+      await act(async () => jest.advanceTimersByTime(649));
+      expect(screen.queryByText("Min is more than max")).toBeNull();
+      await act(async () => jest.advanceTimersByTime(1));
+      expect(screen.getByText("Min is more than max")).toBeOnTheScreen();
+      await fireEvent.press(show());
+      expect(filters().sheet).toBe("amount");
+      expect(filters().filters).toEqual(NO_FILTERS);
+
+      await fireEvent.changeText(screen.getByLabelText("Max amount"), "1,000");
+      expect(screen.queryByText("Min is more than max")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("opens an expense's details from its row", async () => {

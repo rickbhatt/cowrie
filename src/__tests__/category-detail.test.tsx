@@ -108,10 +108,13 @@ describe("Category drill-down", () => {
       ),
     ).toBeOnTheScreen();
     expect(
-      screen.getByLabelText(/^Spending in Food & Dining by cycle: /),
+      screen.getByLabelText(
+        /^Spending in Food & Dining over the last \d+ cycles: /,
+      ),
     ).toBeOnTheScreen();
-    expect(screen.getByText("Sep–Oct")).toBeOnTheScreen();
-    expect(screen.getByText("Oct–Nov")).toBeOnTheScreen();
+    // Month spans sit over two lines ("Sep –" / "Oct").
+    expect(screen.getByText("Sep –\nOct")).toBeOnTheScreen();
+    expect(screen.getByText("Oct –\nNov")).toBeOnTheScreen();
 
     expect(screen.getByText("Newest first")).toBeOnTheScreen();
     expect(screen.getByText("Chai")).toBeOnTheScreen();

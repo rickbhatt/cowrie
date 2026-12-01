@@ -118,6 +118,13 @@ async function setup() {
   return data;
 }
 
+/** Turns the `dark_mode` flag on, which shows Settings → Appearance. */
+function enableDarkMode(data: Awaited<ReturnType<typeof setupData>>) {
+  data.raw.exec(
+    "INSERT OR REPLACE INTO settings (key, value) VALUES ('dark_mode', 'true')",
+  );
+}
+
 async function renderScreen(Screen: () => React.ReactNode = Settings) {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -138,7 +145,7 @@ beforeEach(() => {
 
 describe("Settings hub", () => {
   it("sums up each section", async () => {
-    await setup();
+    enableDarkMode(await setup());
     setCycleBudget(getCycleForDate(mockToday)!.id, 3_000_000);
     addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
     await renderScreen();
@@ -158,7 +165,7 @@ describe("Settings hub", () => {
   });
 
   it("opens each section's screen", async () => {
-    await setup();
+    enableDarkMode(await setup());
     await renderScreen();
 
     for (const [title, href] of [
@@ -171,6 +178,17 @@ describe("Settings hub", () => {
       await fireEvent.press(screen.getByText(title));
       expect(mockPush).toHaveBeenLastCalledWith(href);
     }
+  });
+
+  it("hides Appearance while the dark_mode flag is off", async () => {
+    const data = await setup();
+    data.raw.exec(
+      "INSERT OR REPLACE INTO settings (key, value) VALUES ('dark_mode', 'false')",
+    );
+    await renderScreen();
+
+    expect(screen.getByText("Backup & restore")).toBeOnTheScreen();
+    expect(screen.queryByText("Appearance")).toBeNull();
   });
 });
 
@@ -271,12 +289,13 @@ describe("Cycle end date sheet", () => {
     expect(listCycles()).toHaveLength(3);
   });
 
-  it("saves nothing when the end is unchanged", async () => {
+  it("keeps Save disabled until the end changes", async () => {
     await setup();
     const before = listCycles();
     await renderScreen(CycleSettings);
 
     await fireEvent.press(screen.getByText("Change end date"));
+    expect(screen.getByText("Save")).toBeDisabled();
     await fireEvent.press(screen.getByText("Save"));
     expect(listCycles()).toEqual(before);
     expect(useSnackbarStore.getState().current).toBeNull();

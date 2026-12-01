@@ -29,7 +29,7 @@ export function SaveButton({
     >
       {saved ? (
         <Animated.View entering={CHECK_IN}>
-          <DynamicIcon {...ICONS.check} size={26} />
+          <DynamicIcon {...ICONS.checkBold} size={26} />
         </Animated.View>
       ) : (
         children

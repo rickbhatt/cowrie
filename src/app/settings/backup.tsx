@@ -53,7 +53,8 @@ function showError(error: unknown, fallback: string) {
 /**
  * Settings → Backup & restore: back up to the connected Google account's Drive (now, or
  * daily on its own), restore from it, or delete the backup. Without an account it offers
- * to connect one; connecting looks for a backup to restore, like WhatsApp.
+ * to connect one; connecting looks for a backup to restore, like WhatsApp, and otherwise
+ * starts the first backup.
  */
 export default function BackupSettings() {
   const router = useRouter();
@@ -82,8 +83,8 @@ export default function BackupSettings() {
       const connected = await connectGoogleAccount();
       if (!connected) return;
       setAccount(connected);
-      // A phone that hasn't backed up, restored or skipped yet looks for a backup first.
-      openFindBackup(router, { offerBackup: true });
+      // Restore or skip an old phone's backup first; otherwise the first backup just starts.
+      openFindBackup(router, { afterConnect: true });
     } catch (error) {
       showError(error, "Couldn’t connect your Google account. Try again.");
     } finally {
@@ -217,7 +218,7 @@ export default function BackupSettings() {
             <Text>{running ? "Backing up…" : "Back up now"}</Text>
           </Button>
           <Button
-            variant="tonal"
+            variant="lilac"
             size="action"
             className="flex-1"
             disabled={disabled}

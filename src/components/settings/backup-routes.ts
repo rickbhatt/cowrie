@@ -6,13 +6,17 @@ type Router = ReturnType<typeof useRouter>;
 
 /**
  * Opens Restore for a backup found on Drive. `replace` swaps out the current screen (the
- * Drive check), so Restore is never stacked on it.
+ * Drive check), so Restore is never stacked on it. `required` (right after connecting) means
+ * the user must restore or skip: no Back, and Android's back twice exits the app.
  */
 export function openRestore(
   router: Router,
   file: DriveFile,
   accountEmail: string,
-  { replace = false }: { replace?: boolean } = {},
+  {
+    replace = false,
+    required = false,
+  }: { replace?: boolean; required?: boolean } = {},
 ): void {
   const route = {
     pathname: "/settings/restore",
@@ -22,6 +26,7 @@ export function openRestore(
       size: String(file.size),
       modifiedTime: file.modifiedTime.toISOString(),
       accountEmail,
+      ...(required ? { required: "1" } : {}),
     } satisfies RestoreParams,
   } as const;
   if (replace) router.replace(route);
@@ -40,14 +45,15 @@ export function fileFromParams(params: RestoreParams): DriveFile {
 
 /**
  * Opens the full-screen Drive check: it hands over to Restore if a backup is found, or says
- * there's none. With `offerBackup` (right after connecting), "none" offers to back up now.
+ * there's none. With `afterConnect`, a backup this phone doesn't own must be restored or
+ * skipped; otherwise the screen closes and the first backup starts on its own.
  */
 export function openFindBackup(
   router: Router,
-  { offerBackup = false }: { offerBackup?: boolean } = {},
+  { afterConnect = false }: { afterConnect?: boolean } = {},
 ): void {
   router.push({
     pathname: "/settings/find-backup",
-    params: offerBackup ? { offerBackup: "1" } : {},
+    params: afterConnect ? { afterConnect: "1" } : {},
   });
 }

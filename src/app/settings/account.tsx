@@ -1,10 +1,9 @@
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
-import { openFindBackup } from "@/components/settings/backup-routes";
 import {
   SettingsFootnote,
   SettingsPage,
@@ -24,9 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import {
   BackupError,
-  connectGoogleAccount,
   disconnectGoogleAccount,
-  getDriveBackupState,
   getGoogleAccount,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
@@ -36,7 +33,8 @@ import type { GoogleAccount } from "@/types";
 
 /**
  * Settings → Backup & restore → Google account: who backups go to, and Disconnect (signs out
- * and revokes Drive access; the backup on Drive stays). Without an account, Connect.
+ * and revokes Drive access; the backup on Drive stays). Disconnecting goes back to Backup &
+ * restore, which offers to connect again.
  */
 export default function AccountSettings() {
   const router = useRouter();
@@ -67,44 +65,36 @@ export default function AccountSettings() {
     });
   };
 
-  const connect = async () => {
-    setBusy(true);
-    try {
-      const connected = await connectGoogleAccount();
-      if (!connected) return;
-      setAccount(connected);
-      showSnackbar({ message: "Google account connected", tone: "success" });
-      if (!getDriveBackupState().fileId) {
-        openFindBackup(router, { offerBackup: true });
-      }
-    } catch (error) {
-      fail(error);
-    } finally {
-      setBusy(false);
-    }
-  };
+  // Without an account this page has nothing to show: Backup & restore offers to connect.
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/settings/backup");
+  }, [router]);
+
+  useEffect(() => {
+    if (account === null) leave();
+  }, [account, leave]);
 
   const disconnect = async () => {
     setConfirmDisconnect(false);
     setBusy(true);
     try {
       await disconnectGoogleAccount();
-      setAccount(null);
       showSnackbar({ message: "Google account disconnected", tone: "success" });
+      setAccount(null);
     } catch (error) {
       fail(error);
-    } finally {
       setBusy(false);
     }
   };
 
   return (
     <SettingsPage title="Google account">
-      {account === undefined ? (
+      {!account ? (
         <View className="items-center py-16">
           <ActivityIndicator color={colors.brand} />
         </View>
-      ) : account ? (
+      ) : (
         <>
           <Card className="flex-row items-center gap-3.5">
             {account.photo ? (
@@ -140,10 +130,6 @@ export default function AccountSettings() {
             Disconnect
           </Button>
         </>
-      ) : (
-        <Button size="action" disabled={busy} onPress={connect}>
-          {busy ? "Connecting…" : "Connect Google account"}
-        </Button>
       )}
       <SettingsFootnote>
         A Google account is only used to back up and restore. Cowrie keeps

@@ -1,9 +1,13 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
-import { StatusScreen, useBlockBack } from "@/components/settings/backup-parts";
+import {
+  StatusScreen,
+  useBackTwiceToExit,
+  useBlockBack,
+} from "@/components/settings/backup-parts";
 import { fileFromParams } from "@/components/settings/backup-routes";
 import { backupTimeLabel, fileSizeLabel } from "@/components/settings/labels";
 import { restartApp } from "@/components/settings/restart-app";
@@ -39,17 +43,20 @@ const RESTART_AFTER_FAILURE_MS = 2000;
  * A backup found on Drive (after connecting an account, or from Backup & restore). Restore
  * brings it in, keeping the data on this phone, and restarts. Skip hands the Drive file to
  * this phone, so its next backup replaces it, like WhatsApp's prompt. Going back decides
- * later: until then this phone won't back up over it.
+ * later: until then this phone won't back up over it. Right after connecting (`required`)
+ * there's no going back: Restore or Skip, or Android's back twice to exit the app.
  */
 export default function RestoreBackup() {
   const router = useRouter();
   const colors = useThemeColors();
   const params = useLocalSearchParams<RestoreParams>();
   const file = fileFromParams(params);
+  const required = params.required === "1";
   const [restoring, setRestoring] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
 
   useBlockBack(restoring);
+  useBackTwiceToExit(required && !restoring);
 
   const restart = () =>
     void restartApp({ background: colors.background, spinner: colors.brand });
@@ -102,7 +109,9 @@ export default function RestoreBackup() {
   }
 
   return (
-    <SettingsPage title="Restore backup">
+    <SettingsPage title="Restore backup" back={!required}>
+      {/* iOS has no back button to catch; its swipe back is turned off instead. */}
+      <Stack.Screen options={{ gestureEnabled: !required }} />
       <Card>
         <View className="flex-row items-center gap-2">
           <DynamicIcon {...ICONS.cloud} size={20} className="text-brand" />

@@ -11,7 +11,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
-import { ICONS } from "@/theme";
+import { ICONS, useColorScheme } from "@/theme";
 import type { CycleListItem } from "@/types";
 
 import { cyclePickerSubtitle, cycleSpentCaption } from "./labels";
@@ -28,8 +28,11 @@ function CycleRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const light = useColorScheme() === "light";
   const dates = formatDateRange(item.cycle.startDate, item.cycle.endDate);
   const caption = cycleSpentCaption(item.spentPaise, item.spentOfIncome);
+  // Red once spending passed the income, as in Cycle history.
+  const over = item.spentOfIncome !== null && item.spentOfIncome > 1;
   return (
     <StyledPressableScale
       accessibilityRole="radio"
@@ -37,8 +40,15 @@ function CycleRow({
       accessibilityLabel={`${dates}${item.isCurrent ? ", current cycle" : ""}. ${caption}`}
       onPress={onPress}
       className={cn(
-        "min-h-11 flex-row items-center gap-3 rounded-2xl p-3",
-        selected && "bg-brand-soft",
+        "min-h-11 flex-row items-center gap-3 p-3",
+        light
+          ? // A selected list item, not a button: soft yellow, ink outline, no shadow. Every
+            // row keeps a 1.5 px outline (transparent when not selected) so nothing shifts.
+            cn(
+              "rounded-[14px] border-[1.5px]",
+              selected ? "border-ink bg-brand-soft" : "border-transparent",
+            )
+          : cn("rounded-2xl", selected && "bg-brand-soft"),
       )}
     >
       <View className="flex-1 gap-[3px]">
@@ -47,39 +57,63 @@ function CycleRow({
             {dates}
           </Text>
           {item.isCurrent ? (
-            <View className="rounded-full bg-card px-2 py-0.5">
-              <Text className="text-[11px] font-extrabold text-brand-strong">
+            <View
+              className={cn(
+                "rounded-full bg-card",
+                light ? "px-2 py-[3px]" : "px-2 py-0.5",
+              )}
+            >
+              <Text
+                className={cn(
+                  "font-extrabold",
+                  light
+                    ? "text-xs text-foreground"
+                    : "text-[11px] text-brand-strong",
+                )}
+              >
                 Current
               </Text>
             </View>
           ) : null}
         </View>
-        <Text className="text-xs font-semibold text-muted-foreground tabular-nums">
+        <Text
+          className={cn(
+            "text-xs text-muted-foreground tabular-nums",
+            light && selected ? "font-bold" : "font-semibold",
+          )}
+        >
           {caption}
         </Text>
       </View>
-      <ProgressBar
-        size="sm"
-        value={item.spentOfIncome ?? 0}
-        // Red once spending passed the income, as in Cycle history.
-        fillClassName={
-          item.spentOfIncome !== null && item.spentOfIncome > 1
-            ? "bg-destructive"
-            : "bg-brand"
-        }
-        className="w-11"
-      />
+      {light ? (
+        // 44 × 8: the selected row's bar is outlined on white, the others sit on the track.
+        // Ink fill, red once spending passed the income (the bar is spent ÷ income).
+        <ProgressBar
+          size={selected ? "miniOutlined" : "mini"}
+          value={item.spentOfIncome ?? 0}
+          fillClassName={over ? "bg-destructive" : "bg-ink"}
+          className="w-11"
+        />
+      ) : (
+        <ProgressBar
+          size="sm"
+          value={item.spentOfIncome ?? 0}
+          fillClassName={over ? "bg-destructive" : "bg-brand"}
+          className="w-11"
+        />
+      )}
       <View
         className={cn(
           "size-[22px] items-center justify-center rounded-full",
-          selected ? "bg-brand" : "border-2 border-border-strong",
+          "border-[1.5px]",
+          selected ? "border-brand bg-brand" : "border-border-strong",
         )}
       >
         {selected ? (
           <DynamicIcon
             {...ICONS.check}
             size={14}
-            className="text-primary-foreground"
+            className="text-background"
           />
         ) : null}
       </View>
@@ -103,6 +137,7 @@ export function CyclePickerSheet() {
   const items = useCycleList(today, CYCLE_PICKER_LIMIT);
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const select = useSelectedCycleStore((s) => s.select);
+  const light = useColorScheme() === "light";
 
   // A selection that's gone (or older than the list) falls back to the current cycle,
   // as Home does.
@@ -125,7 +160,7 @@ export function CyclePickerSheet() {
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Cycles"
-        className="-mx-1 gap-1"
+        className={cn("-mx-1", light ? "gap-1.5" : "gap-1")}
       >
         {items.map((item) => (
           <CycleRow

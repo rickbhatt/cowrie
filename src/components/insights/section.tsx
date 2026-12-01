@@ -12,31 +12,42 @@ export const TONE_TEXT: Record<Tone, string> = {
   success: "text-success",
   warning: "text-warning",
   destructive: "text-destructive",
+  bad: "text-delta-bad",
   muted: "text-muted-foreground",
 };
 
-/** An Insights card: r24, 18 padding, a 16 heading with an optional caption and trailing. */
+/**
+ * An Insights card: r18, 20 padding, a 20 heading over an optional 14 caption (2 apart), and
+ * an optional trailing item lined up with the heading's bottom (or top, with `alignTrailing`).
+ */
 export function InsightsSection({
   title,
   caption,
   trailing,
+  alignTrailing = "end",
   children,
   className,
 }: {
   title?: string;
   caption?: string | null;
   trailing?: ReactNode;
+  alignTrailing?: "start" | "end";
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <Card className={cn("gap-4 p-[18px]", className)}>
+    <Card className={cn("gap-4 p-5", className)}>
       {title ? (
-        <View className="flex-row items-end justify-between gap-3">
-          <View className="min-w-0 shrink gap-1.5">
-            <Text variant="section">{title}</Text>
+        <View
+          className={cn(
+            "flex-row justify-between gap-2",
+            alignTrailing === "start" ? "items-start" : "items-end",
+          )}
+        >
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="text-xl font-extrabold">{title}</Text>
             {caption ? (
-              <Text className="text-xs font-semibold text-muted-foreground">
+              <Text className="text-sm font-medium text-muted-foreground">
                 {caption}
               </Text>
             ) : null}

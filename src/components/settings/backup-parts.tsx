@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { showSnackbar, useSnackbarStore } from "@/stores/snackbar.store";
 import { useThemeColors } from "@/theme";
 import type { DynamicIconProps } from "@/types";
 
@@ -90,5 +91,48 @@ export function useBlockBack(blocked: boolean): void {
       );
       return () => subscription.remove();
     }, [blocked]),
+  );
+}
+
+/** How soon a second back press must follow the first to exit. */
+export const BACK_TO_EXIT_WINDOW_MS = 2000;
+
+/**
+ * While `enabled`, Android's hardware back doesn't leave the screen: the first press says
+ * "Press back again to exit" and a second press within the window closes the app.
+ */
+export function useBackTwiceToExit(enabled: boolean): void {
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled) return;
+      let firstPressAt = 0;
+      let hint: number | null = null;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const hideHint = () => {
+        if (hint !== null) useSnackbarStore.getState().hide(hint);
+        hint = null;
+      };
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          const now = Date.now();
+          if (now - firstPressAt < BACK_TO_EXIT_WINDOW_MS) {
+            hideHint();
+            BackHandler.exitApp();
+            return true;
+          }
+          firstPressAt = now;
+          hint = showSnackbar({ message: "Press back again to exit" });
+          clearTimeout(timer);
+          timer = setTimeout(hideHint, BACK_TO_EXIT_WINDOW_MS);
+          return true;
+        },
+      );
+      return () => {
+        clearTimeout(timer);
+        hideHint();
+        subscription.remove();
+      };
+    }, [enabled]),
   );
 }

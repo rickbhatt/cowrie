@@ -13,6 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -23,32 +24,29 @@ import {
 import { ICONS } from "@/theme";
 import type { AppIcon, Snackbar as SnackbarData, SnackbarTone } from "@/types";
 
-/** Per tone: the default icon, its badge, and the accent for the icon and countdown. */
+/** Per tone: the default icon, the pastel fill, and the solid badge and countdown. */
 const TONES: Record<
   SnackbarTone,
-  { icon: AppIcon; badge: string; accent: string; line: string }
+  { icon: AppIcon; soft: string; solid: string }
 > = {
   success: {
     icon: "check",
-    badge: "bg-snackbar-success-soft",
-    accent: "text-snackbar-success",
-    line: "bg-snackbar-success",
+    soft: "bg-snackbar-success-soft",
+    solid: "bg-snackbar-success",
   },
   error: {
     icon: "alert",
-    badge: "bg-snackbar-error-soft",
-    accent: "text-snackbar-error",
-    line: "bg-snackbar-error",
+    soft: "bg-snackbar-error-soft",
+    solid: "bg-snackbar-error",
   },
   info: {
     icon: "info",
-    badge: "bg-snackbar-info-soft",
-    accent: "text-snackbar-action",
-    line: "bg-snackbar-action",
+    soft: "bg-snackbar-info-soft",
+    solid: "bg-snackbar-info",
   },
 };
 
-/** A thin line along the bottom edge that runs out with the snackbar's time. */
+/** A 4 px bar along the bottom edge that runs out with the snackbar's time. */
 function Countdown({
   durationMs,
   className,
@@ -65,20 +63,18 @@ function Countdown({
   return (
     <View
       pointerEvents="none"
-      className="absolute right-[18px] bottom-0 left-[18px] h-0.5"
+      className="absolute right-0 bottom-0 left-0 h-1 bg-snackbar-track"
     >
-      <Animated.View
-        style={style}
-        className={cn("h-full rounded-full opacity-70", className)}
-      />
+      <Animated.View style={style} className={cn("h-full", className)} />
     </View>
   );
 }
 
 /**
- * The snackbar itself (min 56, r18, dark surface): a tinted icon badge for the tone, the
- * message, and an optional action ("Undo") with a countdown line. Tapping it dismisses it.
- * Use `showSnackbar()` to show one; this is exported for previews.
+ * The snackbar itself (NB "Snackbars" board): pastel tone fill, 1.5 px ink outline, no shadow
+ * (only the action casts one), r16, min 64. A solid tone badge (32, r10) with a white glyph,
+ * the message (15/800) and an optional tertiary action ("Undo") with a countdown bar. Tapping
+ * it dismisses it. Use `showSnackbar()` to show one; this is exported for previews.
  */
 export function Snackbar({
   snackbar,
@@ -106,45 +102,48 @@ export function Snackbar({
       onPress={onDismiss}
       disabled={!onDismiss}
       className={cn(
-        "min-h-14 flex-row items-center gap-3 rounded-[18px] bg-snackbar py-2.5 pr-2 pl-3 shadow-snackbar",
-        !hasAction && "pr-[18px]",
+        "min-h-16 flex-row items-center gap-3 overflow-hidden rounded-2xl border-[1.5px] border-ink pt-3 pr-3 pb-3.5 pl-3",
+        tone.soft,
         className,
       )}
     >
       <View
         className={cn(
-          "size-8 items-center justify-center rounded-full",
-          tone.badge,
+          "size-8 items-center justify-center rounded-[10px] border-[1.5px] border-ink",
+          tone.solid,
         )}
       >
         <DynamicIcon
           {...ICONS[snackbar.icon ?? tone.icon]}
-          size={17}
-          className={tone.accent}
+          size={18}
+          className="text-white"
         />
       </View>
-      <Text
-        className="flex-1 text-sm leading-5 font-semibold text-snackbar-foreground"
-        numberOfLines={2}
-      >
-        {snackbar.message}
-      </Text>
-      {hasAction ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onAction}
-          hitSlop={8}
-          className="h-10 justify-center rounded-chip px-3.5 active:bg-snackbar-info-soft"
+      <View className="min-w-0 flex-1 gap-px">
+        <Text
+          className="text-[15px] leading-5 font-extrabold text-snackbar-foreground"
+          numberOfLines={2}
         >
-          <Text className="text-[15px] font-extrabold text-snackbar-action">
-            {snackbar.actionLabel}
-          </Text>
-        </Pressable>
+          {snackbar.message}
+        </Text>
+      </View>
+      {hasAction ? (
+        <Button
+          variant="tertiary"
+          size="sm"
+          haptic={false}
+          hitSlop={8}
+          className="rounded-xl px-3.5"
+          labelClassName="text-[14px] font-extrabold"
+          onPress={onAction}
+        >
+          {snackbar.actionLabel}
+        </Button>
       ) : null}
       {hasAction ? (
         <Countdown
           durationMs={snackbar.durationMs ?? SNACKBAR_DURATION_MS}
-          className={tone.line}
+          className={tone.solid}
         />
       ) : null}
     </Pressable>
@@ -202,7 +201,7 @@ export function SnackbarHost({ bottom }: { bottom?: number }) {
       entering={enter}
       exiting={FadeOutDown.duration(180)}
       pointerEvents="box-none"
-      className="absolute right-4 left-4"
+      className="absolute right-3 left-3"
       style={{ bottom: bottom ?? insets.bottom + 16 }}
     >
       <Snackbar

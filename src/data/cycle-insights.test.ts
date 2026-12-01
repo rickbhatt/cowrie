@@ -46,12 +46,12 @@ describe("getCycleInsights", () => {
     expect(insights.trend.at(-1)?.cycle.startDate).toBe("2026-10-25");
   });
 
-  it("summarises the current cycle against the same days of the last one", async () => {
+  it("summarises the current cycle against the whole of the last one", async () => {
     await setup();
     addIncome({ amountPaise: 4_500_000, date: "2026-09-25" });
     addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
     spend(1_000_000, "2026-09-26");
-    spend(500_000, "2026-10-20"); // after day 23 of last cycle: not compared
+    spend(500_000, "2026-10-20"); // after day 23 of last cycle: still compared
     spend(800_000, "2026-10-26", food, "bank");
     spend(300_000, "2026-11-15", travel, "card");
     spend(100_000, "2026-11-16", travel, "upi");
@@ -59,9 +59,9 @@ describe("getCycleInsights", () => {
     const insights = getCycleInsights(undefined, TODAY)!;
     const { summary } = insights;
     expect(summary.spentPaise).toBe(1_200_000);
-    expect(summary.comparedThroughDay).toBe(23);
     expect(summary.deltas?.income.changePaise).toBe(100_000);
-    expect(summary.deltas?.spent.ratio).toBeCloseTo(0.2);
+    // ₹12,000 so far against ₹15,000 for all of last cycle.
+    expect(summary.deltas?.spent.ratio).toBeCloseTo(-0.2);
     expect(summary.projection).toEqual({
       kind: "ready",
       projectedPaise: Math.round((1_200_000 * 31) / 23),

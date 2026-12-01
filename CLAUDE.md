@@ -48,8 +48,8 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 - Payment methods: UPI, Cash, Card, Bank.
 - Every input uses the **system keyboard** (`decimal-pad` for amounts). Never build a custom
   keypad. Sheets sit on top of the keyboard with their action row pinned directly above it.
-- Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. Long-press
-  shows Add expense / Add income. No floating action buttons.
+- Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. No long-press
+  menu on it (income is added from the Income screen). No floating action buttons.
 - Offline-first, single user. **No backend in Phase 1.**
 
 ## Phase 2 readiness (schema now, no features)
@@ -110,6 +110,10 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
 - For ui components except for the button use react-native-reusables
 - For icons always use `DynamicIcon` from `@/components/dynamic-icon` (`@expo/vector-icons` families, e.g. `<DynamicIcon family="Ionicons" name="add" className="size-4" />`). Don't add lucide-react-native or other icon packages. When adding a react-native-reusables component, replace its lucide `Icon` usages with `DynamicIcon`; it reads `TextClassContext`, so it inherits the parent's text colour like reusables' `Icon` did.
 - Light and dark themes come from shared tokens. No hard-coded colours in screens.
+- Restyling a component from the canvas changes only its look. If the canvas or a design
+  prompt conflicts with how the code works (timings, actions, buttons, flows, or features
+  already dropped, e.g. an Undo button or countdown on the expense-deleted snackbar), stop
+  and ask before making any change.
 
 ## Instruction for SQLite
 

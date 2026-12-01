@@ -52,7 +52,8 @@ export function ExpenseDayGroup({
         </Text>
       </View>
       {/* The card's 4 px top/bottom padding moves into the first and last rows, so a
-          selected row's tint reaches the card's rounded edge. */}
+          selected row's tint reaches the card's rounded edge. Its corners follow the card's
+          inner curve: `rounded-list` (16 px) minus the 1.5 px border. */}
       <Card variant="list" className="overflow-hidden py-0">
         {group.expenses.map((expense, index) => {
           const first = index === 0;
@@ -81,9 +82,9 @@ export function ExpenseDayGroup({
                 }
                 chevron={!selecting}
                 className={cn(
-                  first && "rounded-t-[19px] pt-3.5",
-                  last && "rounded-b-[19px] pb-3.5",
-                  isSelected && "bg-brand-soft",
+                  first && "rounded-t-[14.5px] pt-3.5",
+                  last && "rounded-b-[14.5px] pb-3.5",
+                  isSelected && "bg-selected-row",
                 )}
                 accessibilityLabel={
                   selecting
@@ -123,14 +124,16 @@ function SelectCheck({ checked }: { checked: boolean }) {
       exiting={ZoomOut.duration(120)}
       className={cn(
         "size-6 items-center justify-center rounded-full",
-        checked ? "bg-primary" : "border-2 border-faint",
+        checked
+          ? "border-[1.5px] border-brand bg-brand"
+          : "border-[1.5px] border-border-strong",
       )}
     >
       {checked ? (
         <DynamicIcon
           {...ICONS.check}
-          size={16}
-          className="text-primary-foreground"
+          size={14}
+          className="text-background"
         />
       ) : null}
     </Animated.View>

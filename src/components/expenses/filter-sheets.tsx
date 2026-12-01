@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import {
@@ -30,25 +30,29 @@ const TITLES: Record<ExpenseFilterSheet, string> = {
 };
 
 /**
- * One filter's sheet: its choices, then Clear and "Show 23 expenses". Choices apply as
- * they're made, so the count is always the list's.
+ * One filter's sheet: its choices, then Clear and "Show 23 expenses". Choices go into the
+ * store's draft, and the list only changes when "Show …" applies them; the count is what
+ * the draft would show. Closing the sheet any other way drops the draft.
  */
 function FilterSheet({
   sheet,
   subtitle,
   canClear,
+  canApply = true,
   resultCount,
   children,
 }: {
   sheet: ExpenseFilterSheet;
   subtitle?: string;
   canClear: boolean;
+  /** False keeps "Show …" disabled (e.g. min is more than max). */
+  canApply?: boolean;
   resultCount: number;
   children: ReactNode;
 }) {
   const isOpen = useExpenseFiltersStore((s) => s.sheet === sheet);
-  const closeSheet = useExpenseFiltersStore((s) => s.closeSheet);
-  const clear = useExpenseFiltersStore((s) => s.clear);
+  const apply = useExpenseFiltersStore((s) => s.apply);
+  const clearDraft = useExpenseFiltersStore((s) => s.clearDraft);
   const onUserClose = useCallback(() => {
     // Only if the store still names this sheet (not when another one has opened).
     const store = useExpenseFiltersStore.getState();
@@ -66,13 +70,18 @@ function FilterSheet({
           <Button
             variant="neutral"
             size="action"
-            className="flex-1"
+            className="flex-[2]"
             disabled={!canClear}
-            onPress={() => clear(sheet)}
+            onPress={() => clearDraft(sheet)}
           >
             Clear
           </Button>
-          <Button size="action" className="flex-[2]" onPress={closeSheet}>
+          <Button
+            size="action"
+            className="flex-[5]"
+            disabled={!canApply}
+            onPress={apply}
+          >
             {showResultsLabel(resultCount)}
           </Button>
         </SheetActions>
@@ -90,7 +99,7 @@ function CategoryFilterSheet({
   categories: readonly FilterCategory[];
   resultCount: number;
 }) {
-  const selected = useExpenseFiltersStore((s) => s.filters.categoryIds);
+  const selected = useExpenseFiltersStore((s) => s.draft.categoryIds);
   const toggle = useExpenseFiltersStore((s) => s.toggleCategory);
   return (
     <FilterSheet
@@ -101,7 +110,7 @@ function CategoryFilterSheet({
     >
       <View
         accessibilityLabel="Categories"
-        className="flex-row flex-wrap gap-2 pb-1"
+        className="flex-row flex-wrap gap-2.5 pb-1"
       >
         {categories.map((category) => (
           <CategoryChip
@@ -111,6 +120,7 @@ function CategoryFilterSheet({
             icon={category.icon}
             selected={selected.includes(category.id)}
             multiple
+            idleSurface="raised"
             onPress={() => toggle(category.id)}
           />
         ))}
@@ -120,7 +130,7 @@ function CategoryFilterSheet({
 }
 
 function PaymentFilterSheet({ resultCount }: { resultCount: number }) {
-  const selected = useExpenseFiltersStore((s) => s.filters.paymentMethods);
+  const selected = useExpenseFiltersStore((s) => s.draft.paymentMethods);
   const toggle = useExpenseFiltersStore((s) => s.togglePaymentMethod);
   return (
     <FilterSheet
@@ -165,7 +175,7 @@ function BoundField({
       <Text className="px-1 text-xs font-bold text-muted-foreground">
         {label}
       </Text>
-      <View className="h-12 flex-row items-center gap-1 rounded-button bg-raised px-3.5">
+      <View className="h-[52px] flex-row items-center gap-1 rounded-button border-[1.5px] border-ink bg-raised px-4">
         <Text className="text-base font-bold text-muted-foreground">
           {RUPEE}
         </Text>
@@ -185,13 +195,16 @@ function BoundField({
   );
 }
 
+/** How long typing has to pause before "Min is more than max" shows. */
+const RANGE_ERROR_DELAY_MS = 650;
+
 const asInput = (paise: Paise | null) =>
   paise === null ? "" : formatINR(paise, { symbol: false });
 
 /** The fields start from the filter each time the sheet opens (it remounts). */
 function AmountFields() {
-  const minPaise = useExpenseFiltersStore((s) => s.filters.minPaise);
-  const maxPaise = useExpenseFiltersStore((s) => s.filters.maxPaise);
+  const minPaise = useExpenseFiltersStore((s) => s.draft.minPaise);
+  const maxPaise = useExpenseFiltersStore((s) => s.draft.maxPaise);
   const setRange = useExpenseFiltersStore((s) => s.setAmountRange);
   const [min, setMin] = useState(() => asInput(minPaise));
   const [max, setMax] = useState(() => asInput(maxPaise));
@@ -206,6 +219,17 @@ function AmountFields() {
       setMax("");
     }
   }
+
+  // "Min is more than max" waits for a pause in typing, so the sheet doesn't jump while a
+  // number is half typed (e.g. max "1" on the way to "1,000"). It goes as soon as it's fixed.
+  const invalid = minPaise !== null && maxPaise !== null && minPaise > maxPaise;
+  const [errorShown, setErrorShown] = useState(false);
+  if (!invalid && errorShown) setErrorShown(false);
+  useEffect(() => {
+    if (!invalid) return;
+    const timer = setTimeout(() => setErrorShown(true), RANGE_ERROR_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [invalid, minPaise, maxPaise]);
 
   return (
     <View className="gap-2 pb-1">
@@ -228,7 +252,7 @@ function AmountFields() {
           }}
         />
       </View>
-      {minPaise !== null && maxPaise !== null && minPaise > maxPaise ? (
+      {invalid && errorShown ? (
         <Text className="px-1 text-xs font-semibold text-destructive">
           Min is more than max
         </Text>
@@ -238,12 +262,17 @@ function AmountFields() {
 }
 
 function AmountFilterSheet({ resultCount }: { resultCount: number }) {
-  const active = useExpenseFiltersStore((s) => hasAmountFilter(s.filters));
+  const active = useExpenseFiltersStore((s) => hasAmountFilter(s.draft));
+  const valid = useExpenseFiltersStore(
+    ({ draft: { minPaise, maxPaise } }) =>
+      minPaise === null || maxPaise === null || minPaise <= maxPaise,
+  );
   return (
     <FilterSheet
       sheet="amount"
       subtitle="Leave a side empty for no limit"
       canClear={active}
+      canApply={valid}
       resultCount={resultCount}
     >
       <AmountFields />
@@ -261,7 +290,7 @@ export function ExpenseFilterSheets({
 }: {
   /** The categories to offer, in display order. */
   categories: readonly FilterCategory[];
-  /** How many expenses the search and filters leave. */
+  /** How many expenses the search and the draft filters would leave. */
   resultCount: number;
 }) {
   return (

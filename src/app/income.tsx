@@ -48,16 +48,20 @@ export default function IncomeScreen() {
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="grow gap-4 px-screen"
+        contentContainerClassName="grow gap-3 px-screen"
         contentContainerStyle={{
           paddingTop: top + 4,
           paddingBottom: bottom + ADD_INCOME_BAR_HEIGHT + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="h-[52px] flex-row items-center justify-between">
+        <View className="h-[52px] flex-row items-center gap-3">
           <BackButton onPress={goBack} />
-          <Text role="heading" className="text-[17px] font-extrabold">
+          <Text
+            role="heading"
+            className="flex-1 text-center text-[19px] font-extrabold"
+            numberOfLines={1}
+          >
             Income
           </Text>
           <CycleSwitcher

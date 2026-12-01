@@ -29,12 +29,15 @@ export function CycleSwitcher({
       }}
       hitSlop={{ top: 2, bottom: 2 }}
       className={cn(
-        "h-10 flex-row items-center gap-1 rounded-full border border-border bg-card pr-3 pl-3.5",
+        "h-10 flex-row items-center gap-1 rounded-full border-[1.5px] border-ink bg-card pr-3 pl-3.5",
         className,
       )}
     >
-      <Text className="text-[13px] font-bold tabular-nums">{dates}</Text>
-      <DynamicIcon {...ICONS.chevronDown} size={14} />
+      {/* One line: Android otherwise breaks "30 Oct – 29 Nov" before the measured width. */}
+      <Text numberOfLines={1} className="text-sm font-extrabold tabular-nums">
+        {dates}
+      </Text>
+      <DynamicIcon {...ICONS.chevronDown} size={15} />
     </StyledPressableScale>
   );
 }

@@ -118,6 +118,8 @@ export function FirstCycleScreen() {
         <Card variant="list" className="mt-7 overflow-hidden py-0">
           <ListRow
             title="Starts on"
+            titleClassName="font-extrabold"
+            className="min-h-[60px]"
             trailing={
               <DateButton
                 label={formatDayHeading(startDate, today)}
@@ -129,6 +131,8 @@ export function FirstCycleScreen() {
           <ListDivider />
           <ListRow
             title="Ends on"
+            titleClassName="font-extrabold"
+            className="min-h-[60px]"
             trailing={
               <DateButton
                 label={formatDayHeading(endDate, today)}
@@ -144,7 +148,7 @@ export function FirstCycleScreen() {
 
         <View
           accessibilityLabel={`Your first cycle ${preview.range}, ${preview.repeat}`}
-          className="mt-4 flex-row items-center gap-3.5 rounded-[20px] bg-brand-soft px-[18px] py-4"
+          className="mt-4 flex-row items-center gap-3.5 rounded-list bg-brand-soft px-[18px] py-4"
         >
           <View className="size-10 items-center justify-center rounded-xl bg-card">
             <DynamicIcon {...ICONS.calendar} size={20} className="text-brand" />
@@ -164,7 +168,12 @@ export function FirstCycleScreen() {
       </ScrollView>
 
       <View className="px-6 pt-2" style={{ paddingBottom: bottom + 24 }}>
-        <Button size="lg" onPress={save} disabled={saving}>
+        <Button
+          size="xl"
+          labelClassName="text-[17px]"
+          onPress={save}
+          disabled={saving}
+        >
           Continue
         </Button>
       </View>

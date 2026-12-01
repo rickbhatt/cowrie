@@ -56,16 +56,15 @@ describe("getCategoryDetail", () => {
     expect(detail.expenses).toEqual([]);
   });
 
-  it("compares a running cycle with the same days of the previous one", async () => {
+  it("compares a running cycle with the whole previous cycle", async () => {
     await setup();
     spend(20_000, "2026-11-01");
-    spend(10_000, "2026-09-30"); // day 6 of the previous cycle: counted
-    spend(50_000, "2026-10-20"); // day 26: after day 23, not counted
+    spend(10_000, "2026-09-30"); // day 6 of the previous cycle
+    spend(50_000, "2026-10-20"); // day 26: later than today's day 23, still counted
 
-    expect(getCategoryDetail(food, null, TODAY)!.delta).toEqual({
-      changePaise: 10_000,
-      ratio: 1,
-    });
+    const { delta } = getCategoryDetail(food, null, TODAY)!;
+    expect(delta?.changePaise).toBe(-40_000);
+    expect(delta?.ratio).toBeCloseTo(-40_000 / 60_000);
   });
 
   it("compares a finished cycle with the whole previous cycle", async () => {

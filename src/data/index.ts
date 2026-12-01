@@ -55,6 +55,7 @@ export { setBackupCloud, setBackupFiles, setDatabase } from "./database";
 export {
   AUTO_BACKUP_INTERVAL_MS,
   autoBackupIfDue,
+  checkDriveAfterConnect,
   connectGoogleAccount,
   deleteDriveBackup,
   disconnectGoogleAccount,
@@ -106,10 +107,13 @@ export {
   useSampleHistoryCount,
 } from "./sample-data";
 export {
+  effectiveThemePreference,
+  getDarkModeEnabled,
   getDefaultBudget,
   getThemePreference,
   setDefaultBudget,
   setThemePreference,
+  useDarkModeEnabled,
   useDefaultBudget,
   useThemePreference,
 } from "./settings";

@@ -60,7 +60,7 @@ export default function Insights() {
         ref={scrollRef}
         {...reveal.scrollProps}
         className="flex-1"
-        contentContainerClassName="gap-3.5 px-screen"
+        contentContainerClassName="gap-3 px-screen"
         contentContainerStyle={{
           paddingTop: top + 4,
           paddingBottom: tabBarHeight + 28,
@@ -68,7 +68,9 @@ export default function Insights() {
         showsVerticalScrollIndicator={false}
       >
         <View className="min-h-[52px] flex-row items-center justify-between">
-          <Text variant="title">Insights</Text>
+          <Text variant="title" className="tracking-[-1px]">
+            Insights
+          </Text>
           <CycleSwitcher
             dates={formatDateRange(cycle.startDate, cycle.endDate)}
             onPress={openCyclePicker}
@@ -103,7 +105,9 @@ export default function Insights() {
           </>
         ) : (
           <Card className="py-8">
+            {/* Sized to its content: EmptyState's flex-1 collapses to 0 inside a card in a ScrollView. */}
             <EmptyState
+              className="flex-none"
               title="Nothing spent this cycle"
               description="Charts and breakdowns appear once this cycle has expenses."
               actionLabel={finished ? undefined : "Add expense"}
