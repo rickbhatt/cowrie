@@ -180,6 +180,7 @@ function PickerField({
   onClear?: () => void;
   clearLabel?: string;
 }) {
+  const clearable = Boolean(value && onClear);
   return (
     <View className={cn(FIELD, "flex-row items-center")}>
       <StyledPressableScale
@@ -189,7 +190,11 @@ function PickerField({
           triggerHaptic("selection");
           onPress();
         }}
-        className="h-full min-w-0 flex-1 flex-row items-center gap-2 pr-3 pl-3.5"
+        // Beside the ×, the text runs up to it: a full date ("26 Dec 2026") needs the room.
+        className={cn(
+          "h-full min-w-0 flex-1 flex-row items-center gap-2 pl-3.5",
+          clearable ? "pr-0.5" : "pr-3",
+        )}
       >
         <View className="min-w-0 flex-1 gap-px">
           <Text className="text-xs font-bold text-muted-foreground">
@@ -197,6 +202,9 @@ function PickerField({
           </Text>
           <Text
             numberOfLines={1}
+            // Wide dates or a large system font: shrink a little before cutting it off.
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
             className={cn(
               "text-base font-extrabold",
               value ? "text-foreground" : "text-placeholder",
@@ -205,7 +213,7 @@ function PickerField({
             {value ?? placeholder}
           </Text>
         </View>
-        {value && onClear ? null : (
+        {clearable ? null : (
           <DynamicIcon
             {...ICONS[icon]}
             size={18}
@@ -213,14 +221,14 @@ function PickerField({
           />
         )}
       </StyledPressableScale>
-      {value && onClear ? (
+      {clearable ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
           hitSlop={8}
           onPress={() => {
             triggerHaptic("selection");
-            onClear();
+            onClear?.();
           }}
           className="mr-2.5 size-7 items-center justify-center rounded-full active:opacity-60"
         >
