@@ -12,7 +12,6 @@ export {
   getRecentCategoryIds,
   listCategories,
   reorderCategories,
-  restoreCategory,
   updateCategory,
   useCategories,
   useCategory,

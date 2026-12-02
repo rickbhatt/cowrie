@@ -68,3 +68,13 @@ export function categoryAddedMessage(name: string): string {
 export function categoryDeletedMessage(name: string): string {
   return `${name} deleted`;
 }
+
+/** The delete confirmation's title: "Delete Pets?". */
+export function deleteCategoryTitle(name: string): string {
+  return `Delete ${name}?`;
+}
+
+/** The delete confirmation's body. Deleting never touches the category's expenses. */
+export function deleteCategoryDescription(name: string): string {
+  return `Your expenses in ${name} stay as they are. You can move them to another category from the expense.`;
+}

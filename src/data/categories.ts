@@ -117,20 +117,12 @@ export function reorderCategories(ids: readonly string[]): void {
 /**
  * Soft-deletes a category, in use or not. It leaves every list, but its expenses are kept
  * and still show it (name, icon, colour) until they're moved to another category in Edit
- * expense. `restoreCategory` undoes this.
+ * expense.
  */
 export function deleteCategory(id: string): void {
   write(["categories"], (tx) => {
     if (!mutations.softDeleteCategory(tx, id)) {
       throw new NotFoundError("Category", id);
-    }
-  });
-}
-
-export function restoreCategory(id: string): void {
-  write(["categories"], (tx) => {
-    if (!mutations.restoreCategory(tx, id)) {
-      throw new NotFoundError("Deleted category", id);
     }
   });
 }

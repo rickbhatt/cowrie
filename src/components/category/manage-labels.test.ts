@@ -1,6 +1,8 @@
 import {
   categoryAddedMessage,
   categoryDeletedMessage,
+  deleteCategoryDescription,
+  deleteCategoryTitle,
   categoryIconChoices,
   quickCategoryIconChoices,
   categoryNameProblem,
@@ -69,6 +71,10 @@ describe("messages", () => {
     expect(categoryRowCaption(false)).toBeUndefined();
     expect(categoryAddedMessage(" Pets ")).toBe("Pets added");
     expect(categoryDeletedMessage("Pets")).toBe("Pets deleted");
+    expect(deleteCategoryTitle("Pets")).toBe("Delete Pets?");
+    expect(deleteCategoryDescription("Pets")).toBe(
+      "Your expenses in Pets stay as they are. You can move them to another category from the expense.",
+    );
   });
 });
 
