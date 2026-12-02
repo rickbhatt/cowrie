@@ -6,6 +6,7 @@ import * as settingMutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/backup.queries";
 import { nextCategorySortOrder } from "@/db/queries/categories.queries";
 import * as cycleQueries from "@/db/queries/cycles.queries";
+import { nextGoalSortOrder } from "@/db/queries/goals.queries";
 import { getLedger } from "@/db/queries/ledgers.queries";
 import { previousCycleBefore } from "@/domain/cycles";
 import type { CycleRange, Db, Executor, SettingKey } from "@/types";
@@ -19,6 +20,8 @@ import { getSession } from "./session";
  *   wins, deletions included.
  * - Expenses and incomes only on this phone: added, moved onto the backup's ledger and user.
  * - Categories only on this phone: matched to the backup's by name, else added at the end.
+ * - Goals only on this phone: added at the end (never matched by name: two goals can share
+ *   one). Their entries come along, like expenses.
  * - Cycles: the backup's (they must run back to back). This phone's entries fall into them
  *   by date; earlier cycles are added for any entry older than them all. A backup without
  *   cycles takes this phone's.
@@ -139,6 +142,20 @@ export function mergeLiveData(restored: Db, live: Db): void {
       const existing = queries.getIncomeById(tx, income.id);
       if (existing && !isNewer(income, existing)) continue;
       mutations.putIncome(tx, carried(income, existing));
+    }
+
+    for (const goal of queries.listLedgerGoals(live, mine.ledgerId)) {
+      const existing = queries.getGoalById(tx, goal.id);
+      if (existing && !isNewer(goal, existing)) continue;
+      mutations.putGoal(tx, {
+        ...carried(goal, existing),
+        sortOrder: existing ? goal.sortOrder : nextGoalSortOrder(tx, to),
+      });
+    }
+    for (const entry of queries.listLedgerGoalEntries(live, mine.ledgerId)) {
+      const existing = queries.getGoalEntryById(tx, entry.id);
+      if (existing && !isNewer(entry, existing)) continue;
+      mutations.putGoalEntry(tx, carried(entry, existing));
     }
 
     coverEntries(tx, live, mine.ledgerId, to);

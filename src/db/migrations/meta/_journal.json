@@ -29,6 +29,13 @@
       "when": 1795342112803,
       "tag": "0003_category_icons",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796228866478,
+      "tag": "0004_goals",
+      "breakpoints": true
     }
   ]
 }

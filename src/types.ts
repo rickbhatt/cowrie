@@ -18,6 +18,7 @@ import type { SIZES } from "@/components/ui/icon-tile";
 import type { categories } from "@/db/models/categories.models";
 import type { cycles } from "@/db/models/cycles.models";
 import type { expenses } from "@/db/models/expenses.models";
+import type { goalEntries, goals } from "@/db/models/goals.models";
 import type { incomes } from "@/db/models/incomes.models";
 import type { ledgerMembers, ledgers } from "@/db/models/ledgers.models";
 import type { SETTING_KEYS, settings } from "@/db/models/settings.models";
@@ -454,6 +455,16 @@ export type Expense = typeof expenses.$inferSelect;
 
 export type NewExpense = typeof expenses.$inferInsert;
 
+// ── db/models/goals.models ────────────────────────────────────────────────────────────────
+
+export type Goal = typeof goals.$inferSelect;
+
+export type NewGoal = typeof goals.$inferInsert;
+
+export type GoalEntry = typeof goalEntries.$inferSelect;
+
+export type NewGoalEntry = typeof goalEntries.$inferInsert;
+
 // ── db/models/incomes.models ──────────────────────────────────────────────────────────────
 
 export type Income = typeof incomes.$inferSelect;
@@ -503,6 +514,28 @@ export type ExpenseChanges = Partial<
   >
 >;
 
+// ── db/mutations/goals.mutations ──────────────────────────────────────────────────────────
+
+export type GoalChanges = Partial<
+  Pick<
+    NewGoal,
+    | "name"
+    | "icon"
+    | "color"
+    | "targetPaise"
+    | "targetDate"
+    | "startingPaise"
+    | "countsFrom"
+    | "achievedAt"
+    | "targetReachedAt"
+    | "sortOrder"
+  >
+>;
+
+export type GoalEntryChanges = Partial<
+  Pick<NewGoalEntry, "date" | "amountPaise" | "note">
+>;
+
 // ── db/mutations/incomes.mutations ────────────────────────────────────────────────────────
 
 export type IncomeChanges = Partial<
@@ -517,7 +550,12 @@ export type LedgerChanges = Partial<Pick<NewLedger, "name" | "cycleStartDay">>;
 
 /** Tables whose rows are soft-deleted (they have `id` and `deleted_at`). */
 export type SoftDeletable =
-  typeof expenses | typeof incomes | typeof categories | typeof cycles;
+  | typeof expenses
+  | typeof incomes
+  | typeof categories
+  | typeof cycles
+  | typeof goals
+  | typeof goalEntries;
 
 // ── db/queries/categories.queries ─────────────────────────────────────────────────────────
 

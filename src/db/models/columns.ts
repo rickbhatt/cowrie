@@ -10,7 +10,8 @@ import { integer, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 export const id = () => text("id").primaryKey();
 
 /** Epoch milliseconds, read back as `Date`. */
-const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
+export const timestamp = (name: string) =>
+  integer(name, { mode: "timestamp_ms" });
 
 /** `created_at`, `updated_at`, `deleted_at` (soft delete) on every synced row. */
 export const timestamps = {

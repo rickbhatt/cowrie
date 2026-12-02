@@ -1,9 +1,18 @@
 import { sql } from "drizzle-orm";
 
-import type { Category, Executor, Expense, Income, RawExecutor } from "@/types";
+import type {
+  Category,
+  Executor,
+  Expense,
+  Goal,
+  GoalEntry,
+  Income,
+  RawExecutor,
+} from "@/types";
 
 import { categories } from "../models/categories.models";
 import { expenses } from "../models/expenses.models";
+import { goalEntries, goals } from "../models/goals.models";
 import { incomes } from "../models/incomes.models";
 
 /*
@@ -29,6 +38,20 @@ export function putIncome(db: Executor, row: Income): void {
   db.insert(incomes)
     .values(row)
     .onConflictDoUpdate({ target: incomes.id, set: row })
+    .run();
+}
+
+export function putGoal(db: Executor, row: Goal): void {
+  db.insert(goals)
+    .values(row)
+    .onConflictDoUpdate({ target: goals.id, set: row })
+    .run();
+}
+
+export function putGoalEntry(db: Executor, row: GoalEntry): void {
+  db.insert(goalEntries)
+    .values(row)
+    .onConflictDoUpdate({ target: goalEntries.id, set: row })
     .run();
 }
 

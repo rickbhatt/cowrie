@@ -4,6 +4,7 @@
 export * from "./models/categories.models";
 export * from "./models/cycles.models";
 export * from "./models/expenses.models";
+export * from "./models/goals.models";
 export * from "./models/incomes.models";
 export * from "./models/ledgers.models";
 export * from "./models/settings.models";

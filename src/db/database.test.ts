@@ -5,6 +5,19 @@ import { CATEGORY_COLOR_KEYS } from "@/theme/categories";
 import { isCategoryIcon } from "@/theme/category-icons";
 
 import { newId } from "./id";
+import {
+  insertGoal,
+  insertGoalEntry,
+  softDeleteGoal,
+  updateGoal,
+} from "./mutations/goals.mutations";
+import {
+  getCycleOverride,
+  listGoalEntries,
+  listGoals,
+  listLedgerGoalEntries,
+  nextGoalSortOrder,
+} from "./queries/goals.queries";
 import migrations from "./migrations/migrations";
 import * as schema from "./schema";
 import { DEFAULT_CATEGORIES, DEFAULT_LEDGER_NAME, seedDatabase } from "./seed";
@@ -14,6 +27,8 @@ const TABLES = [
   "categories",
   "cycles",
   "expenses",
+  "goal_entries",
+  "goals",
   "incomes",
   "ledger_members",
   "ledgers",
@@ -330,5 +345,127 @@ describe("smoke: entries", () => {
         })
         .run(),
     ).toThrow(/CHECK/);
+  });
+});
+
+describe("goals", () => {
+  async function withGoal() {
+    const handle = await seededDb();
+    const { ledgerId, userId } = handle.seed;
+    const goalId = newId();
+    insertGoal(handle.db, {
+      id: goalId,
+      ledgerId,
+      name: "Goa trip",
+      icon: "plane",
+      color: "teal",
+      targetPaise: 50_000_00,
+      countsFrom: "2026-11-14",
+      createdBy: userId,
+    });
+    const entry = (
+      overrides: Partial<Parameters<typeof insertGoalEntry>[1]> = {},
+    ) => {
+      const id = newId();
+      insertGoalEntry(handle.db, {
+        id,
+        ledgerId,
+        goalId,
+        kind: "manual",
+        date: "2026-11-20",
+        amountPaise: 1_000_00,
+        createdBy: userId,
+        ...overrides,
+      });
+      return id;
+    };
+    return { ...handle, goalId, entry };
+  }
+
+  it("round-trips a goal with its defaults", async () => {
+    const { db, seed, goalId } = await withGoal();
+    const [goal] = listGoals(db, seed.ledgerId);
+    expect(goal).toMatchObject({
+      id: goalId,
+      startingPaise: 0,
+      targetDate: null,
+      achievedAt: null,
+      targetReachedAt: null,
+      sortOrder: 0,
+      deletedAt: null,
+    });
+    expect(nextGoalSortOrder(db, seed.ledgerId)).toBe(1);
+
+    const reached = new Date("2026-12-01T08:00:00Z");
+    updateGoal(db, goalId, { targetReachedAt: reached });
+    expect(listGoals(db, seed.ledgerId)[0].targetReachedAt).toEqual(reached);
+  });
+
+  it("rejects invalid goals and entries", async () => {
+    const { db, seed, entry } = await withGoal();
+    const goal = (overrides: Record<string, unknown>) => () =>
+      insertGoal(db, {
+        id: newId(),
+        ledgerId: seed.ledgerId,
+        name: "Bike",
+        icon: "car",
+        color: "amber",
+        targetPaise: 100,
+        countsFrom: "2026-11-14",
+        createdBy: seed.userId,
+        ...overrides,
+      });
+
+    expect(goal({})).not.toThrow();
+    expect(goal({ targetDate: "2027-06-30" })).not.toThrow();
+    expect(goal({ targetPaise: 0 })).toThrow(/CHECK/);
+    expect(goal({ startingPaise: -1 })).toThrow(/CHECK/);
+    expect(goal({ targetDate: "30/06/2027" })).toThrow(/CHECK/);
+    expect(goal({ countsFrom: "soon" })).toThrow(/CHECK/);
+
+    // Withdrawals and zero overrides are fine; a zero manual entry isn't.
+    expect(() => entry({ amountPaise: -500_00 })).not.toThrow();
+    expect(() => entry({ kind: "cycle", amountPaise: 0 })).not.toThrow();
+    expect(() => entry({ amountPaise: 0 })).toThrow(/CHECK/);
+    expect(() => entry({ kind: "bonus" as unknown as "manual" })).toThrow(
+      /CHECK/,
+    );
+    expect(() => entry({ date: "2026-11" })).toThrow(/CHECK/);
+    expect(() => entry({ goalId: newId() })).toThrow(/FOREIGN KEY/);
+  });
+
+  it("lists entries by date, the latest override for a cycle last", async () => {
+    const { db, raw, seed, goalId, entry } = await withGoal();
+    const later = entry({ date: "2026-12-01" });
+    const first = entry({ kind: "cycle", date: "2026-11-14", amountPaise: 1 });
+    const second = entry({ kind: "cycle", date: "2026-11-14", amountPaise: 2 });
+    raw
+      .prepare(
+        "UPDATE goal_entries SET updated_at = updated_at + 1000 WHERE id = ?",
+      )
+      .run(second);
+
+    expect(listGoalEntries(db, goalId).map((e) => e.id)).toEqual([
+      first,
+      second,
+      later,
+    ]);
+    expect(listLedgerGoalEntries(db, seed.ledgerId)).toHaveLength(3);
+    expect(getCycleOverride(db, goalId, "2026-11-14")?.kind).toBe("cycle");
+    expect(getCycleOverride(db, goalId, "2026-12-14")).toBeUndefined();
+  });
+
+  it("soft-deletes a goal with its entries", async () => {
+    const { db, seed, goalId, entry } = await withGoal();
+    entry();
+    entry({ kind: "cycle", date: "2026-11-14" });
+
+    expect(softDeleteGoal(db, goalId)).toBe(true);
+    expect(softDeleteGoal(db, goalId)).toBe(false);
+    expect(listGoals(db, seed.ledgerId)).toEqual([]);
+    expect(listGoalEntries(db, goalId)).toEqual([]);
+    expect(listGoalEntries(db, goalId, { includeDeleted: true })).toHaveLength(
+      2,
+    );
   });
 });

@@ -2,7 +2,19 @@ import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { newId } from "@/db/id";
 import migrations from "@/db/migrations/migrations";
+import {
+  insertGoal,
+  insertGoalEntry,
+  softDeleteGoal,
+  updateGoal,
+} from "@/db/mutations/goals.mutations";
+import {
+  listGoalEntries,
+  listGoals,
+  nextGoalSortOrder,
+} from "@/db/queries/goals.queries";
 import { seedDatabase } from "@/db/seed";
 import { openTestDbFile } from "@/db/test-db";
 import type { ExpenseInput } from "@/types";
@@ -87,6 +99,38 @@ function settingIn(file: string, key: string): string | undefined {
   raw.close();
   return row?.value;
 }
+
+/** Adds a goal with one manual deposit to the data layer's database; returns their ids. */
+function addGoalWithEntry(name: string) {
+  const db = getDatabase();
+  const { ledgerId, userId } = getSession(db);
+  const goalId = newId();
+  const entryId = newId();
+  insertGoal(db, {
+    id: goalId,
+    ledgerId,
+    name,
+    icon: "plane",
+    color: "teal",
+    targetPaise: 50_000_00,
+    countsFrom: TODAY,
+    sortOrder: nextGoalSortOrder(db, ledgerId),
+    createdBy: userId,
+  });
+  insertGoalEntry(db, {
+    id: entryId,
+    ledgerId,
+    goalId,
+    kind: "manual",
+    date: TODAY,
+    amountPaise: 2_000_00,
+    createdBy: userId,
+  });
+  return { goalId, entryId };
+}
+
+const goalsNow = () =>
+  listGoals(getDatabase(), getSession(getDatabase()).ledgerId);
 
 const NEWER_MIGRATION =
   "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('future', 99999999999999)";
@@ -368,5 +412,49 @@ describe("restore merges this phone's data", () => {
     setThemePreference("light");
     await restore(noTheme);
     expect(getThemePreference()).toBe("light");
+  });
+
+  it("keeps the backup's goals and adds this phone's, with their entries", async () => {
+    await setupData();
+    const inBackup = addGoalWithEntry("Goa trip");
+    const original = { ...getSession(getDatabase()) };
+    const file = exportBackup(TODAY, EXPORTED_AT);
+
+    await setupData();
+    const mine = addGoalWithEntry("Emergency fund");
+    await restore(file);
+
+    expect(goalsNow().map((g) => [g.id, g.sortOrder])).toEqual([
+      [inBackup.goalId, 0],
+      [mine.goalId, 1],
+    ]);
+    expect(goalsNow()[1]).toMatchObject({
+      ledgerId: original.ledgerId,
+      createdBy: original.userId,
+    });
+    const [entry] = listGoalEntries(getDatabase(), mine.goalId);
+    expect(entry).toMatchObject({
+      id: mine.entryId,
+      ledgerId: original.ledgerId,
+      createdBy: original.userId,
+      amountPaise: 2_000_00,
+    });
+    expect(listGoalEntries(getDatabase(), inBackup.goalId)).toHaveLength(1);
+  });
+
+  it("keeps the newer side of a goal both have, deletions included", async () => {
+    const { raw } = await setupData();
+    const renamed = addGoalWithEntry("Goa trip");
+    const deleted = addGoalWithEntry("New phone");
+    const file = exportBackup(TODAY, EXPORTED_AT);
+
+    updateGoal(getDatabase(), renamed.goalId, { name: "Goa trip 2027" });
+    softDeleteGoal(getDatabase(), deleted.goalId);
+    raw.exec("UPDATE goals SET updated_at = updated_at + 1000");
+    raw.exec("UPDATE goal_entries SET updated_at = updated_at + 1000");
+
+    await restore(file);
+    expect(goalsNow().map((g) => g.name)).toEqual(["Goa trip 2027"]);
+    expect(listGoalEntries(getDatabase(), deleted.goalId)).toEqual([]);
   });
 });
