@@ -44,6 +44,13 @@ export const SETTING_KEYS = {
 } as const;
 
 /**
+ * The goal pinned to Home in a ledger: one key per ledger, its value the goal's id; absent =
+ * none pinned. A preference of this phone's user, so it isn't a column on `goals`.
+ */
+export const pinnedGoalKey = (ledgerId: string) =>
+  `pinned_goal_id:${ledgerId}` as const;
+
+/**
  * The Google Drive backup state. It describes this phone, not the data: a backup file never
  * carries it (it's taken out of the copy), and a restore keeps this phone's.
  */

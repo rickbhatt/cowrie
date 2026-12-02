@@ -87,6 +87,27 @@ export {
   useExpenseTotal,
 } from "./expenses";
 export {
+  addGoal,
+  addGoalEntry,
+  clearGoalCycleAmount,
+  deleteGoal,
+  deleteGoalEntry,
+  getGoal,
+  getGoals,
+  getPinnedGoal,
+  markGoalAchieved,
+  pinGoal,
+  reorderGoals,
+  setGoalCycleAmount,
+  unmarkGoalAchieved,
+  unpinGoal,
+  updateGoal,
+  updateGoalEntry,
+  useGoal,
+  useGoals,
+  usePinnedGoal,
+} from "./goals";
+export {
   addIncome,
   deleteIncome,
   getIncome,

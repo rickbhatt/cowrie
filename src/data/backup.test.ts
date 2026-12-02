@@ -39,6 +39,7 @@ import {
   updateExpense,
 } from "./expenses";
 import { addIncome, deleteIncome, getIncome, listIncomes } from "./incomes";
+import { getPinnedGoal, pinGoal } from "./goals";
 import { getActiveLedger } from "./ledgers";
 import { getSession } from "./session";
 import { getThemePreference, setThemePreference } from "./settings";
@@ -440,6 +441,25 @@ describe("restore merges this phone's data", () => {
       amountPaise: 2_000_00,
     });
     expect(listGoalEntries(getDatabase(), inBackup.goalId)).toHaveLength(1);
+  });
+
+  it("moves this phone's pinned goal over, unless the backup has one pinned", async () => {
+    await setupData();
+    const file = exportBackup(TODAY, EXPORTED_AT);
+    await setupData();
+    const mine = addGoalWithEntry("Emergency fund");
+    pinGoal(mine.goalId);
+    await restore(file);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(mine.goalId);
+
+    await setupData();
+    const theirs = addGoalWithEntry("Goa trip");
+    pinGoal(theirs.goalId);
+    const pinnedFile = exportBackup(TODAY, EXPORTED_AT);
+    await setupData();
+    pinGoal(addGoalWithEntry("New phone").goalId);
+    await restore(pinnedFile);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(theirs.goalId);
   });
 
   it("keeps the newer side of a goal both have, deletions included", async () => {

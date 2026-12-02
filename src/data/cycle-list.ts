@@ -14,7 +14,8 @@ import { assertDate } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
-function readCycleList(
+/** Cycles that have started, newest first, with their totals (for other data modules). */
+export function readCycleList(
   db: Executor,
   today: CalendarDate,
   limit: number | undefined,

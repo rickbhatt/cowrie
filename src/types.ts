@@ -483,7 +483,11 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 
 // ── db/models/settings.models ─────────────────────────────────────────────────────────────
 
-export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
+export type SettingKey =
+  (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS] | PinnedGoalKey;
+
+/** The goal pinned to Home in one ledger (`pinnedGoalKey`). */
+export type PinnedGoalKey = `pinned_goal_id:${string}`;
 
 export type Setting = typeof settings.$inferSelect;
 
@@ -740,7 +744,14 @@ export type CategoryDetail = {
  */
 
 export type DataTable =
-  "expenses" | "incomes" | "categories" | "cycles" | "ledgers" | "settings";
+  | "expenses"
+  | "incomes"
+  | "categories"
+  | "cycles"
+  | "ledgers"
+  | "settings"
+  | "goals"
+  | "goal_entries";
 
 // ── data/cycle-expenses ───────────────────────────────────────────────────────────────────
 
@@ -855,6 +866,52 @@ export type ExpenseInput = {
   categoryId: string;
   paymentMethod: PaymentMethod;
   note?: string | null;
+};
+
+// ── data/goals ────────────────────────────────────────────────────────────────────────────
+
+/** What the add / edit goal sheet saves. */
+export type GoalFields = {
+  name: string;
+  icon: CategoryIcon;
+  color: CategoryColor;
+  targetPaise: Paise;
+  /** Reach it by this date; null or left out for none. */
+  targetDate?: CalendarDate | null;
+  /** Already saved; 0 when left out. */
+  startingPaise?: Paise;
+  /** The first cycle that counts starts on or after this date. Default: today's cycle. */
+  countsFrom?: CalendarDate;
+};
+
+/** A manual deposit (positive) or withdrawal (negative). */
+export type GoalDepositInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note?: string | null;
+};
+
+/** A cycle row with its totals, as the goal screens get it. */
+export type GoalCycleRow = Cycle & { incomePaise: Paise; spentPaise: Paise };
+
+/** A goal with everything its screens show. */
+export type GoalView = {
+  goal: Goal;
+  /** The local day it was marked achieved; null while it's active. */
+  achievedOn: CalendarDate | null;
+  /** Pinned to Home. */
+  isPinned: boolean;
+  progress: GoalProgress<GoalCycleRow>;
+  /** Manual deposits and withdrawals, oldest first. */
+  deposits: GoalEntry[];
+  /** Ledger-wide: the same for every goal. */
+  pace: SavingsPace | null;
+  /** Null without a target date. */
+  plan: TargetPlan | null;
+  /** Null only for a moment on a new day, before today's cycle exists. */
+  finish: FinishProjection | null;
+  /** Null without a target date (or with no cycle for today yet). */
+  track: GoalTrack | null;
 };
 
 // ── data/incomes ──────────────────────────────────────────────────────────────────────────

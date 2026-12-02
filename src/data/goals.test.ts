@@ -1,0 +1,423 @@
+import { act, renderHook } from "@testing-library/react-native";
+
+import { listGoalEntries } from "@/db/queries/goals.queries";
+import type { GoalFields } from "@/types";
+
+import { listCategories } from "./categories";
+import { getDatabase } from "./database";
+import { NotFoundError } from "./errors";
+import { addExpense } from "./expenses";
+import {
+  addGoal,
+  addGoalEntry,
+  clearGoalCycleAmount,
+  deleteGoal,
+  deleteGoalEntry,
+  getGoal,
+  getGoals,
+  getPinnedGoal,
+  markGoalAchieved,
+  pinGoal,
+  reorderGoals,
+  setGoalCycleAmount,
+  unmarkGoalAchieved,
+  unpinGoal,
+  updateGoal,
+  updateGoalEntry,
+  useGoal,
+  useGoals,
+  usePinnedGoal,
+} from "./goals";
+import { addIncome } from "./incomes";
+import { coverCycles, setupData } from "./test-utils";
+
+const TODAY = "2026-11-16";
+const AUG = "2026-08-25";
+const SEP = "2026-09-25";
+const OCT = "2026-10-25"; // the running cycle
+
+let food: string;
+
+/**
+ * Monthly cycles from the 25th: 25 Aug – 24 Sep saved ₹30,000, 25 Sep – 24 Oct overspent
+ * by ₹10,000, 25 Oct – 24 Nov is running.
+ */
+async function setup() {
+  const data = await setupData();
+  data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
+  coverCycles("2026-09-01");
+  coverCycles(TODAY);
+  [food] = listCategories().map((c) => c.id);
+  addIncome({ amountPaise: 50_000_00, date: AUG });
+  spend(20_000_00, "2026-09-01");
+  addIncome({ amountPaise: 50_000_00, date: SEP });
+  spend(60_000_00, "2026-10-01");
+  return data;
+}
+
+function spend(amountPaise: number, date: string) {
+  return addExpense({
+    amountPaise,
+    date,
+    categoryId: food,
+    paymentMethod: "upi",
+  });
+}
+
+const fields = (overrides: Partial<GoalFields> = {}): GoalFields => ({
+  name: "Goa trip",
+  icon: "plane",
+  color: "teal",
+  targetPaise: 1_00_000_00,
+  ...overrides,
+});
+
+const view = (id: string) => getGoal(id, TODAY)!;
+const saved = (id: string) => view(id).progress.savedPaise;
+
+describe("addGoal", () => {
+  it("counts from today's cycle by default, at the end of the list", async () => {
+    await setup();
+    const first = addGoal(fields({ name: "  Goa trip " }), TODAY);
+    const second = addGoal(fields({ name: "Phone" }), TODAY);
+    expect(view(first)).toMatchObject({
+      goal: {
+        name: "Goa trip",
+        countsFrom: OCT,
+        startingPaise: 0,
+        targetDate: null,
+        achievedAt: null,
+        sortOrder: 0,
+      },
+      achievedOn: null,
+      isPinned: false,
+      deposits: [],
+    });
+    expect(view(second).goal.sortOrder).toBe(1);
+    // The running cycle hasn't finished, so nothing counts yet.
+    expect(view(first).progress).toMatchObject({
+      savedPaise: 0,
+      counted: [],
+      remainingPaise: 1_00_000_00,
+    });
+  });
+
+  it("counts earlier finished cycles, overspent ones as negative, plus the starting amount", async () => {
+    await setup();
+    const id = addGoal(
+      fields({ countsFrom: AUG, startingPaise: 5_000_00 }),
+      TODAY,
+    );
+    const { progress } = view(id);
+    expect(
+      progress.counted.map((c) => [c.cycle.startDate, c.amountPaise]),
+    ).toEqual([
+      [AUG, 30_000_00],
+      [SEP, -10_000_00],
+    ]);
+    expect(progress.savedPaise).toBe(25_000_00);
+  });
+
+  it("rejects bad fields and writes nothing", async () => {
+    await setup();
+    const bad: Partial<GoalFields>[] = [
+      { name: "  " },
+      { icon: "rocket" as never },
+      { color: "beige" as never },
+      { targetPaise: 0 },
+      { targetPaise: 10.5 },
+      { startingPaise: -1 },
+      { targetDate: "2027-13-01" },
+      { countsFrom: "soon" },
+    ];
+    for (const change of bad) {
+      expect(() => addGoal(fields(change), TODAY)).toThrow(RangeError);
+    }
+    expect(getGoals(TODAY)).toEqual([]);
+  });
+});
+
+describe("updateGoal and deleteGoal", () => {
+  it("edits a goal's fields", async () => {
+    await setup();
+    const id = addGoal(fields(), TODAY);
+    updateGoal(id, {
+      name: " Goa ",
+      targetPaise: 40_000_00,
+      targetDate: "2027-06-30",
+      countsFrom: AUG,
+    });
+    expect(view(id).goal).toMatchObject({
+      name: "Goa",
+      targetPaise: 40_000_00,
+      targetDate: "2027-06-30",
+      countsFrom: AUG,
+    });
+    updateGoal(id, { targetDate: null });
+    expect(view(id).goal.targetDate).toBeNull();
+    expect(() => updateGoal(id, { name: "" })).toThrow(RangeError);
+    expect(() => updateGoal("nope", { name: "X" })).toThrow(NotFoundError);
+  });
+
+  it("soft-deletes a goal with its entries; it can't be changed afterwards", async () => {
+    await setup();
+    const id = addGoal(fields(), TODAY);
+    addGoalEntry(id, { amountPaise: 1_000_00, date: TODAY });
+    deleteGoal(id);
+    expect(getGoal(id, TODAY)).toBeUndefined();
+    expect(getGoals(TODAY)).toEqual([]);
+    expect(listGoalEntries(getDatabase(), id)).toEqual([]);
+    expect(() => deleteGoal(id)).toThrow(NotFoundError);
+    expect(() => updateGoal(id, { name: "X" })).toThrow(NotFoundError);
+    expect(() => addGoalEntry(id, { amountPaise: 100, date: TODAY })).toThrow(
+      NotFoundError,
+    );
+  });
+});
+
+describe("reorderGoals", () => {
+  it("saves the new order; goals left out follow", async () => {
+    await setup();
+    const [a, b, c] = ["A", "B", "C"].map((name) =>
+      addGoal(fields({ name }), TODAY),
+    );
+    reorderGoals([c, a]);
+    expect(getGoals(TODAY).map((g) => g.goal.name)).toEqual(["C", "A", "B"]);
+    expect(() => reorderGoals([b, "nope"])).toThrow(NotFoundError);
+  });
+});
+
+describe("cycle amounts", () => {
+  it("overrides one cycle for one goal only, keeping one override per cycle", async () => {
+    await setup();
+    const goa = addGoal(fields({ countsFrom: AUG }), TODAY);
+    const phone = addGoal(fields({ countsFrom: AUG }), TODAY);
+
+    setGoalCycleAmount(goa, SEP, 0);
+    setGoalCycleAmount(goa, SEP, 2_000_00);
+    const sep = view(goa).progress.counted[1];
+    expect(sep).toMatchObject({
+      livePaise: -10_000_00,
+      amountPaise: 2_000_00,
+      overridden: true,
+    });
+    expect(saved(goa)).toBe(32_000_00);
+    expect(saved(phone)).toBe(20_000_00);
+    expect(
+      listGoalEntries(getDatabase(), goa).filter((e) => e.kind === "cycle"),
+    ).toHaveLength(1);
+
+    clearGoalCycleAmount(goa, SEP);
+    expect(saved(goa)).toBe(20_000_00);
+    expect(view(goa).progress.counted[1].overridden).toBe(false);
+    clearGoalCycleAmount(goa, SEP); // nothing to clear
+  });
+
+  it("allows a negative amount and needs a cycle that starts on that date", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    setGoalCycleAmount(id, AUG, -1_00);
+    expect(view(id).progress.counted[0].amountPaise).toBe(-1_00);
+    expect(() => setGoalCycleAmount(id, "2026-08-26", 100)).toThrow(
+      NotFoundError,
+    );
+    expect(() => setGoalCycleAmount(id, AUG, 1.5)).toThrow(RangeError);
+    expect(() => setGoalCycleAmount("nope", AUG, 100)).toThrow(NotFoundError);
+  });
+});
+
+describe("deposits and withdrawals", () => {
+  it("adds, edits and deletes manual entries", async () => {
+    await setup();
+    const id = addGoal(fields(), TODAY);
+    const deposit = addGoalEntry(id, {
+      amountPaise: 8_000_00,
+      date: "2026-11-01",
+      note: "  Bonus ",
+    });
+    const withdrawal = addGoalEntry(id, {
+      amountPaise: -3_000_00,
+      date: TODAY,
+    });
+    expect(view(id).deposits.map((e) => [e.amountPaise, e.note])).toEqual([
+      [8_000_00, "Bonus"],
+      [-3_000_00, null],
+    ]);
+    expect(view(id).progress.manualPaise).toBe(5_000_00);
+
+    updateGoalEntry(deposit, { amountPaise: 9_000_00, note: " " });
+    expect(view(id).deposits[0]).toMatchObject({
+      amountPaise: 9_000_00,
+      note: null,
+    });
+    deleteGoalEntry(withdrawal);
+    expect(saved(id)).toBe(9_000_00);
+    expect(() => deleteGoalEntry(withdrawal)).toThrow(NotFoundError);
+  });
+
+  it("rejects ₹0 and fractions, and leaves cycle overrides alone", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    expect(() => addGoalEntry(id, { amountPaise: 0, date: TODAY })).toThrow(
+      RangeError,
+    );
+    expect(() => addGoalEntry(id, { amountPaise: 0.5, date: TODAY })).toThrow(
+      RangeError,
+    );
+    const entry = addGoalEntry(id, { amountPaise: 100, date: TODAY });
+    expect(() => updateGoalEntry(entry, { amountPaise: 0 })).toThrow(
+      RangeError,
+    );
+
+    setGoalCycleAmount(id, AUG, 500);
+    const override = listGoalEntries(getDatabase(), id).find(
+      (e) => e.kind === "cycle",
+    )!;
+    expect(() => updateGoalEntry(override.id, { amountPaise: 1 })).toThrow(
+      NotFoundError,
+    );
+    expect(() => deleteGoalEntry(override.id)).toThrow(NotFoundError);
+  });
+});
+
+describe("markGoalAchieved", () => {
+  it("stops counting cycles that finish from that day, keeping the first day", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    markGoalAchieved(id, new Date(2026, 9, 1, 12)); // 1 Oct: only Aug's cycle had finished
+    expect(view(id).achievedOn).toBe("2026-10-01");
+    expect(saved(id)).toBe(30_000_00);
+    expect(view(id).finish).toEqual({ kind: "achieved" });
+
+    markGoalAchieved(id, new Date(2026, 10, 10, 12));
+    expect(view(id).achievedOn).toBe("2026-10-01");
+  });
+
+  it("can be undone: the goal counts every cycle again and can be pinned", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    pinGoal(id);
+    markGoalAchieved(id, new Date(2026, 9, 1, 12));
+    unmarkGoalAchieved(id);
+    expect(view(id)).toMatchObject({
+      goal: { achievedAt: null },
+      achievedOn: null,
+      isPinned: false,
+    });
+    expect(saved(id)).toBe(20_000_00); // Sep's cycle counts again
+    expect(view(id).finish?.kind).not.toBe("achieved");
+    pinGoal(id);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(id);
+
+    unmarkGoalAchieved(id); // not achieved: nothing changes
+    expect(view(id).goal.achievedAt).toBeNull();
+    deleteGoal(id);
+    expect(() => unmarkGoalAchieved(id)).toThrow(NotFoundError);
+  });
+});
+
+describe("pinned goal", () => {
+  it("pins one goal per ledger; pinning another replaces it", async () => {
+    await setup();
+    const goa = addGoal(fields(), TODAY);
+    const phone = addGoal(fields({ name: "Phone" }), TODAY);
+    expect(getPinnedGoal(TODAY)).toBeUndefined();
+
+    pinGoal(goa);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(goa);
+    pinGoal(phone);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(phone);
+    expect(getGoals(TODAY).map((g) => g.isPinned)).toEqual([false, true]);
+
+    unpinGoal();
+    expect(getPinnedGoal(TODAY)).toBeUndefined();
+    expect(() => pinGoal("nope")).toThrow(NotFoundError);
+  });
+
+  it("unpins a goal when it's deleted or achieved; achieved goals can't be pinned", async () => {
+    await setup();
+    const goa = addGoal(fields(), TODAY);
+    const phone = addGoal(fields({ name: "Phone" }), TODAY);
+    pinGoal(goa);
+    deleteGoal(phone); // not the pinned one
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(goa);
+    deleteGoal(goa);
+    expect(getPinnedGoal(TODAY)).toBeUndefined();
+
+    const car = addGoal(fields({ name: "Car" }), TODAY);
+    pinGoal(car);
+    markGoalAchieved(car);
+    expect(getPinnedGoal(TODAY)).toBeUndefined();
+    expect(() => pinGoal(car)).toThrow(RangeError);
+  });
+});
+
+describe("projections", () => {
+  it("uses the ledger-wide pace and the target date", async () => {
+    await setup();
+    const id = addGoal(
+      fields({ targetPaise: 40_000_00, targetDate: "2027-02-24" }),
+      TODAY,
+    );
+    const goal = view(id);
+    // (₹30,000 − ₹10,000) ÷ 2 cycles.
+    expect(goal.pace).toEqual({ cycleCount: 2, averagePaise: 10_000_00 });
+    // Oct, Nov, Dec and Jan cycles end by 24 Feb.
+    expect(goal.plan).toEqual({
+      kind: "per-cycle",
+      perCyclePaise: 10_000_00,
+      cyclesLeft: 4,
+    });
+    expect(goal.finish).toEqual({
+      kind: "cycles",
+      cyclesNeeded: 4,
+      finishDate: "2027-02-24",
+    });
+    expect(goal.track).toBe("on-track");
+
+    updateGoal(id, { targetDate: null });
+    expect(view(id)).toMatchObject({ plan: null, track: null });
+  });
+});
+
+describe("hooks", () => {
+  it("useGoals and useGoal follow goal, entry and spending writes", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    const list = await renderHook(() => useGoals(TODAY));
+    const one = await renderHook(() => useGoal(id, TODAY));
+    expect(list.result.current.map((g) => g.progress.savedPaise)).toEqual([
+      20_000_00,
+    ]);
+
+    await act(async () => {
+      spend(1_000_00, "2026-09-10");
+    });
+    expect(one.result.current?.progress.savedPaise).toBe(19_000_00);
+
+    await act(async () => {
+      addGoalEntry(id, { amountPaise: 1_000_00, date: TODAY });
+    });
+    expect(list.result.current[0].progress.savedPaise).toBe(20_000_00);
+
+    let second = "";
+    await act(async () => {
+      second = addGoal(fields({ name: "Phone" }), TODAY);
+    });
+    expect(list.result.current.map((g) => g.goal.id)).toEqual([id, second]);
+
+    await act(async () => deleteGoal(id));
+    expect(one.result.current).toBeUndefined();
+  });
+
+  it("usePinnedGoal follows pins", async () => {
+    await setup();
+    const id = addGoal(fields(), TODAY);
+    const { result } = await renderHook(() => usePinnedGoal(TODAY));
+    expect(result.current).toBeUndefined();
+    await act(async () => pinGoal(id));
+    expect(result.current?.goal.id).toBe(id);
+    await act(async () => unpinGoal());
+    expect(result.current).toBeUndefined();
+  });
+});

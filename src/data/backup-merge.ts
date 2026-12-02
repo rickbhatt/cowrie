@@ -1,5 +1,9 @@
 import { newId } from "@/db/id";
-import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
+import {
+  DRIVE_SETTING_KEYS,
+  pinnedGoalKey,
+  SETTING_KEYS,
+} from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
@@ -26,7 +30,8 @@ import { getSession } from "./session";
  *   by date; earlier cycles are added for any entry older than them all. A backup without
  *   cycles takes this phone's.
  * - Settings: the backup's; keys only this phone has are added. The Drive backup state is
- *   always this phone's (which account it backs up to, and when it last did).
+ *   always this phone's (which account it backs up to, and when it last did). This phone's
+ *   pinned goal moves to the backup's ledger if the backup has none pinned.
  * - This phone's seeded user and ledger are left out: their entries have moved.
  */
 
@@ -164,7 +169,9 @@ export function mergeLiveData(restored: Db, live: Db): void {
       settingMutations.deleteSetting(tx, key);
     const theirKeys = new Set(queries.listSettings(tx).map((s) => s.key));
     for (const setting of queries.listSettings(live)) {
-      const key = setting.key as SettingKey;
+      const own = setting.key as SettingKey;
+      const key =
+        own === pinnedGoalKey(mine.ledgerId) ? pinnedGoalKey(to) : own;
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }
