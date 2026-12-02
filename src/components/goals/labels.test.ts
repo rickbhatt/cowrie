@@ -1,0 +1,179 @@
+import { CATEGORY_COLOR_KEYS } from "@/theme";
+
+import {
+  achievedGoalCaption,
+  deleteGoalTitle,
+  GOAL_ICON_CHOICES,
+  goalAddedMessage,
+  goalAmount,
+  goalCardLabel,
+  goalDeletedMessage,
+  goalPercent,
+  goalSectionLabel,
+  goalStatus,
+  goalsRowCaption,
+  goalTargetCaption,
+  newGoalColor,
+  startingHint,
+} from "./labels";
+
+type StatusInput = Parameters<typeof goalStatus>[0];
+
+function view(overrides: {
+  reached?: boolean;
+  targetDate?: string | null;
+  track?: StatusInput["track"];
+  finish?: StatusInput["finish"];
+}): StatusInput {
+  return {
+    goal: { targetDate: overrides.targetDate ?? null },
+    progress: { reached: overrides.reached ?? false } as StatusInput["progress"],
+    track: overrides.track ?? null,
+    finish: overrides.finish ?? null,
+  };
+}
+
+describe("goal icons and colours", () => {
+  it("offers the canvas's fourteen icons, flag last", () => {
+    expect(GOAL_ICON_CHOICES).toHaveLength(14);
+    expect(GOAL_ICON_CHOICES.at(-1)).toBe("flag");
+    expect(new Set(GOAL_ICON_CHOICES).size).toBe(14);
+  });
+
+  it("starts at violet, then the next hue no goal uses", () => {
+    expect(newGoalColor([], CATEGORY_COLOR_KEYS)).toBe("violet");
+    const next = newGoalColor([{ color: "violet" }], CATEGORY_COLOR_KEYS);
+    expect(next).not.toBe("violet");
+    expect(CATEGORY_COLOR_KEYS.indexOf(next)).toBe(
+      CATEGORY_COLOR_KEYS.indexOf("violet") + 1,
+    );
+  });
+
+  it("wraps round to the least used hue once every one is taken", () => {
+    const all = CATEGORY_COLOR_KEYS.map((color) => ({ color }));
+    expect(newGoalColor(all, CATEGORY_COLOR_KEYS)).toBe("violet");
+    const fewer = all.filter((g) => g.color !== "orange");
+    expect(newGoalColor(fewer, CATEGORY_COLOR_KEYS)).toBe("orange");
+  });
+});
+
+describe("goal card copy", () => {
+  it("shows whole rupees", () => {
+    expect(goalAmount(9_206_240)).toBe("₹92,062");
+    expect(goalAmount(15_000_000)).toBe("₹1,50,000");
+    expect(goalAmount(-200_000)).toBe("-₹2,000");
+  });
+
+  it("names the target month, or says there is none", () => {
+    expect(goalTargetCaption("2027-06-30")).toBe("By Jun 2027");
+    expect(goalTargetCaption(null)).toBe("No target date");
+  });
+
+  it("rounds the percent down, never below 0, past 100 when over", () => {
+    expect(goalPercent(0.6137)).toBe("61%");
+    expect(goalPercent(0.999)).toBe("99%");
+    expect(goalPercent(1)).toBe("100%");
+    expect(goalPercent(1.12)).toBe("112%");
+    expect(goalPercent(0)).toBe("0%");
+    expect(goalPercent(-0.2)).toBe("0%");
+    expect(goalPercent(null)).toBe("0%");
+  });
+
+  it("labels the sections and the achieved rows", () => {
+    expect(goalSectionLabel("Active", 3)).toBe("Active · 3");
+    expect(achievedGoalCaption(6_500_000, "2026-08-14")).toBe(
+      "₹65,000 · Aug 2026",
+    );
+  });
+
+  it("reads a card out in one line", () => {
+    expect(
+      goalCardLabel({
+        name: "Emergency fund",
+        percent: "61%",
+        savedPaise: 9_206_200,
+        targetPaise: 15_000_000,
+        status: "Behind",
+        pinned: true,
+      }),
+    ).toBe("Emergency fund, 61%, ₹92,062 of ₹1,50,000, Behind, pinned to Home");
+    expect(
+      goalCardLabel({
+        name: "Bike",
+        percent: "0%",
+        savedPaise: 0,
+        targetPaise: 100,
+        status: null,
+        pinned: false,
+      }),
+    ).toBe("Bike, 0%, ₹0 of ₹1");
+  });
+});
+
+describe("goalStatus", () => {
+  it("says the target is reached before anything else", () => {
+    expect(
+      goalStatus(view({ reached: true, targetDate: "2027-01-01", track: "behind" })),
+    ).toEqual({ label: "Target reached", tone: "success" });
+  });
+
+  it("tracks a goal with a target date", () => {
+    const dated = (track: StatusInput["track"]) =>
+      goalStatus(view({ targetDate: "2027-04-30", track }));
+    expect(dated("on-track")).toEqual({ label: "On track", tone: "success" });
+    expect(dated("behind")).toEqual({ label: "Behind", tone: "warning" });
+    expect(dated("reached")).toEqual({ label: "Target reached", tone: "success" });
+    expect(dated("unknown")).toEqual({
+      label: "Not enough data yet",
+      tone: "neutral",
+    });
+    expect(dated(null)).toBeNull();
+  });
+
+  it("projects a goal without a target date", () => {
+    const open = (finish: StatusInput["finish"]) =>
+      goalStatus(view({ finish }));
+    expect(
+      open({ kind: "cycles", cyclesNeeded: 6, finishDate: "2027-04-29" }),
+    ).toEqual({ label: "~6 cycles · Apr 2027", tone: "neutral" });
+    expect(
+      open({ kind: "cycles", cyclesNeeded: 1, finishDate: "2026-12-29" }),
+    ).toEqual({ label: "~1 cycle · Dec 2026", tone: "neutral" });
+    expect(open({ kind: "no-history" })?.label).toBe("Not enough data yet");
+    expect(open({ kind: "no-savings" })?.label).toBe("No savings yet");
+    expect(open({ kind: "too-far" })?.label).toBe("Far off at this pace");
+    expect(open({ kind: "reached" })?.tone).toBe("success");
+    expect(open({ kind: "achieved" })).toBeNull();
+    expect(open(null)).toBeNull();
+  });
+});
+
+describe("Settings row and messages", () => {
+  it("counts active and achieved goals", () => {
+    expect(goalsRowCaption(0, 0)).toBe("No goals yet");
+    expect(goalsRowCaption(2, 1)).toBe("2 active · 1 achieved");
+    expect(goalsRowCaption(3, 0)).toBe("3 active");
+    expect(goalsRowCaption(0, 1)).toBe("1 achieved");
+  });
+
+  it("names the goal in snackbars and the delete dialog", () => {
+    expect(goalAddedMessage("  New phone ")).toBe("New phone added");
+    expect(goalDeletedMessage("Emergency fund")).toBe("Emergency fund deleted");
+    expect(deleteGoalTitle("Emergency fund")).toBe("Delete Emergency fund?");
+  });
+});
+
+describe("startingHint", () => {
+  it("says this cycle for a new goal, or one started in the running cycle", () => {
+    const hint =
+      "Money you'd saved before this cycle. What you save from then on is added as each cycle ends.";
+    expect(startingHint(null, "2026-11-25")).toBe(hint);
+    expect(startingHint("2026-11-25", "2026-11-25")).toBe(hint);
+  });
+
+  it("names the start date once that cycle has finished", () => {
+    expect(startingHint("2026-10-25", "2026-11-25")).toMatch(
+      /^Money you'd saved before 25 Oct\./,
+    );
+  });
+});

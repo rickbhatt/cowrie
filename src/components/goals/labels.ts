@@ -1,0 +1,204 @@
+/*
+ * Copy for the Goals list, the goal sheet and the Settings row, as pure functions so every
+ * state is unit-tested.
+ */
+import { nextCategoryColor } from "@/domain/categories";
+import { formatDayMonth, formatMonthYear } from "@/domain/dates";
+import { formatINR } from "@/domain/money";
+import type {
+  CalendarDate,
+  CategoryColor,
+  CategoryIcon,
+  GoalStatus,
+  GoalView,
+  Paise,
+} from "@/types";
+
+/** The goal sheet's icon grid (canvas Goal sheet): two rows of seven. */
+export const GOAL_ICON_CHOICES: readonly CategoryIcon[] = [
+  "sack",
+  "bank",
+  "invest",
+  "home",
+  "car",
+  "bike",
+  "plane",
+  "phone",
+  "laptop",
+  "school",
+  "gift",
+  "medkit",
+  "game",
+  "flag",
+];
+
+/** A new goal's icon (canvas New goal). */
+export const NEW_GOAL_ICON: CategoryIcon = "flag";
+
+/** The hue a new goal starts from when no goal uses it yet (canvas New goal). */
+const FIRST_GOAL_COLOR: CategoryColor = "violet";
+
+/**
+ * The line under Already saved. A goal counts from the cycle it was created in, so the
+ * starting amount is what was saved before it: "this cycle" while that's still running,
+ * its start date afterwards ("before 25 Oct").
+ */
+export function startingHint(
+  countsFrom: CalendarDate | null,
+  currentStart: CalendarDate | null,
+): string {
+  const before =
+    countsFrom === null || countsFrom === currentStart
+      ? "this cycle"
+      : formatDayMonth(countsFrom);
+  return `Money you'd saved before ${before}. What you save from then on is added as each cycle ends.`;
+}
+
+/** The empty Goals screen. */
+export const GOALS_EMPTY_TITLE = "No goals yet";
+export const GOALS_EMPTY_DESCRIPTION =
+  "Saving for a phone, a trip or a safety net? What you save each cycle counts toward it.";
+
+/**
+ * A new goal's colour: violet while no goal uses it, then the first hue (from violet on) no
+ * goal uses, or the least used one.
+ */
+export function newGoalColor(
+  goals: readonly { color: string }[],
+  palette: readonly CategoryColor[],
+): CategoryColor {
+  const start = Math.max(0, palette.indexOf(FIRST_GOAL_COLOR));
+  const rotated = [...palette.slice(start), ...palette.slice(0, start)];
+  return nextCategoryColor(goals, rotated);
+}
+
+/** Whole rupees, as goal cards show them: ₹92,062. */
+export function goalAmount(paise: Paise): string {
+  return formatINR(paise, { decimals: "never" });
+}
+
+/** The card's caption: "By Jun 2027" or "No target date". */
+export function goalTargetCaption(targetDate: CalendarDate | null): string {
+  return targetDate ? `By ${formatMonthYear(targetDate)}` : "No target date";
+}
+
+/**
+ * Saved ÷ target as a whole percent, rounded down so 100% means reached; never below 0 and
+ * not capped (a goal can go past its target until it's marked achieved).
+ */
+export function goalPercent(ratio: number | null): string {
+  if (ratio === null || !Number.isFinite(ratio) || ratio <= 0) return "0%";
+  return `${Math.floor(ratio * 100)}%`;
+}
+
+/** "~6 cycles · Apr 2027". */
+function cyclesLabel(count: number, finishDate: CalendarDate): string {
+  const cycles = count === 1 ? "~1 cycle" : `~${count} cycles`;
+  return `${cycles} · ${formatMonthYear(finishDate)}`;
+}
+
+/**
+ * The status under an active goal's bar. With a target date: On track or Behind against the
+ * average savings. Without one: how many cycles it takes at that pace. Neutral wording when
+ * there's no history or no savings yet.
+ */
+export function goalStatus(
+  view: Pick<GoalView, "progress" | "finish" | "track"> & {
+    goal: { targetDate: CalendarDate | null };
+  },
+): GoalStatus | null {
+  if (view.progress.reached) return { label: "Target reached", tone: "success" };
+  if (view.goal.targetDate) {
+    switch (view.track) {
+      case "on-track":
+        return { label: "On track", tone: "success" };
+      case "behind":
+        return { label: "Behind", tone: "warning" };
+      case "reached":
+        return { label: "Target reached", tone: "success" };
+      case "unknown":
+        return { label: "Not enough data yet", tone: "neutral" };
+      default:
+        return null;
+    }
+  }
+  const { finish } = view;
+  if (!finish) return null;
+  switch (finish.kind) {
+    case "cycles":
+      return {
+        label: cyclesLabel(finish.cyclesNeeded, finish.finishDate),
+        tone: "neutral",
+      };
+    case "no-history":
+      return { label: "Not enough data yet", tone: "neutral" };
+    case "no-savings":
+      return { label: "No savings yet", tone: "neutral" };
+    case "too-far":
+      return { label: "Far off at this pace", tone: "neutral" };
+    case "reached":
+      return { label: "Target reached", tone: "success" };
+    case "achieved":
+      return null;
+  }
+}
+
+/** An achieved goal's caption: "₹65,000 · Aug 2026" (what it reached, and when). */
+export function achievedGoalCaption(
+  savedPaise: Paise,
+  achievedOn: CalendarDate,
+): string {
+  return `${goalAmount(savedPaise)} · ${formatMonthYear(achievedOn)}`;
+}
+
+/** A section label with its count: "ACTIVE · 3". */
+export function goalSectionLabel(title: string, count: number): string {
+  return `${title} · ${count}`;
+}
+
+/** The Settings row: "2 active · 1 achieved", or "No goals yet". */
+export function goalsRowCaption(active: number, achieved: number): string {
+  const parts: string[] = [];
+  if (active > 0) parts.push(`${active} active`);
+  if (achieved > 0) parts.push(`${achieved} achieved`);
+  return parts.length > 0 ? parts.join(" · ") : GOALS_EMPTY_TITLE;
+}
+
+/** Screen readers: "Emergency fund, 61%, ₹92,062 of ₹1,50,000, Behind, pinned to Home". */
+export function goalCardLabel(parts: {
+  name: string;
+  percent: string;
+  savedPaise: Paise;
+  targetPaise: Paise;
+  status: string | null;
+  pinned: boolean;
+}): string {
+  return [
+    parts.name,
+    parts.percent,
+    `${goalAmount(parts.savedPaise)} of ${goalAmount(parts.targetPaise)}`,
+    parts.status,
+    parts.pinned ? "pinned to Home" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** The snackbar after adding one: "New phone added". */
+export function goalAddedMessage(name: string): string {
+  return `${name.trim()} added`;
+}
+
+/** The snackbar after deleting one: "Emergency fund deleted". */
+export function goalDeletedMessage(name: string): string {
+  return `${name} deleted`;
+}
+
+/** The delete confirmation's title: "Delete Emergency fund?". */
+export function deleteGoalTitle(name: string): string {
+  return `Delete ${name}?`;
+}
+
+/** The delete confirmation's body (canvas Goals · dialogs). */
+export const DELETE_GOAL_DESCRIPTION =
+  "The goal, its edited amounts and the money you added to it are removed. Your expenses and income stay as they are.";

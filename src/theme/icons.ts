@@ -36,6 +36,8 @@ export const ICONS = {
   /** Six-dot grip on rows that drag to reorder. */
   drag: { family: "MaterialIcons", name: "drag-indicator" },
   expenses: { family: "Ionicons", name: "receipt-outline" },
+  /** Settings › Goals. */
+  goals: { family: "Ionicons", name: "flag-outline" },
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
@@ -46,6 +48,8 @@ export const ICONS = {
   more: { family: "Ionicons", name: "ellipsis-horizontal" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },
+  /** A goal pinned to Home. */
+  pin: { family: "Ionicons", name: "pin" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
   restore: { family: "Ionicons", name: "download-outline" },

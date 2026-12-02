@@ -13,6 +13,7 @@ import {
   THEME_LABELS,
   versionLabel,
 } from "@/components/settings/labels";
+import { goalsRowCaption } from "@/components/goals/labels";
 import { SettingsLinkRow } from "@/components/settings/settings-parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import {
   useDriveBackup,
   useCycleIncomes,
   useDarkModeEnabled,
+  useGoals,
   useSampleExpenseCount,
   useSampleHistoryCount,
   useThemePreference,
@@ -39,8 +41,8 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
 
 /**
  * Settings: one row per section, each with a summary of where it stands, opening the
- * section's own screen (Cycle, Income & budget, Categories, Appearance, Backup & restore,
- * About).
+ * section's own screen (Cycle, Income & budget, Goals, Categories, Appearance, Backup &
+ * restore, About).
  */
 export default function Settings() {
   const router = useRouter();
@@ -57,6 +59,8 @@ export default function Settings() {
   const darkModeEnabled = useDarkModeEnabled();
   const backup = useDriveBackup();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
+  const goals = useGoals(today);
+  const achievedGoals = goals.filter((view) => view.achievedOn).length;
 
   return (
     <View className="flex-1 bg-background">
@@ -92,6 +96,17 @@ export default function Settings() {
               thisCycle?.cycle.budgetPaise ?? null,
             )}
             onPress={() => router.push("/settings/income-budget")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="goals"
+            hue="violet"
+            title="Goals"
+            subtitle={goalsRowCaption(
+              goals.length - achievedGoals,
+              achievedGoals,
+            )}
+            onPress={() => router.push("/goals")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow

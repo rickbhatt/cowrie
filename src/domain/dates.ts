@@ -145,6 +145,18 @@ export function formatDayMonth(date: CalendarDate): string {
   return `${day} ${MONTHS_SHORT[month - 1]}`;
 }
 
+/** "Jun 2027": a goal card's target month and projected finish months. */
+export function formatMonthYear(date: CalendarDate): string {
+  const { year, month } = parseDate(date);
+  return `${MONTHS_SHORT[month - 1]} ${year}`;
+}
+
+/** "27 Jun 2027": a goal's target date in the goal sheet. */
+export function formatDayMonthYear(date: CalendarDate): string {
+  const { year } = parseDate(date);
+  return `${formatDayMonth(date)} ${year}`;
+}
+
 /** "25 Oct – 24 Nov", the label the design uses for a cycle. */
 export function formatDateRange(
   start: CalendarDate,

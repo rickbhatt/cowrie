@@ -334,7 +334,7 @@ export type GoalEntryInput = {
   kind: GoalEntryKind;
   /** A `cycle` entry: the start date of the cycle it overrides. A `manual` entry: its day. */
   date: CalendarDate;
-  /** Can be negative (a withdrawal, or an overspent cycle). */
+  /** Can be negative (a withdrawal, or a cycle override below 0). */
   amountPaise: Paise;
 };
 
@@ -344,7 +344,7 @@ export type GoalCycle = CycleRange & { incomePaise: Paise; spentPaise: Paise };
 /** A finished cycle that counts toward a goal. */
 export type CountedCycle<C extends GoalCycle> = {
   cycle: C;
-  /** Income − spent (0 with no income); negative when overspent. */
+  /** Income − spent, never below 0 (an overspent cycle or one with no income adds 0). */
   livePaise: Paise;
   /** What counts toward the goal: the override when there is one, else the live amount. */
   amountPaise: Paise;
@@ -1021,6 +1021,11 @@ export type AppIcon = keyof typeof ICONS;
 
 export type TypeScaleVariant = keyof typeof TYPE_SCALE;
 
+// ── lib/sortable ──────────────────────────────────────────────────────────────────────────
+
+/** A drag-to-reorder list's rows: id → slot, 0 at the top. */
+export type SortSlots = Record<string, number>;
+
 // ── lib/haptics ───────────────────────────────────────────────────────────────────────────
 
 export type HapticFeedback =
@@ -1073,6 +1078,16 @@ export type FilterCategory = {
 /** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
 export type ExpenseSheetPane =
   "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
+
+// ── components/goals/goal-sheet ───────────────────────────────────────────────────────────
+
+/** What the goal sheet opens for: a new goal, or one to edit. */
+export type GoalSheetTarget = { kind: "new" } | { kind: "edit"; goal: Goal };
+
+// ── components/goals/labels ───────────────────────────────────────────────────────────────
+
+/** The status under an active goal's bar: "On track", "~6 cycles · Apr 2027". */
+export type GoalStatus = { label: string; tone: BadgeTone };
 
 // ── components/home/labels ────────────────────────────────────────────────────────────────
 

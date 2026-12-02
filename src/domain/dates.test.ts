@@ -7,6 +7,8 @@ import {
   formatDateRange,
   formatDayHeading,
   formatDayMonth,
+  formatMonthYear,
+  formatDayMonthYear,
   formatEntryDate,
   formatMonthSpan,
   cycleAxisLabels,
@@ -218,6 +220,20 @@ describe("cycleAxisLabels", () => {
 
   it("handles no cycles", () => {
     expect(cycleAxisLabels([])).toEqual([]);
+  });
+});
+
+describe("formatMonthYear", () => {
+  it("names the month and year", () => {
+    expect(formatMonthYear("2027-06-30")).toBe("Jun 2027");
+    expect(formatMonthYear("2026-01-01")).toBe("Jan 2026");
+  });
+});
+
+describe("formatDayMonthYear", () => {
+  it("names the day, month and year", () => {
+    expect(formatDayMonthYear("2027-06-27")).toBe("27 Jun 2027");
+    expect(formatDayMonthYear("2026-01-01")).toBe("1 Jan 2026");
   });
 });
 

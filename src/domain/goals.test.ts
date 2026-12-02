@@ -24,7 +24,7 @@ const cycle = (
 const TODAY = "2026-12-02";
 const MONTH_DAY = 14;
 const AUG = cycle("2026-08-14", "2026-09-13", 100_000_00, 70_000_00); // +30,000
-const SEP = cycle("2026-09-14", "2026-10-13", 100_000_00, 110_000_00); // −10,000
+const SEP = cycle("2026-09-14", "2026-10-13", 100_000_00, 110_000_00); // overspent: 0
 const OCT = cycle("2026-10-14", "2026-11-13", 0, 20_000_00); // no income: 0
 const NOV = cycle("2026-11-14", "2026-12-13", 100_000_00, 5_000_00); // running
 const CYCLES = [NOV, SEP, AUG, OCT];
@@ -50,8 +50,8 @@ describe("cycleSavings", () => {
     expect(cycleSavings(AUG)).toBe(30_000_00);
   });
 
-  it("is negative when overspent", () => {
-    expect(cycleSavings(SEP)).toBe(-10_000_00);
+  it("is 0 when overspent: overspending isn't taken out of a goal", () => {
+    expect(cycleSavings(SEP)).toBe(0);
   });
 
   it("is 0 with no income", () => {
@@ -75,7 +75,7 @@ describe("countedCycles", () => {
     const counted = countedCycles(goal(), CYCLES, [], TODAY);
     expect(counted.map((c) => c.cycle)).toEqual([AUG, SEP, OCT]);
     expect(counted.map((c) => c.amountPaise)).toEqual([
-      30_000_00, -10_000_00, 0,
+      30_000_00, 0, 0,
     ]);
     expect(counted.every((c) => !c.overridden)).toBe(true);
   });
@@ -118,14 +118,14 @@ describe("countedCycles", () => {
       goal(),
       CYCLES,
       [
-        entry("cycle", SEP.startDate, 0),
+        entry("cycle", SEP.startDate, -1_000_00),
         entry("cycle", OCT.startDate, 5_000_00),
       ],
       TODAY,
     );
     expect(counted[1]).toMatchObject({
-      livePaise: -10_000_00,
-      amountPaise: 0,
+      livePaise: 0,
+      amountPaise: -1_000_00,
       overridden: true,
     });
     expect(counted[2]).toMatchObject({
@@ -175,22 +175,33 @@ describe("goalProgress", () => {
     );
     expect(progress).toMatchObject({
       startingPaise: 10_000_00,
-      cyclesPaise: 20_000_00,
+      cyclesPaise: 30_000_00,
       manualPaise: 3_000_00,
-      savedPaise: 33_000_00,
+      savedPaise: 43_000_00,
       targetPaise: 100_000_00,
-      remainingPaise: 67_000_00,
-      ratio: 0.33,
+      remainingPaise: 57_000_00,
+      ratio: 0.43,
       reached: false,
     });
     expect(progress.counted).toHaveLength(3);
   });
 
-  it("can go negative, but the ratio never goes below 0", () => {
+  it("doesn't go down for overspent cycles", () => {
+    const progress = goalProgress(
+      goal({ countsFrom: SEP.startDate, startingPaise: 5_000_00 }),
+      CYCLES,
+      [],
+      TODAY,
+    );
+    expect(progress.cyclesPaise).toBe(0);
+    expect(progress.savedPaise).toBe(5_000_00);
+  });
+
+  it("can go negative with a withdrawal, but the ratio never goes below 0", () => {
     const progress = goalProgress(
       goal({ countsFrom: SEP.startDate }),
       CYCLES,
-      [],
+      [entry("manual", "2026-11-20", -10_000_00)],
       TODAY,
     );
     expect(progress.savedPaise).toBe(-10_000_00);
@@ -205,15 +216,15 @@ describe("goalProgress", () => {
       [entry("manual", "2026-11-20", 10_000_00)],
       TODAY,
     );
-    expect(progress.savedPaise).toBe(30_000_00);
-    expect(progress.ratio).toBe(1.5);
+    expect(progress.savedPaise).toBe(40_000_00);
+    expect(progress.ratio).toBe(2);
     expect(progress.remainingPaise).toBe(0);
     expect(progress.reached).toBe(true);
   });
 
   it("is reached exactly at the target", () => {
     const progress = goalProgress(
-      goal({ targetPaise: 20_000_00 }),
+      goal({ targetPaise: 30_000_00 }),
       CYCLES,
       [],
       TODAY,
@@ -237,10 +248,10 @@ describe("goalProgress", () => {
 
 describe("savingsPace", () => {
   it("averages finished cycles with income, leaving out the running one", () => {
-    // AUG +30,000 and SEP −10,000; OCT had no income, NOV is running.
+    // AUG +30,000 and SEP overspent (0); OCT had no income, NOV is running.
     expect(savingsPace(CYCLES, TODAY)).toEqual({
       cycleCount: 2,
-      averagePaise: 10_000_00,
+      averagePaise: 15_000_00,
     });
   });
 

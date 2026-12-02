@@ -34,6 +34,14 @@ const SIZES = {
     marker: "top-[-8px] h-[30px] w-[3px] rounded-[2px]",
     markerWidth: 3,
   },
+  /** Goal cards: 12 tall, r6, a 1.5 px ink outline on the track, clipping a square fill. */
+  goal: {
+    bar: "h-3 overflow-hidden rounded-[6px] border-[1.5px] border-ink bg-track",
+    border: 1.5,
+    fill: "",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
   /** Cycle picker rows (light): 8 tall, r4, on the darker track. */
   mini: {
     bar: "h-2 rounded-[4px] bg-track-strong",

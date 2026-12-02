@@ -15,9 +15,12 @@ export function swatchLabel(key: string): string {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
+/** Icons only goals offer (the goal sheet's flag). */
+const GOAL_ONLY_ICONS: readonly CategoryIcon[] = ["flag"];
+
 /** The icon grid: every category icon, in rows of seven. */
 export function categoryIconChoices(): readonly CategoryIcon[] {
-  return CATEGORY_ICON_KEYS;
+  return CATEGORY_ICON_KEYS.filter((key) => !GOAL_ONLY_ICONS.includes(key));
 }
 
 /**
@@ -27,7 +30,7 @@ export function categoryIconChoices(): readonly CategoryIcon[] {
 export function quickCategoryIconChoices(): readonly CategoryIcon[] {
   return [
     DEFAULT_CATEGORY_ICON,
-    ...CATEGORY_ICON_KEYS.filter((key) => key !== DEFAULT_CATEGORY_ICON),
+    ...categoryIconChoices().filter((key) => key !== DEFAULT_CATEGORY_ICON),
   ];
 }
 

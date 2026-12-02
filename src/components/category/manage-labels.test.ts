@@ -27,6 +27,7 @@ describe("categoryIconChoices", () => {
     expect(icons).toContain("bank");
     expect(icons).toContain("sack");
     expect(icons).toContain("emi");
+    expect(icons).not.toContain("flag");
     expect(new Set(icons).size).toBe(icons.length);
   });
 });

@@ -40,7 +40,7 @@ let food: string;
 
 /**
  * Monthly cycles from the 25th: 25 Aug – 24 Sep saved ₹30,000, 25 Sep – 24 Oct overspent
- * by ₹10,000, 25 Oct – 24 Nov is running.
+ * by ₹10,000 (adds ₹0 to goals), 25 Oct – 24 Nov is running.
  */
 async function setup() {
   const data = await setupData();
@@ -102,7 +102,7 @@ describe("addGoal", () => {
     });
   });
 
-  it("counts earlier finished cycles, overspent ones as negative, plus the starting amount", async () => {
+  it("counts earlier finished cycles, overspent ones as 0, plus the starting amount", async () => {
     await setup();
     const id = addGoal(
       fields({ countsFrom: AUG, startingPaise: 5_000_00 }),
@@ -113,9 +113,9 @@ describe("addGoal", () => {
       progress.counted.map((c) => [c.cycle.startDate, c.amountPaise]),
     ).toEqual([
       [AUG, 30_000_00],
-      [SEP, -10_000_00],
+      [SEP, 0],
     ]);
-    expect(progress.savedPaise).toBe(25_000_00);
+    expect(progress.savedPaise).toBe(35_000_00);
   });
 
   it("rejects bad fields and writes nothing", async () => {
@@ -197,18 +197,18 @@ describe("cycle amounts", () => {
     setGoalCycleAmount(goa, SEP, 2_000_00);
     const sep = view(goa).progress.counted[1];
     expect(sep).toMatchObject({
-      livePaise: -10_000_00,
+      livePaise: 0,
       amountPaise: 2_000_00,
       overridden: true,
     });
     expect(saved(goa)).toBe(32_000_00);
-    expect(saved(phone)).toBe(20_000_00);
+    expect(saved(phone)).toBe(30_000_00);
     expect(
       listGoalEntries(getDatabase(), goa).filter((e) => e.kind === "cycle"),
     ).toHaveLength(1);
 
     clearGoalCycleAmount(goa, SEP);
-    expect(saved(goa)).toBe(20_000_00);
+    expect(saved(goa)).toBe(30_000_00);
     expect(view(goa).progress.counted[1].overridden).toBe(false);
     clearGoalCycleAmount(goa, SEP); // nothing to clear
   });
@@ -304,7 +304,9 @@ describe("markGoalAchieved", () => {
       achievedOn: null,
       isPinned: false,
     });
-    expect(saved(id)).toBe(20_000_00); // Sep's cycle counts again
+    // Sep's cycle counts again (overspent, so it adds ₹0).
+    expect(view(id).progress.counted).toHaveLength(2);
+    expect(saved(id)).toBe(30_000_00);
     expect(view(id).finish?.kind).not.toBe("achieved");
     pinGoal(id);
     expect(getPinnedGoal(TODAY)?.goal.id).toBe(id);
@@ -360,18 +362,19 @@ describe("projections", () => {
       TODAY,
     );
     const goal = view(id);
-    // (₹30,000 − ₹10,000) ÷ 2 cycles.
-    expect(goal.pace).toEqual({ cycleCount: 2, averagePaise: 10_000_00 });
+    // (₹30,000 + ₹0 for the overspent cycle) ÷ 2 cycles.
+    expect(goal.pace).toEqual({ cycleCount: 2, averagePaise: 15_000_00 });
     // Oct, Nov, Dec and Jan cycles end by 24 Feb.
     expect(goal.plan).toEqual({
       kind: "per-cycle",
       perCyclePaise: 10_000_00,
       cyclesLeft: 4,
     });
+    // ₹40,000 at ₹15,000 a cycle: Oct, Nov and Dec.
     expect(goal.finish).toEqual({
       kind: "cycles",
-      cyclesNeeded: 4,
-      finishDate: "2027-02-24",
+      cyclesNeeded: 3,
+      finishDate: "2027-01-24",
     });
     expect(goal.track).toBe("on-track");
 
@@ -387,18 +390,18 @@ describe("hooks", () => {
     const list = await renderHook(() => useGoals(TODAY));
     const one = await renderHook(() => useGoal(id, TODAY));
     expect(list.result.current.map((g) => g.progress.savedPaise)).toEqual([
-      20_000_00,
+      30_000_00,
     ]);
 
     await act(async () => {
       spend(1_000_00, "2026-09-10");
     });
-    expect(one.result.current?.progress.savedPaise).toBe(19_000_00);
+    expect(one.result.current?.progress.savedPaise).toBe(29_000_00);
 
     await act(async () => {
       addGoalEntry(id, { amountPaise: 1_000_00, date: TODAY });
     });
-    expect(list.result.current[0].progress.savedPaise).toBe(20_000_00);
+    expect(list.result.current[0].progress.savedPaise).toBe(30_000_00);
 
     let second = "";
     await act(async () => {

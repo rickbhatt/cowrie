@@ -1,8 +1,9 @@
 /**
  * Savings goals: pure functions over a goal, its entries and the ledger's cycles.
  *
- * - A finished cycle's saved amount is income − spent (as in `historyTotals`), 0 when the
- *   cycle had no income, negative when it was overspent. It counts toward **every** active
+ * - A finished cycle's saved amount is income − spent (as in `historyTotals`), and 0 when the
+ *   cycle had no income or was overspent: overspending isn't taken out of a goal (the money
+ *   may not have come from it); a withdrawal records that. It counts toward **every** active
  *   goal; savings aren't split between goals.
  * - Counted cycles: finished cycles that start on or after the goal's `countsFrom` date and
  *   finished before the goal was achieved.
@@ -10,7 +11,7 @@
  *   the cycle's start date (entries belong to cycles by date, never by foreign key).
  * - A `manual` entry is a one-off deposit, or a withdrawal (negative).
  * - Progress = starting amount + Σ counted cycles + Σ manual entries. The ratio shown never
- *   goes below 0 and isn't capped at 1.
+ *   goes below 0 (an override or a withdrawal can still be negative) and isn't capped at 1.
  *
  * Projections run forward from the running cycle with the cycle engine, so "N cycles" and
  * the finish date match the cycles the ledger will actually have. Nothing divides by zero:
@@ -44,9 +45,9 @@ export const PACE_CYCLES = 6;
 /** Projections stop looking this many cycles ahead (50 years of monthly cycles). */
 export const MAX_PROJECTED_CYCLES = 600;
 
-/** What a finished cycle saved: income − spent, or 0 when it had no income. */
+/** What a finished cycle saved toward goals: income − spent, never below 0. */
 export function cycleSavings(cycle: GoalCycle): Paise {
-  return cycle.incomePaise > 0 ? cycle.incomePaise - cycle.spentPaise : 0;
+  return Math.max(0, cycle.incomePaise - cycle.spentPaise);
 }
 
 /**
@@ -128,8 +129,8 @@ export function goalProgress<C extends GoalCycle>(
 }
 
 /**
- * The savings pace: the average saved per finished cycle with income, over the most recent
- * `PACE_CYCLES` of them. Ledger-wide (savings count toward every goal), so a new goal has a
+ * The savings pace: the average saved per finished cycle with income (an overspent one as
+ * 0), over the most recent `PACE_CYCLES` of them. Ledger-wide (savings count toward every goal), so a new goal has a
  * pace from day one. Null with no such cycle yet.
  */
 export function savingsPace(

@@ -53,6 +53,8 @@ export const CATEGORY_ICON_KEYS = [
   "tools",
   "smoking",
   "misc",
+  // Goal-only: the goal sheet's grid has it, the category grid doesn't.
+  "flag",
 ] as const;
 
 /** The icon a category made with quick create (Add expense → More → New category) gets. */
