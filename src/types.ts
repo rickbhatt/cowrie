@@ -870,7 +870,7 @@ export type FilterCategory = {
 
 /** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
 export type ExpenseSheetPane =
-  "detail" | "entry" | "categories" | "newCategory" | "date";
+  "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
 
 // ── components/home/labels ────────────────────────────────────────────────────────────────
 

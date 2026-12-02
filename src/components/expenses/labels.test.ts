@@ -12,6 +12,10 @@ import {
   expenseRowText,
   expenseSheetTitle,
   expensesDeletedLabel,
+  moveAllLabel,
+  movedExpensesLabel,
+  moveExpenseDescription,
+  moveExpenseTitle,
   paymentChipLabel,
   selectedCountLabel,
   showResultsLabel,
@@ -139,6 +143,7 @@ describe("expense sheet labels", () => {
     expect(expenseSheetTitle("categories", true)).toBe("All categories");
     expect(expenseSheetTitle("newCategory", false)).toBe("New category");
     expect(expenseSheetTitle("date", false)).toBe("Pick a date");
+    expect(expenseSheetTitle("move", true)).toBe("Move to…");
   });
 
   it("confirms an expense saved with Save & add another", () => {
@@ -147,6 +152,23 @@ describe("expense sheet labels", () => {
     );
     expect(addedExpenseLabel(12_500_050, "Rent")).toBe(
       "Added ₹1,25,000.50 · Rent",
+    );
+  });
+});
+
+describe("move copy", () => {
+  it("asks whether to move one expense or the whole category", () => {
+    expect(moveExpenseTitle("Groceries")).toBe("Move to Groceries?");
+    expect(moveExpenseDescription(12, "Food & Dining")).toBe(
+      "Move just this expense, or all 12 Food & Dining expenses?",
+    );
+    expect(moveAllLabel(12)).toBe("Move all 12");
+  });
+
+  it("confirms the move", () => {
+    expect(movedExpensesLabel(1, "Groceries")).toBe("Moved to Groceries");
+    expect(movedExpensesLabel(12, "Groceries")).toBe(
+      "12 expenses moved to Groceries",
     );
   });
 });

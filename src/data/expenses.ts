@@ -82,6 +82,26 @@ export function updateExpense(
   });
 }
 
+/**
+ * Moves every live expense of one category to another (a usable one: live, maybe hidden).
+ * Deleted expenses keep their category. Returns how many moved.
+ */
+export function moveCategoryExpenses(
+  fromCategoryId: string,
+  toCategoryId: string,
+): number {
+  if (fromCategoryId === toCategoryId) return 0;
+  return write(["expenses"], (tx) => {
+    assertUsableCategory(tx, toCategoryId);
+    return mutations.moveCategoryExpenses(
+      tx,
+      getSession(tx).ledgerId,
+      fromCategoryId,
+      toCategoryId,
+    );
+  });
+}
+
 /** Soft-deletes an expense; `restoreExpense` is the Undo. */
 export function deleteExpense(id: string): void {
   write(["expenses"], (tx) => {
@@ -141,6 +161,20 @@ export function useExpense(
     ["expenses", "categories"],
     (db) => (id ? queries.getExpense(db, id) : undefined),
     [id],
+  );
+}
+
+/** How many live expenses a category has, live (0 without an id). */
+export function useCategoryExpenseCount(
+  categoryId: string | undefined,
+): number {
+  return useLiveQuery(
+    ["expenses"],
+    (db) =>
+      categoryId
+        ? queries.countCategoryExpenses(db, getSession(db).ledgerId, categoryId)
+        : 0,
+    [categoryId],
   );
 }
 

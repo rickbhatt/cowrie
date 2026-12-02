@@ -1,9 +1,19 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
 import { IconRow } from "@/components/category/icon-row";
 import { DynamicIcon } from "@/components/dynamic-icon";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { AmountInput } from "@/components/ui/amount-input";
 import {
   Sheet,
@@ -23,8 +33,10 @@ import { TextField } from "@/components/ui/text-input";
 import {
   addCategory,
   addExpense,
+  moveCategoryExpenses,
   updateExpense,
   useCategories,
+  useCategoryExpenseCount,
   useCycles,
   useExpense,
   useRecentCategoryIds,
@@ -64,7 +76,15 @@ import type {
   TextInputRef,
 } from "@/types";
 
-import { addedExpenseLabel, expenseRowText, expenseSheetTitle } from "./labels";
+import {
+  addedExpenseLabel,
+  expenseRowText,
+  expenseSheetTitle,
+  moveAllLabel,
+  movedExpensesLabel,
+  moveExpenseDescription,
+  moveExpenseTitle,
+} from "./labels";
 
 /** What the sheet needs from a category. */
 type PickerCategory = { id: string; name: string; icon: string; color: string };
@@ -155,8 +175,35 @@ function NewCategoryChip({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** An expense's details: its tile, amount and title, over its category, date and payment. */
-function ExpenseDetail({ expense }: { expense: ExpenseWithCategory }) {
+/** The Category row's switch: moves the expense (or its category's expenses) elsewhere. */
+function MoveButton({ onPress }: { onPress: () => void }) {
+  return (
+    <StyledPressableScale
+      accessibilityRole="button"
+      accessibilityLabel="Move to another category"
+      hitSlop={6}
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
+      className="size-8 items-center justify-center rounded-chip border-[1.5px] border-ink bg-card"
+    >
+      <DynamicIcon {...ICONS.move} size={16} />
+    </StyledPressableScale>
+  );
+}
+
+/**
+ * An expense's details: its tile, amount and title, over its category (with the switch that
+ * moves it), date and payment.
+ */
+function ExpenseDetail({
+  expense,
+  onMove,
+}: {
+  expense: ExpenseWithCategory;
+  onMove: () => void;
+}) {
   const { title } = expenseRowText(expense);
   return (
     <>
@@ -178,7 +225,11 @@ function ExpenseDetail({ expense }: { expense: ExpenseWithCategory }) {
         </Text>
       </View>
       <View className="rounded-list bg-raised py-1">
-        <ListRow title="Category" value={expense.category.name} />
+        <ListRow
+          title="Category"
+          value={expense.category.name}
+          trailing={<MoveButton onPress={onMove} />}
+        />
         <ListDivider />
         <ListRow title="Date" value={formatWeekdayDayMonth(expense.date)} />
         <ListDivider />
@@ -199,6 +250,10 @@ function ExpenseDetail({ expense }: { expense: ExpenseWithCategory }) {
  *
  * Opened on an expense (a row tap), it shows the details with Delete and Edit beside the close
  * button. Edit swaps in the form with Save changes; saving, or Back, returns to the details.
+ * The switch on the Category row swaps in "Move to…" (every other category); picking one moves
+ * the expense, or, when its category has others, asks whether to move just this one or all
+ * of them (`moveCategoryExpenses`), then returns to the details. "New category" there creates
+ * one and moves to it. The "Moved to …" snackbar waits until the sheet closes.
  *
  * "More" swaps the sheet to every category, ending with "New category" (name only: it gets
  * the next unused colour and a tag icon; Manage categories edits the rest). Picking returns
@@ -232,6 +287,19 @@ export function ExpenseSheet() {
   const [newName, setNewName] = useState("");
   const [newIcon, setNewIcon] = useState<CategoryIcon>(DEFAULT_CATEGORY_ICON);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState<PickerCategory | null>(null);
+  /** Where New category returns to: the entry's category row, or Move to…. */
+  const [newCategoryFor, setNewCategoryFor] = useState<"entry" | "move">(
+    "entry",
+  );
+  /** "Moved to …", held until the sheet closes (the snackbar sits under open sheets). */
+  const movedMessage = useRef<string | null>(null);
+  useEffect(() => {
+    if (isOpen || !movedMessage.current) return;
+    showSnackbar({ message: movedMessage.current, tone: "success" });
+    movedMessage.current = null;
+  }, [isOpen]);
+  const categoryCount = useCategoryExpenseCount(expense?.categoryId);
   const amountRef = useRef<TextInputRef>(null);
 
   // Start fresh each time the sheet opens (or opens on another expense), once the expense
@@ -249,6 +317,8 @@ export function ExpenseSheet() {
       setNewName("");
       setNewIcon(DEFAULT_CATEGORY_ICON);
       setLastAdded(null);
+      setMoveTarget(null);
+      setNewCategoryFor("entry");
     }
   }
 
@@ -346,6 +416,15 @@ export function ExpenseSheet() {
     Keyboard.dismiss();
     setNewName("");
     setNewIcon(DEFAULT_CATEGORY_ICON);
+    if (newCategoryFor === "move") {
+      // Cancelling the move dialog returns to the list, where the new category now shows.
+      setPane(id === expense?.categoryId ? "detail" : "move");
+      if (id !== expense?.categoryId)
+        pickMoveTarget(
+          existing ?? { id, name, icon: newIcon, color: newColor },
+        );
+      return;
+    }
     pickCategory(id);
   };
 
@@ -397,6 +476,27 @@ export function ExpenseSheet() {
     });
   };
 
+  const moveExpense = (target: PickerCategory, all: boolean) => {
+    setMoveTarget(null);
+    if (!editId || !expense) return;
+    let moved = 1;
+    try {
+      if (all) moved = moveCategoryExpenses(expense.categoryId, target.id);
+      else updateExpense(editId, { categoryId: target.id });
+    } catch {
+      showSnackbar({ message: "Couldn't move this expense", tone: "error" });
+      return;
+    }
+    setPane("detail");
+    movedMessage.current = movedExpensesLabel(moved, target.name);
+  };
+
+  /** A category picked in Move to…: move now, or ask first when the category has others. */
+  const pickMoveTarget = (target: PickerCategory) => {
+    if (categoryCount > 1) setMoveTarget(target);
+    else moveExpense(target, false);
+  };
+
   const confirmDelete = () => {
     if (saveConfirm.saved) return;
     if (!editId || !expense) return;
@@ -421,7 +521,9 @@ export function ExpenseSheet() {
   let headerActions;
   switch (pane) {
     case "detail":
-      content = expense ? <ExpenseDetail expense={expense} /> : null;
+      content = expense ? (
+        <ExpenseDetail expense={expense} onMove={() => setPane("move")} />
+      ) : null;
       headerActions = (
         <>
           <SheetHeaderButton
@@ -461,7 +563,44 @@ export function ExpenseSheet() {
                 onPress={() => pickCategory(category.id)}
               />
             ))}
-            <NewCategoryChip onPress={() => showPane("newCategory")} />
+            <NewCategoryChip
+              onPress={() => {
+                setNewCategoryFor("entry");
+                showPane("newCategory");
+              }}
+            />
+          </View>
+        </ScrollView>
+      );
+      break;
+
+    case "move":
+      content = (
+        <ScrollView style={{ maxHeight: 360, flexGrow: 0 }}>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Move to"
+            className="flex-row flex-wrap gap-2.5 pb-1"
+          >
+            {visible
+              .filter((category) => category.id !== expense?.categoryId)
+              .map((category) => (
+                <CategoryChip
+                  key={category.id}
+                  label={category.name}
+                  color={category.color}
+                  icon={category.icon}
+                  selected={false}
+                  idleSurface="raised"
+                  onPress={() => pickMoveTarget(category)}
+                />
+              ))}
+            <NewCategoryChip
+              onPress={() => {
+                setNewCategoryFor("move");
+                showPane("newCategory");
+              }}
+            />
           </View>
         </ScrollView>
       );
@@ -649,13 +788,55 @@ export function ExpenseSheet() {
           ? undefined
           : pane === "entry"
             ? backToDetail
-            : () => showPane(pane === "newCategory" ? "categories" : "entry")
+            : pane === "move"
+              ? () => setPane("detail")
+              : pane === "newCategory"
+                ? () =>
+                    showPane(newCategoryFor === "move" ? "move" : "categories")
+                : () => showPane("entry")
       }
       headerActions={headerActions}
       actions={actions}
       className={cn(pane !== "entry" && pane !== "detail" && "pb-1")}
     >
       {content}
+      <AlertDialog
+        open={moveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setMoveTarget(null);
+        }}
+      >
+        {moveTarget && expense ? (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {moveExpenseTitle(moveTarget.name)}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {moveExpenseDescription(categoryCount, expense.category.name)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-col">
+              <AlertDialogAction
+                className="flex-none"
+                onPress={() => moveExpense(moveTarget, false)}
+              >
+                <Text>Just this one</Text>
+              </AlertDialogAction>
+              <AlertDialogAction
+                variant="lilac"
+                className="flex-none"
+                onPress={() => moveExpense(moveTarget, true)}
+              >
+                <Text>{moveAllLabel(categoryCount)}</Text>
+              </AlertDialogAction>
+              <AlertDialogCancel className="flex-none">
+                <Text>Cancel</Text>
+              </AlertDialogCancel>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </Sheet>
   );
 }

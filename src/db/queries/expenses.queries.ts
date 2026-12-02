@@ -110,3 +110,20 @@ export function sumExpenses(
       .get()?.total ?? 0
   );
 }
+
+/** How many live expenses a category has in a ledger. */
+export function countCategoryExpenses(
+  db: Executor,
+  ledgerId: string,
+  categoryId: string,
+): number {
+  return (
+    db
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
+      .from(expenses)
+      .where(
+        and(expenseFilter(ledgerId, {}), eq(expenses.categoryId, categoryId)),
+      )
+      .get()?.count ?? 0
+  );
+}

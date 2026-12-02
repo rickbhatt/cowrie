@@ -124,6 +124,8 @@ export function expenseSheetTitle(
       return "New category";
     case "date":
       return "Pick a date";
+    case "move":
+      return "Move to…";
     default:
       return editing ? "Edit expense" : "Add expense";
   }
@@ -135,4 +137,29 @@ export function addedExpenseLabel(
   categoryName: string,
 ): string {
   return `Added ${formatINR(amountPaise)} · ${categoryName}`;
+}
+
+/** The move dialog's title: "Move to Groceries?". */
+export function moveExpenseTitle(targetName: string): string {
+  return `Move to ${targetName}?`;
+}
+
+/** Under it: "Move just this expense, or all 12 Food & Dining expenses?". */
+export function moveExpenseDescription(
+  count: number,
+  categoryName: string,
+): string {
+  return `Move just this expense, or all ${count} ${categoryName} expenses?`;
+}
+
+/** The dialog's move-all button: "Move all 12". */
+export function moveAllLabel(count: number): string {
+  return `Move all ${count}`;
+}
+
+/** The snackbar after a move: "Moved to Groceries", "12 expenses moved to Groceries". */
+export function movedExpensesLabel(count: number, targetName: string): string {
+  return count === 1
+    ? `Moved to ${targetName}`
+    : `${expensesNoun(count)} moved to ${targetName}`;
 }
