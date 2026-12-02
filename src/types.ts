@@ -29,6 +29,7 @@ import type {
   LEDGER_ROLES,
   PAYMENT_METHODS,
 } from "@/domain/entries";
+import type { GOAL_ENTRY_KINDS } from "@/domain/goals";
 import type { CATEGORY_COLORS } from "@/theme/categories";
 import type { COLORS } from "@/theme/colors";
 import type { ICONS } from "@/theme/icons";
@@ -306,6 +307,112 @@ export type DayGroup<T> = {
   totalPaise: Paise;
   expenses: T[];
 };
+
+// ── domain/goals ──────────────────────────────────────────────────────────────────────────
+
+export type GoalEntryKind = (typeof GOAL_ENTRY_KINDS)[number];
+
+/** The fields goal logic needs from a goal row. */
+export type GoalInput = {
+  targetPaise: Paise;
+  /** Reach it by this date (optional). */
+  targetDate: CalendarDate | null;
+  /** Already saved when the goal was created. */
+  startingPaise: Paise;
+  /** Finished cycles starting on or after this date count. */
+  countsFrom: CalendarDate;
+  /**
+   * The day the user marked the goal achieved, or null while it's
+   * active. Only cycles that finished before this day count.
+   */
+  achievedOn: CalendarDate | null;
+};
+
+/** The fields goal logic needs from a goal entry. */
+export type GoalEntryInput = {
+  kind: GoalEntryKind;
+  /** A `cycle` entry: the start date of the cycle it overrides. A `manual` entry: its day. */
+  date: CalendarDate;
+  /** Can be negative (a withdrawal, or an overspent cycle). */
+  amountPaise: Paise;
+};
+
+/** A cycle with its totals, as goal logic reads it. */
+export type GoalCycle = CycleRange & { incomePaise: Paise; spentPaise: Paise };
+
+/** A finished cycle that counts toward a goal. */
+export type CountedCycle<C extends GoalCycle> = {
+  cycle: C;
+  /** Income − spent (0 with no income); negative when overspent. */
+  livePaise: Paise;
+  /** What counts toward the goal: the override when there is one, else the live amount. */
+  amountPaise: Paise;
+  /** The goal has its own amount for this cycle (a `cycle` entry). */
+  overridden: boolean;
+};
+
+export type GoalProgress<C extends GoalCycle> = {
+  /** Starting amount + counted cycles + manual entries. Can be negative. */
+  savedPaise: Paise;
+  startingPaise: Paise;
+  /** Sum of the counted cycles' amounts. */
+  cyclesPaise: Paise;
+  /** Sum of the manual deposits and withdrawals. */
+  manualPaise: Paise;
+  targetPaise: Paise;
+  /** Still to save; 0 once the target is reached. */
+  remainingPaise: Paise;
+  /** Saved ÷ target: never below 0, not capped at 1. Null when the target isn't positive. */
+  ratio: number | null;
+  reached: boolean;
+  /** Oldest first. */
+  counted: CountedCycle<C>[];
+};
+
+/** Average savings per finished cycle with income: the pace projections use. */
+export type SavingsPace = {
+  /** Finished cycles with income the average covers (the most recent ones). */
+  cycleCount: number;
+  /** Rounded to the paisa; can be zero or negative. */
+  averagePaise: Paise;
+};
+
+/** "Save ₹X per cycle to reach it by <month year>". */
+export type TargetPlan =
+  | { kind: "reached" }
+  /** Achieved: it counts no more cycles. */
+  | { kind: "achieved" }
+  /** No cycle that still counts finishes by the target date. */
+  | { kind: "no-cycles-left" }
+  | {
+      kind: "per-cycle";
+      /** Rounded up to the paisa. */
+      perCyclePaise: Paise;
+      /** Cycles still to finish by the target date, the running one included. */
+      cyclesLeft: number;
+    };
+
+/** "At your current pace: ~N cycles (<month year>)". */
+export type FinishProjection =
+  | { kind: "reached" }
+  /** Achieved: it counts no more cycles. */
+  | { kind: "achieved" }
+  /** No finished cycle with income yet: a neutral message. */
+  | { kind: "no-history" }
+  /** Saving nothing or less on average: a neutral message. */
+  | { kind: "no-savings" }
+  /** Further away than `MAX_PROJECTED_CYCLES`. */
+  | { kind: "too-far" }
+  | {
+      kind: "cycles";
+      /** Cycles still to finish, the running one included. */
+      cyclesNeeded: number;
+      /** The end date of the cycle that reaches the target. */
+      finishDate: CalendarDate;
+    };
+
+/** Against the target date: "On track" / "Behind". `unknown` when there's no pace yet. */
+export type GoalTrack = "reached" | "on-track" | "behind" | "unknown";
 
 // ── domain/money ──────────────────────────────────────────────────────────────────────────
 
