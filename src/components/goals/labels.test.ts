@@ -12,6 +12,7 @@ import {
   goalPercent,
   goalReachedNotice,
   goalSectionLabel,
+  goalTabOptions,
   goalStatus,
   goalsRowCaption,
   goalTargetCaption,
@@ -88,6 +89,13 @@ describe("goal card copy", () => {
     expect(achievedGoalCaption(6_500_000, "2026-08-14")).toBe(
       "₹65,000 · Aug 2026",
     );
+  });
+
+  it("labels the tabs with their counts", () => {
+    expect(goalTabOptions(3, 0)).toEqual([
+      { value: "active", label: "Active · 3" },
+      { value: "achieved", label: "Achieved · 0" },
+    ]);
   });
 
   it("reads a card out in one line", () => {

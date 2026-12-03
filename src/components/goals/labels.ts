@@ -15,8 +15,10 @@ import type {
   CategoryIcon,
   GoalReachedNotice,
   GoalStatus,
+  GoalTab,
   GoalView,
   Paise,
+  SegmentOption,
 } from "@/types";
 
 /** The goal sheet's icon grid (canvas Goal sheet): two rows of seven. */
@@ -161,6 +163,30 @@ export function achievedGoalCaption(
 export function goalSectionLabel(title: string, count: number): string {
   return `${title} · ${count}`;
 }
+
+/** The Goals screen's segmented control: "Active · 3" | "Achieved · 1". */
+export function goalTabOptions(
+  active: number,
+  achieved: number,
+): SegmentOption<GoalTab>[] {
+  return [
+    { value: "active", label: goalSectionLabel("Active", active) },
+    { value: "achieved", label: goalSectionLabel("Achieved", achieved) },
+  ];
+}
+
+/** A Goals tab with nothing in it (there are goals, just none in this tab). */
+export const GOAL_TAB_EMPTY: Record<GoalTab, { title: string; hint: string }> =
+  {
+    active: {
+      title: "No active goals",
+      hint: "Every goal is achieved. Add a new one with + at the top.",
+    },
+    achieved: {
+      title: "Nothing achieved yet",
+      hint: "Goals you mark as achieved show up here.",
+    },
+  };
 
 /** The Settings row: "2 active · 1 achieved", or "No goals yet". */
 export function goalsRowCaption(active: number, achieved: number): string {

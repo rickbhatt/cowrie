@@ -261,8 +261,9 @@ describe("Goals list", () => {
     expect(screen.getByText("By 30 Jun 2027")).toBeOnTheScreen();
   });
 
-  it("lists achieved goals in their own section", async () => {
+  it("shows achieved goals in the Achieved tab", async () => {
     await setup();
+    addGoal(PHONE, mockToday);
     const laptop = addGoal(
       { name: "Laptop", icon: "laptop", color: "indigo", targetPaise: 100_00 },
       mockToday,
@@ -270,12 +271,49 @@ describe("Goals list", () => {
     markGoalAchieved(laptop, new Date(2026, 7, 14, 12));
     await renderScreen();
 
-    // The section label and the row's pill.
-    expect(screen.getAllByText("Achieved")).toHaveLength(2);
+    // Opens on Active.
+    expect(screen.getByRole("radio", { name: "Active · 1" })).toBeChecked();
+    expect(screen.getByText("New phone")).toBeOnTheScreen();
+    expect(screen.queryByText("Laptop")).toBeNull();
+
+    await fireEvent.press(screen.getByText("Achieved · 1"));
+    expect(screen.getByRole("radio", { name: "Achieved · 1" })).toBeChecked();
     expect(screen.getByText("Laptop")).toBeOnTheScreen();
     expect(screen.getByText("₹0 · Aug 2026")).toBeOnTheScreen();
-    expect(screen.queryByText(/^Active/)).toBeNull();
+    expect(screen.getByText("Achieved")).toBeOnTheScreen();
+    expect(screen.queryByText("New phone")).toBeNull();
+  });
+
+  it("says when a tab has no goals", async () => {
+    await setup();
+    const laptop = addGoal(
+      { name: "Laptop", icon: "laptop", color: "indigo", targetPaise: 100_00 },
+      mockToday,
+    );
+    markGoalAchieved(laptop);
+    await renderScreen();
+
+    expect(screen.getByText("No active goals")).toBeOnTheScreen();
     expect(screen.queryByText("No goals yet")).toBeNull();
+    await fireEvent.press(screen.getByText("Achieved · 1"));
+    expect(screen.getByText("Laptop")).toBeOnTheScreen();
+  });
+
+  it("says when nothing is achieved yet", async () => {
+    await setup();
+    addGoal(PHONE, mockToday);
+    await renderScreen();
+
+    await fireEvent.press(screen.getByText("Achieved · 0"));
+    expect(screen.getByText("Nothing achieved yet")).toBeOnTheScreen();
+  });
+
+  it("shows no tabs without goals", async () => {
+    await setup();
+    await renderScreen();
+
+    expect(screen.getByText("No goals yet")).toBeOnTheScreen();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
   it("moves a goal down with the screen reader's action", async () => {

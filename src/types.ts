@@ -1108,6 +1108,11 @@ export type FilterCategory = {
 export type ExpenseSheetPane =
   "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
 
+// ── components/goals/labels ───────────────────────────────────────────────────────────────
+
+/** The Goals screen's tabs: Active, then Achieved. */
+export type GoalTab = "active" | "achieved";
+
 // ── components/goals/use-reached-celebration ──────────────────────────────────────────────
 
 /**

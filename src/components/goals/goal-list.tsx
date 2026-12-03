@@ -23,10 +23,11 @@ import { CLAMPED_SPRING, foldOut } from "@/lib/motion";
 import { moveSlot, orderOfSlots, slotsOf } from "@/lib/sortable";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
-import type { GoalView, HapticFeedback, SortSlots } from "@/types";
+import type { GoalTab, GoalView, HapticFeedback, SortSlots } from "@/types";
 
 import {
   achievedGoalCaption,
+  GOAL_TAB_EMPTY,
   GOALS_EMPTY_DESCRIPTION,
   GOALS_EMPTY_TITLE,
   goalAmount,
@@ -356,6 +357,21 @@ export function AchievedGoals({
           />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** A Goals tab with nothing in it: a short title and hint in a card. */
+export function GoalTabEmpty({ tab }: { tab: GoalTab }) {
+  const { title, hint } = GOAL_TAB_EMPTY[tab];
+  return (
+    <View className="items-center gap-1.5 rounded-list border-[1.5px] border-ink bg-card px-6 py-8">
+      <Text role="heading" className="text-center text-[17px] font-extrabold">
+        {title}
+      </Text>
+      <Text className="text-center text-sm leading-5 text-muted-foreground">
+        {hint}
+      </Text>
     </View>
   );
 }

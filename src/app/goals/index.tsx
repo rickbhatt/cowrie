@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   AchievedGoals,
   GoalsEmpty,
+  GoalTabEmpty,
   SortableGoalCards,
 } from "@/components/goals/goal-list";
 import { GoalSheet } from "@/components/goals/goal-sheet";
@@ -11,12 +12,12 @@ import {
   GoalsInfoButton,
   GoalsInfoDialog,
 } from "@/components/goals/goals-info";
-import { goalSectionLabel } from "@/components/goals/labels";
+import { goalTabOptions } from "@/components/goals/labels";
 import {
   HeaderActionButton,
   SettingsPage,
 } from "@/components/settings/settings-parts";
-import { ListSectionLabel } from "@/components/ui/list-row";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   getGoalsInfoSeen,
   markGoalsInfoSeen,
@@ -25,11 +26,12 @@ import {
   useToday,
 } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
-import type { GoalView } from "@/types";
+import type { GoalTab, GoalView } from "@/types";
 
 /**
- * Goals (canvas Goals, Goals · Empty), opened from Settings: the active goals as cards with
- * their progress, in the user's order (long-press to drag), then the achieved ones. + in the
+ * Goals (canvas Goals, Goals · Achieved, Goals · Empty), opened from Settings. Active | Achieved
+ * tabs (the segmented control Insights' By category uses): the active goals as cards with
+ * their progress, in the user's order (long-press to drag), or the achieved ones. + in the
  * header adds a goal; a tap on a goal opens it (`goals/[id]`), where it's edited. "How goals
  * work" opens by itself on the first visit (remembered in `settings`) and from the (i).
  */
@@ -39,6 +41,7 @@ export default function GoalsScreen() {
   const goals = useGoals(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [tab, setTab] = useState<GoalTab>("active");
   const [infoOpen, setInfoOpen] = useState(() => !getGoalsInfoSeen());
 
   const active = goals.filter((view) => !view.achievedOn);
@@ -82,28 +85,32 @@ export default function GoalsScreen() {
     >
       {goals.length === 0 ? (
         <GoalsEmpty onAdd={addGoal} />
-      ) : null}
-
-      {active.length > 0 ? (
+      ) : (
         <>
-          <ListSectionLabel>{goalSectionLabel("Active", active.length)}</ListSectionLabel>
-          <SortableGoalCards
-            goals={active}
-            onPress={open}
-            onReorder={reorder}
-            onDragChange={setDragging}
+          <SegmentedControl
+            options={goalTabOptions(active.length, achieved.length)}
+            value={tab}
+            onChange={setTab}
+            accessibilityLabel="Goals shown"
           />
+          {tab === "active" ? (
+            active.length > 0 ? (
+              <SortableGoalCards
+                goals={active}
+                onPress={open}
+                onReorder={reorder}
+                onDragChange={setDragging}
+              />
+            ) : (
+              <GoalTabEmpty tab="active" />
+            )
+          ) : achieved.length > 0 ? (
+            <AchievedGoals goals={achieved} onPress={open} />
+          ) : (
+            <GoalTabEmpty tab="achieved" />
+          )}
         </>
-      ) : null}
-
-      {achieved.length > 0 ? (
-        <>
-          <ListSectionLabel className="pt-1.5">
-            Achieved
-          </ListSectionLabel>
-          <AchievedGoals goals={achieved} onPress={open} />
-        </>
-      ) : null}
+      )}
 
       <GoalSheet
         open={sheetOpen}
