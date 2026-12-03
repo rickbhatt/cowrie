@@ -248,7 +248,7 @@ export default function BackupSettings() {
           hue="blue"
           title="Google account"
           subtitle={account.email}
-          onPress={() => router.push("/settings/account")}
+          onPress={() => router.navigate("/settings/account")}
         />
       </Card>
       <SettingsFootnote>

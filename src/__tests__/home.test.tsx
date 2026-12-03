@@ -24,9 +24,8 @@ const TODAY = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
 
 const mockNavigate = jest.fn();
-const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ navigate: mockNavigate, push: mockPush }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useScrollToTop: () => {},
 }));
 
@@ -98,7 +97,6 @@ async function renderHome() {
 
 beforeEach(() => {
   mockNavigate.mockClear();
-  mockPush.mockClear();
   useEntrySheetStore.setState({ open: null, prefill: null });
   useSelectedCycleStore.setState({ cycleId: null });
 });
@@ -193,7 +191,7 @@ describe("Home", () => {
     await fireEvent.press(
       screen.getByLabelText("Emergency fund, 61%, ₹92,062 of ₹1,50,000"),
     );
-    expect(mockPush).toHaveBeenCalledWith({
+    expect(mockNavigate).toHaveBeenCalledWith({
       pathname: "/goals/[id]",
       params: { id },
     });
@@ -230,8 +228,8 @@ describe("Home", () => {
 
     expect(screen.queryByLabelText("Income")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Income ₹46,000"));
-    expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith("/income");
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("/income");
   });
 
   it("lists the top three categories, largest first", async () => {

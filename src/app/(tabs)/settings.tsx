@@ -84,7 +84,7 @@ export default function Settings() {
             hue="blue"
             title="Cycle"
             subtitle={cycleRowCaption(thisCycle?.cycle, repeat)}
-            onPress={() => router.push("/settings/cycle")}
+            onPress={() => router.navigate("/settings/cycle")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -95,7 +95,7 @@ export default function Settings() {
               thisCycle?.totalPaise ?? 0,
               thisCycle?.cycle.budgetPaise ?? null,
             )}
-            onPress={() => router.push("/settings/income-budget")}
+            onPress={() => router.navigate("/settings/income-budget")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -106,7 +106,7 @@ export default function Settings() {
               goals.length - achievedGoals,
               achievedGoals,
             )}
-            onPress={() => router.push("/goals")}
+            onPress={() => router.navigate("/goals")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -114,7 +114,7 @@ export default function Settings() {
             hue="orange"
             title="Categories"
             subtitle={categoriesRowCaption(categories.length, hiddenCount)}
-            onPress={() => router.push("/settings/categories")}
+            onPress={() => router.navigate("/settings/categories")}
           />
         </Card>
 
@@ -127,7 +127,7 @@ export default function Settings() {
                 hue="violet"
                 title="Appearance"
                 subtitle={THEME_LABELS[theme]}
-                onPress={() => router.push("/settings/appearance")}
+                onPress={() => router.navigate("/settings/appearance")}
               />
               <ListDivider className="ml-[60px]" />
             </>
@@ -137,7 +137,7 @@ export default function Settings() {
             hue="amber"
             title="Backup & restore"
             subtitle={backupRowCaption(backup, new Date())}
-            onPress={() => router.push("/settings/backup")}
+            onPress={() => router.navigate("/settings/backup")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -145,7 +145,7 @@ export default function Settings() {
             hue="indigo"
             title="About"
             value={VERSION}
-            onPress={() => router.push("/settings/about")}
+            onPress={() => router.navigate("/settings/about")}
           />
         </Card>
 

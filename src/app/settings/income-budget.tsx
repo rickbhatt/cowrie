@@ -51,7 +51,7 @@ export default function IncomeBudgetSettings() {
 
   const openIncome = () => {
     selectCycle(null);
-    router.push("/income");
+    router.navigate("/income");
   };
 
   return (

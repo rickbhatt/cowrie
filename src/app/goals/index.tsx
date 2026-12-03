@@ -143,7 +143,7 @@ export default function GoalsScreen() {
 
   const addGoal = () => setSheetOpen(true);
   const open = (view: GoalView) =>
-    router.push({ pathname: "/goals/[id]", params: { id: view.goal.id } });
+    router.navigate({ pathname: "/goals/[id]", params: { id: view.goal.id } });
 
   const closeInfo = () => {
     setInfoOpen(false);

@@ -30,7 +30,7 @@ export function openRestore(
     } satisfies RestoreParams,
   } as const;
   if (replace) router.replace(route);
-  else router.push(route);
+  else router.navigate(route);
 }
 
 /** Restore's params back as the Drive file. */
@@ -52,7 +52,7 @@ export function openFindBackup(
   router: Router,
   { afterConnect = false }: { afterConnect?: boolean } = {},
 ): void {
-  router.push({
+  router.navigate({
     pathname: "/settings/find-backup",
     params: afterConnect ? { afterConnect: "1" } : {},
   });

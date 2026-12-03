@@ -26,9 +26,9 @@ jest.mock("pressto", () => {
 
 jest.mock("@/lib/haptics", () => ({ triggerHaptic: jest.fn() }));
 
-const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useIsFocused: () => true,
   useScrollToTop: () => {},
 }));
@@ -75,7 +75,7 @@ async function renderInsights() {
 }
 
 beforeEach(() => {
-  mockPush.mockClear();
+  mockNavigate.mockClear();
   useEntrySheetStore.setState({ open: null, prefill: null });
   useSelectedCycleStore.setState({ cycleId: null });
   useCyclePickerStore.setState({ open: false });
@@ -128,7 +128,7 @@ describe("Insights", () => {
     await renderInsights();
 
     await fireEvent.press(screen.getByLabelText(/^Food & Dining: ₹300, 75%/));
-    expect(mockPush).toHaveBeenCalledWith({
+    expect(mockNavigate).toHaveBeenCalledWith({
       pathname: "/category/[id]",
       params: { id: food },
     });
@@ -140,7 +140,7 @@ describe("Insights", () => {
 
     expect(screen.getByText("Spent vs income")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("link", { name: "All cycles" }));
-    expect(mockPush).toHaveBeenCalledWith("/cycles");
+    expect(mockNavigate).toHaveBeenCalledWith("/cycles");
   });
 
   it("opens Goals from the summary", async () => {
@@ -149,7 +149,7 @@ describe("Insights", () => {
     await renderInsights();
 
     await fireEvent.press(screen.getByRole("link", { name: "Goals" }));
-    expect(mockPush).toHaveBeenCalledWith("/goals");
+    expect(mockNavigate).toHaveBeenCalledWith("/goals");
   });
 
   it("switches the donut to a share of income", async () => {

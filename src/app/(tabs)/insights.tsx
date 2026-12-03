@@ -80,7 +80,7 @@ export default function Insights() {
         <InsightsSummary
           insights={insights}
           onAddIncome={() => openAddIncome()}
-          onGoalsPress={() => router.push("/goals")}
+          onGoalsPress={() => router.navigate("/goals")}
         />
 
         {insights.expenseCount > 0 ? (
@@ -99,7 +99,7 @@ export default function Insights() {
                 incomePaise={summary.incomePaise}
                 onAddIncome={addIncome}
                 onCategoryPress={(id) =>
-                  router.push({ pathname: "/category/[id]", params: { id } })
+                  router.navigate({ pathname: "/category/[id]", params: { id } })
                 }
               />
             </View>
@@ -123,7 +123,7 @@ export default function Insights() {
               play={reveal.seen("trend")}
               playKey={playKey}
               points={insights.trend}
-              onViewAll={() => router.push("/cycles")}
+              onViewAll={() => router.navigate("/cycles")}
             />
           </View>
         ) : null}

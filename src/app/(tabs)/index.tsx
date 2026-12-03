@@ -53,7 +53,7 @@ export default function Home() {
   const hasIncome = summary.incomePaise > 0;
   const hasExpenses = expenses.length > 0;
   const isEmpty = !hasIncome && !hasExpenses;
-  const openIncome = () => router.push("/income");
+  const openIncome = () => router.navigate("/income");
 
   return (
     <View className="flex-1 bg-background">
@@ -116,7 +116,7 @@ export default function Home() {
           <PinnedGoalCard
             view={pinnedGoal}
             onPress={() =>
-              router.push({
+              router.navigate({
                 pathname: "/goals/[id]",
                 params: { id: pinnedGoal.goal.id },
               })

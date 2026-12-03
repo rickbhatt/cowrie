@@ -34,12 +34,12 @@ import { useSnackbarStore } from "@/stores/snackbar.store";
 const mockToday = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
 
-const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({
-    push: mockPush,
+    navigate: mockNavigate,
     back: mockBack,
     replace: jest.fn(),
     canGoBack: () => true,
@@ -157,7 +157,7 @@ async function renderGoal(id: string) {
 }
 
 beforeEach(() => {
-  mockPush.mockClear();
+  mockNavigate.mockClear();
   mockBack.mockClear();
   useSnackbarStore.setState({ current: null });
 });
@@ -420,7 +420,7 @@ describe("Goal detail", () => {
     const id = await phoneGoal();
     await renderScreen();
     await fireEvent.press(screen.getAllByLabelText(/^New phone,/).at(-1)!);
-    expect(mockPush).toHaveBeenLastCalledWith({
+    expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: "/goals/[id]",
       params: { id },
     });
@@ -694,7 +694,7 @@ describe("Settings › Goals", () => {
     await renderScreen(Settings);
     expect(screen.getByText("No goals yet")).toBeOnTheScreen();
     await fireEvent.press(screen.getByText("Goals"));
-    expect(mockPush).toHaveBeenLastCalledWith("/goals");
+    expect(mockNavigate).toHaveBeenLastCalledWith("/goals");
   });
 
   it("counts active and achieved goals", async () => {

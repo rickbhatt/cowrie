@@ -27,12 +27,10 @@ import { useSnackbarStore } from "@/stores/snackbar.store";
 let mockToday = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
 
-const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({
-    push: mockPush,
     navigate: mockNavigate,
     back: mockBack,
     replace: jest.fn(),
@@ -136,7 +134,6 @@ async function renderScreen(Screen: () => React.ReactNode = Settings) {
 
 beforeEach(() => {
   mockToday = "2026-11-16";
-  mockPush.mockClear();
   mockNavigate.mockClear();
   mockBack.mockClear();
   useSelectedCycleStore.setState({ cycleId: null });
@@ -176,7 +173,7 @@ describe("Settings hub", () => {
       ["About", "/settings/about"],
     ]) {
       await fireEvent.press(screen.getByText(title));
-      expect(mockPush).toHaveBeenLastCalledWith(href);
+      expect(mockNavigate).toHaveBeenLastCalledWith(href);
     }
   });
 
@@ -203,7 +200,7 @@ describe("Cycle settings", () => {
     expect(screen.queryByText("Start new cycle today")).toBeNull();
     expect(screen.queryByText(/salary|start day/i)).toBeNull();
     await fireEvent.press(screen.getByText("Cycle history"));
-    expect(mockPush).toHaveBeenCalledWith("/cycles");
+    expect(mockNavigate).toHaveBeenCalledWith("/cycles");
 
     await fireEvent.press(screen.getByLabelText("Back"));
     expect(mockBack).toHaveBeenCalled();
@@ -329,7 +326,7 @@ describe("Income & budget settings", () => {
 
     await fireEvent.press(screen.getByLabelText("Income, ₹0"));
     expect(useSelectedCycleStore.getState().cycleId).toBeNull();
-    expect(mockPush).toHaveBeenCalledWith("/income");
+    expect(mockNavigate).toHaveBeenCalledWith("/income");
   });
 });
 

@@ -61,7 +61,7 @@ export default function CycleSettings() {
           title="Cycle history"
           value={cycleCountLabel(cycles.length)}
           chevron
-          onPress={() => router.push("/cycles")}
+          onPress={() => router.navigate("/cycles")}
         />
       </Card>
 
