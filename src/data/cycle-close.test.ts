@@ -10,7 +10,7 @@ import { addExpense } from "./expenses";
 import { addGoal, markGoalAchieved } from "./goals";
 import { addIncome } from "./incomes";
 import { setCycleCloseNotice } from "./settings";
-import { coverCycles, setupData } from "./test-utils";
+import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 
 jest.mock("./today", () => ({ useToday: () => "2026-11-16" }));
 
@@ -28,9 +28,10 @@ function spend(amountPaise: number, date: string) {
 }
 
 async function setup() {
-  await setupData();
+  const data = await setupData();
   coverCycles("2026-09-02");
   expect(takeCycleClose("2026-09-02")).toBeNull();
+  return data;
 }
 
 describe("takeCycleClose", () => {
@@ -49,6 +50,18 @@ describe("takeCycleClose", () => {
     expect(summary?.goals.map((g) => g.id)).toEqual([phone, bike]);
     expect(takeCycleClose("2026-10-01")).toBeNull();
     expect(takeCycleClose("2026-10-20")).toBeNull();
+  });
+
+  it("follows the Personal ledger whichever ledger is active", async () => {
+    const { raw } = await setup();
+    const phone = goal("Phone", "2026-09-02");
+    addIncome({ amountPaise: 50_000_00, date: "2026-09-01" });
+    coverCycles("2026-10-01");
+    activateOtherLedger(raw);
+
+    const summary = takeCycleClose("2026-10-01");
+    expect(summary?.savedPaise).toBe(50_000_00);
+    expect(summary?.goals.map((g) => g.id)).toEqual([phone]);
   });
 
   it("leaves out goals created after the cycle closed", async () => {

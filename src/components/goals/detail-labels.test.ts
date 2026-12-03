@@ -47,7 +47,6 @@ function deposit(
   return {
     id,
     goalId: "g",
-    ledgerId: "l",
     kind: "manual",
     date,
     amountPaise,

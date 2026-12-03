@@ -1,13 +1,13 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { DeletedOption, Executor } from "@/types";
 
 import { goalEntries, goals } from "../models/goals.models";
 
-/** A ledger's goals in their display order. */
+/** A user's goals in their display order. */
 export function listGoals(
   db: Executor,
-  ledgerId: string,
+  userId: string,
   { includeDeleted = false }: DeletedOption = {},
 ) {
   return db
@@ -15,7 +15,7 @@ export function listGoals(
     .from(goals)
     .where(
       and(
-        eq(goals.ledgerId, ledgerId),
+        eq(goals.createdBy, userId),
         includeDeleted ? undefined : isNull(goals.deletedAt),
       ),
     )
@@ -28,8 +28,8 @@ export function getGoal(db: Executor, id: string) {
   return db.select().from(goals).where(eq(goals.id, id)).get();
 }
 
-/** The next free sort position in a ledger (after every live goal). */
-export function nextGoalSortOrder(db: Executor, ledgerId: string): number {
+/** The next free sort position among a user's goals (after every live goal). */
+export function nextGoalSortOrder(db: Executor, userId: string): number {
   return (
     db
       .select({
@@ -38,7 +38,7 @@ export function nextGoalSortOrder(db: Executor, ledgerId: string): number {
         ),
       })
       .from(goals)
-      .where(and(eq(goals.ledgerId, ledgerId), isNull(goals.deletedAt)))
+      .where(and(eq(goals.createdBy, userId), isNull(goals.deletedAt)))
       .get()?.next ?? 0
   );
 }
@@ -65,13 +65,17 @@ export function listGoalEntries(
     .all();
 }
 
-/** Every live goal entry in a ledger, in the same order (all goals at once). */
-export function listLedgerGoalEntries(db: Executor, ledgerId: string) {
+/** Every live entry of a user's goals, in the same order (all goals at once). */
+export function listUserGoalEntries(db: Executor, userId: string) {
+  const owned = db
+    .select({ id: goals.id })
+    .from(goals)
+    .where(eq(goals.createdBy, userId));
   return db
     .select()
     .from(goalEntries)
     .where(
-      and(eq(goalEntries.ledgerId, ledgerId), isNull(goalEntries.deletedAt)),
+      and(inArray(goalEntries.goalId, owned), isNull(goalEntries.deletedAt)),
     )
     .orderBy(asc(goalEntries.date), asc(goalEntries.updatedAt))
     .all();

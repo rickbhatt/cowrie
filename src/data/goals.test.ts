@@ -32,7 +32,9 @@ import {
   usePinnedGoal,
 } from "./goals";
 import { addIncome } from "./incomes";
-import { coverCycles, setupData } from "./test-utils";
+import { getActiveLedger } from "./ledgers";
+import { getSession } from "./session";
+import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 
 const TODAY = "2026-11-16";
 const AUG = "2026-08-25";
@@ -405,7 +407,7 @@ describe("markGoalAchieved", () => {
 });
 
 describe("pinned goal", () => {
-  it("pins one goal per ledger; pinning another replaces it", async () => {
+  it("pins one goal; pinning another replaces it", async () => {
     await setup();
     const goa = addGoal(fields(), TODAY);
     const phone = addGoal(fields({ name: "Phone" }), TODAY);
@@ -437,6 +439,68 @@ describe("pinned goal", () => {
     markGoalAchieved(car);
     expect(getPinnedGoal(TODAY)).toBeUndefined();
     expect(() => pinGoal(car)).toThrow(RangeError);
+  });
+});
+
+describe("goals belong to the user, not a ledger", () => {
+  it("show the same in any ledger, filled only by the Personal ledger's cycles", async () => {
+    const { raw } = await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    pinGoal(id);
+
+    // Another ledger with a finished cycle that saved ₹9,00,000, now active.
+    const other = activateOtherLedger(raw);
+    raw
+      .prepare(
+        `INSERT INTO cycles (id, ledger_id, start_date, end_date, created_at, updated_at)
+         VALUES ('c-other', ?, '2026-09-01', '2026-09-30', 0, 0)`,
+      )
+      .run(other);
+    raw
+      .prepare(
+        `INSERT INTO incomes (id, ledger_id, amount_paise, date, created_by, created_at, updated_at)
+         VALUES ('i-other', ?, 900000000, '2026-09-01', ?, 0, 0)`,
+      )
+      .run(other, getSession(getDatabase()).userId);
+    expect(getActiveLedger().id).toBe(other);
+
+    expect(getGoals(TODAY).map((g) => g.goal.id)).toEqual([id]);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(id);
+    expect(
+      view(id).progress.counted.map((c) => [c.cycle.startDate, c.amountPaise]),
+    ).toEqual([
+      [AUG, 30_000_00],
+      [SEP, 0],
+    ]);
+    expect(view(id).pace).toEqual({ cycleCount: 2, averagePaise: 15_000_00 });
+
+    // New goals count from the Personal ledger's running cycle.
+    expect(view(addGoal(fields({ name: "Bike" }), TODAY)).goal.countsFrom).toBe(
+      OCT,
+    );
+    // Cycle amounts name Personal cycles only.
+    setGoalCycleAmount(id, SEP, 1_000_00);
+    expect(saved(id)).toBe(31_000_00);
+    expect(() => setGoalCycleAmount(id, "2026-09-01", 1_00)).toThrow(
+      NotFoundError,
+    );
+  });
+
+  it("hides another user's goals", async () => {
+    const { raw } = await setup();
+    raw.exec(
+      `INSERT INTO users (id, name, created_at, updated_at) VALUES ('u2', 'Asha', 0, 0);
+       INSERT INTO goals (id, name, icon, color, target_paise, counts_from, sort_order, created_by, created_at, updated_at)
+       VALUES ('g2', 'Her goal', 'plane', 'teal', 100, '${OCT}', 0, 'u2', 0, 0);`,
+    );
+    const mine = addGoal(fields(), TODAY);
+
+    expect(getGoals(TODAY).map((g) => g.goal.id)).toEqual([mine]);
+    expect(view(mine).goal.sortOrder).toBe(0);
+    expect(getGoal("g2", TODAY)).toBeUndefined();
+    expect(() => pinGoal("g2")).toThrow(NotFoundError);
+    expect(() => reorderGoals(["g2", mine])).toThrow(NotFoundError);
+    expect(() => deleteGoal("g2")).toThrow(NotFoundError);
   });
 });
 

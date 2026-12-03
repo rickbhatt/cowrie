@@ -18,12 +18,14 @@ import type {
 import { getDatabase, write } from "./database";
 import { assertDate } from "./errors";
 import { useLiveQuery } from "./live-query";
+import { readPersonalLedger } from "./ledgers";
 import { getSession } from "./session";
 import { readCycleCloseNotice } from "./settings";
 
 /*
- * The "Cycle closed" goals notification: when a cycle finishes (its end passes at midnight,
- * or it's ended early), tell what it saved toward the active goals. Only the latest finished
+ * The "Cycle closed" goals notification: when a Personal ledger cycle finishes (its end
+ * passes at midnight, or it's ended early), tell what it saved toward the active goals. Only
+ * the Personal ledger fills goals, so other ledgers' cycles are never told about. Only the latest finished
  * cycle is told about, once: a per-ledger setting keeps the end date of the last one handled,
  * and moves on even when there's nothing to tell or the notification is off.
  */
@@ -48,7 +50,7 @@ function readPendingClose(
   db: Executor,
   today: CalendarDate,
 ): CalendarDate | null {
-  const { ledgerId } = getSession(db);
+  const ledgerId = readPersonalLedger(db).id;
   const told = getSetting(db, cycleCloseToldKey(ledgerId));
   const end = latestFinished(db, ledgerId, today)?.endDate ?? "";
   if (told === undefined) return end;
@@ -76,7 +78,8 @@ export function takeCycleClose(
   assertDate(today);
   if (readPendingClose(getDatabase(), today) === null) return null;
   return write(["settings"], (tx) => {
-    const { ledgerId } = getSession(tx);
+    const { userId } = getSession(tx);
+    const ledgerId = readPersonalLedger(tx).id;
     const key = cycleCloseToldKey(ledgerId);
     const told = getSetting(tx, key);
     const cycle = latestFinished(tx, ledgerId, today);
@@ -86,7 +89,7 @@ export function takeCycleClose(
     if (told === undefined || !cycle || !readCycleCloseNotice(tx)) return null;
 
     const range = { from: cycle.startDate, to: cycle.endDate };
-    const goals = listGoals(tx, ledgerId).map((goal) => ({
+    const goals = listGoals(tx, userId).map((goal) => ({
       id: goal.id,
       name: goal.name,
       countsFrom: goal.countsFrom,

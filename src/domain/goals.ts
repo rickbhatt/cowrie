@@ -1,5 +1,5 @@
 /**
- * Savings goals: pure functions over a goal, its entries and the ledger's cycles.
+ * Savings goals: pure functions over a goal, its entries and the Personal ledger's cycles.
  *
  * - A finished cycle's saved amount is income − spent (as in `historyTotals`), and 0 when the
  *   cycle had no income or was overspent: overspending isn't taken out of a goal (the money

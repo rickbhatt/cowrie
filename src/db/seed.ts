@@ -46,7 +46,7 @@ export function seedFlags(db: Db): void {
 }
 
 /**
- * Creates the local user, the "Personal" ledger (owned by that user) and the default
+ * Creates the local user, the "Personal" ledger (owned by that user, `is_personal`) and the default
  * categories, all in one transaction. Idempotent: once `local_user_id` and
  * `active_ledger_id` are set it changes nothing and returns them.
  */
@@ -69,6 +69,7 @@ export function seedDatabase(db: Db): SeedResult {
         id: newLedgerId,
         name: DEFAULT_LEDGER_NAME,
         ownerId: newUserId,
+        isPersonal: true,
         currency: "INR",
         ...stamps,
       })

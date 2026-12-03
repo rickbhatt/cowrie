@@ -15,7 +15,7 @@ import {
   getCycleOverride,
   listGoalEntries,
   listGoals,
-  listLedgerGoalEntries,
+  listUserGoalEntries,
   nextGoalSortOrder,
 } from "./queries/goals.queries";
 import migrations from "./migrations/migrations";
@@ -159,11 +159,24 @@ describe("seedDatabase", () => {
       id: seed.ledgerId,
       name: DEFAULT_LEDGER_NAME,
       ownerId: seed.userId,
+      isPersonal: true,
       currency: "INR",
       cycleStartDay: 1,
       deletedAt: null,
     });
     expect(ledger?.createdAt).toBeInstanceOf(Date);
+    // One Personal ledger per owner.
+    expect(() =>
+      db
+        .insert(schema.ledgers)
+        .values({
+          id: newId(),
+          name: "Second",
+          ownerId: seed.userId,
+          isPersonal: true,
+        })
+        .run(),
+    ).toThrow(/UNIQUE/);
 
     expect(db.select().from(schema.ledgerMembers).all()).toEqual([
       expect.objectContaining({
@@ -351,11 +364,10 @@ describe("smoke: entries", () => {
 describe("goals", () => {
   async function withGoal() {
     const handle = await seededDb();
-    const { ledgerId, userId } = handle.seed;
+    const { userId } = handle.seed;
     const goalId = newId();
     insertGoal(handle.db, {
       id: goalId,
-      ledgerId,
       name: "Goa trip",
       icon: "plane",
       color: "teal",
@@ -369,7 +381,6 @@ describe("goals", () => {
       const id = newId();
       insertGoalEntry(handle.db, {
         id,
-        ledgerId,
         goalId,
         kind: "manual",
         date: "2026-11-20",
@@ -384,7 +395,7 @@ describe("goals", () => {
 
   it("round-trips a goal with its defaults", async () => {
     const { db, seed, goalId } = await withGoal();
-    const [goal] = listGoals(db, seed.ledgerId);
+    const [goal] = listGoals(db, seed.userId);
     expect(goal).toMatchObject({
       id: goalId,
       startingPaise: 0,
@@ -394,11 +405,11 @@ describe("goals", () => {
       sortOrder: 0,
       deletedAt: null,
     });
-    expect(nextGoalSortOrder(db, seed.ledgerId)).toBe(1);
+    expect(nextGoalSortOrder(db, seed.userId)).toBe(1);
 
     const reached = new Date("2026-12-01T08:00:00Z");
     updateGoal(db, goalId, { targetReachedAt: reached });
-    expect(listGoals(db, seed.ledgerId)[0].targetReachedAt).toEqual(reached);
+    expect(listGoals(db, seed.userId)[0].targetReachedAt).toEqual(reached);
   });
 
   it("rejects invalid goals and entries", async () => {
@@ -406,7 +417,6 @@ describe("goals", () => {
     const goal = (overrides: Record<string, unknown>) => () =>
       insertGoal(db, {
         id: newId(),
-        ledgerId: seed.ledgerId,
         name: "Bike",
         icon: "car",
         color: "amber",
@@ -450,7 +460,7 @@ describe("goals", () => {
       second,
       later,
     ]);
-    expect(listLedgerGoalEntries(db, seed.ledgerId)).toHaveLength(3);
+    expect(listUserGoalEntries(db, seed.userId)).toHaveLength(3);
     expect(getCycleOverride(db, goalId, "2026-11-14")?.kind).toBe("cycle");
     expect(getCycleOverride(db, goalId, "2026-12-14")).toBeUndefined();
   });
@@ -462,7 +472,7 @@ describe("goals", () => {
 
     expect(softDeleteGoal(db, goalId)).toBe(true);
     expect(softDeleteGoal(db, goalId)).toBe(false);
-    expect(listGoals(db, seed.ledgerId)).toEqual([]);
+    expect(listGoals(db, seed.userId)).toEqual([]);
     expect(listGoalEntries(db, goalId)).toEqual([]);
     expect(listGoalEntries(db, goalId, { includeDeleted: true })).toHaveLength(
       2,

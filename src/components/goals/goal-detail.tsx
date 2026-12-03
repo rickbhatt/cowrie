@@ -305,7 +305,7 @@ export function GoalProgressCard({
   );
 }
 
-/** "Show on Home": pins the goal (one per ledger). Not shown for achieved goals. */
+/** "Show on Home": pins the goal (one at a time). Not shown for achieved goals. */
 export function PinRow({
   view,
   otherPinnedName,

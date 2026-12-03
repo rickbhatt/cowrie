@@ -1,4 +1,4 @@
-import { and, eq, isNull, min, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, min, sql } from "drizzle-orm";
 
 import type { Executor, RawExecutor } from "@/types";
 
@@ -70,15 +70,21 @@ export function listLedgerIncomes(db: Executor, ledgerId: string) {
   return db.select().from(incomes).where(eq(incomes.ledgerId, ledgerId)).all();
 }
 
-export function listLedgerGoals(db: Executor, ledgerId: string) {
-  return db.select().from(goals).where(eq(goals.ledgerId, ledgerId)).all();
+/** A user's goals, deleted ones included. */
+export function listUserGoals(db: Executor, userId: string) {
+  return db.select().from(goals).where(eq(goals.createdBy, userId)).all();
 }
 
-export function listLedgerGoalEntries(db: Executor, ledgerId: string) {
+/** Every entry of a user's goals, deleted ones included. */
+export function listUserGoalEntries(db: Executor, userId: string) {
+  const owned = db
+    .select({ id: goals.id })
+    .from(goals)
+    .where(eq(goals.createdBy, userId));
   return db
     .select()
     .from(goalEntries)
-    .where(eq(goalEntries.ledgerId, ledgerId))
+    .where(inArray(goalEntries.goalId, owned))
     .all();
 }
 

@@ -1,5 +1,5 @@
 import { newId } from "@/db/id";
-import { pinnedGoalKey } from "@/db/models/settings.models";
+import { SETTING_KEYS } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/goals.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import { getCycleForDate } from "@/db/queries/cycles.queries";
@@ -33,16 +33,19 @@ import type {
 import { readCycleList } from "./cycle-list";
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
-import { readActiveLedger } from "./ledgers";
+import { readPersonalLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
 /*
- * Savings goals (see `src/domain/goals.ts` for how progress is counted). Every finished
- * cycle from a goal's `countsFrom` on counts toward it until it's marked achieved. A goal
- * can override one cycle's amount for itself (a `cycle` entry, one per goal and cycle) and
- * take manual deposits and withdrawals (`manual` entries). One goal per ledger can be
- * pinned to Home; the pin is a setting, cleared when the goal is deleted or achieved.
+ * Savings goals (see `src/domain/goals.ts` for how progress is counted). A goal belongs to
+ * the local user, not to a ledger: it shows the same whichever ledger is active, and is
+ * never shared. Only the user's Personal ledger fills goals automatically: every finished
+ * Personal cycle from a goal's `countsFrom` on counts toward it until it's marked achieved.
+ * Money from any other ledger goes in by hand. A goal can override one cycle's amount for
+ * itself (a `cycle` entry, one per goal and cycle) and take manual deposits and withdrawals
+ * (`manual` entries). One goal can be pinned to Home; the pin is a setting, cleared when the
+ * goal is deleted or achieved.
  * Marking a goal achieved closes it: its fields, cycle amounts and money stay as they are
  * until it's reopened (`unmarkGoalAchieved`). It can still be deleted.
  */
@@ -107,10 +110,10 @@ function cleanFields(fields: Partial<GoalFields>): Partial<GoalFields> {
   return values;
 }
 
-/** A live goal of the active ledger, or a NotFoundError. */
+/** A live goal of the local user, or a NotFoundError. */
 function liveGoal(tx: Executor, id: string): Goal {
   const goal = queries.getGoal(tx, id);
-  if (!goal || goal.deletedAt || goal.ledgerId !== getSession(tx).ledgerId) {
+  if (!goal || goal.deletedAt || goal.createdBy !== getSession(tx).userId) {
     throw new NotFoundError("Goal", id);
   }
   return goal;
@@ -141,8 +144,7 @@ function liveDeposit(tx: Executor, id: string): GoalEntry {
 
 /** The pinned goal's id, if it's still a live, active goal. */
 function readPinnedGoalId(db: Executor): string | undefined {
-  const { ledgerId } = getSession(db);
-  const id = getSetting(db, pinnedGoalKey(ledgerId));
+  const id = getSetting(db, SETTING_KEYS.pinnedGoalId);
   if (!id) return undefined;
   const goal = queries.getGoal(db, id);
   return goal && !goal.deletedAt && !goal.achievedAt ? id : undefined;
@@ -150,15 +152,19 @@ function readPinnedGoalId(db: Executor): string | undefined {
 
 /** Removes the pin if it's on `goalId`. */
 function unpinIfPinned(tx: Executor, goalId: string): void {
-  const key = pinnedGoalKey(getSession(tx).ledgerId);
+  const key = SETTING_KEYS.pinnedGoalId;
   if (getSetting(tx, key) === goalId) settingMutations.deleteSetting(tx, key);
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────────────────────
 
-/** Everything goal views share: the cycles with totals, the pace, today's cycle, the pin. */
+/**
+ * Everything goal views share: the Personal ledger's cycles with totals, the pace, today's
+ * cycle, the pin.
+ */
 function readGoalContext(db: Executor, today: CalendarDate) {
-  const items = readCycleList(db, today, undefined);
+  const personal = readPersonalLedger(db);
+  const items = readCycleList(db, today, undefined, personal.id);
   const cycles: GoalCycleRow[] = items.map((item) => ({
     ...item.cycle,
     incomePaise: item.incomePaise,
@@ -167,7 +173,7 @@ function readGoalContext(db: Executor, today: CalendarDate) {
   return {
     cycles,
     current: cycles.find((_, i) => items[i].isCurrent),
-    monthDay: readActiveLedger(db).cycleStartDay,
+    monthDay: personal.cycleStartDay,
     pace: savingsPace(cycles, today),
     pinnedId: readPinnedGoalId(db),
   };
@@ -213,12 +219,12 @@ function buildView(
 }
 
 function readGoals(db: Executor, today: CalendarDate): GoalView[] {
-  const { ledgerId } = getSession(db);
-  const goals = queries.listGoals(db, ledgerId);
+  const { userId } = getSession(db);
+  const goals = queries.listGoals(db, userId);
   if (goals.length === 0) return [];
   const context = readGoalContext(db, today);
   const entriesByGoal = new Map<string, GoalEntry[]>();
-  for (const entry of queries.listLedgerGoalEntries(db, ledgerId)) {
+  for (const entry of queries.listUserGoalEntries(db, userId)) {
     const list = entriesByGoal.get(entry.goalId) ?? [];
     list.push(entry);
     entriesByGoal.set(entry.goalId, list);
@@ -234,7 +240,7 @@ function readGoal(
   today: CalendarDate,
 ): GoalView | undefined {
   const goal = queries.getGoal(db, id);
-  if (!goal || goal.deletedAt || goal.ledgerId !== getSession(db).ledgerId) {
+  if (!goal || goal.deletedAt || goal.createdBy !== getSession(db).userId) {
     return undefined;
   }
   return buildView(
@@ -253,7 +259,7 @@ function readPinnedGoal(
   return id ? readGoal(db, id, today) : undefined;
 }
 
-/** The active ledger's goals in display order (achieved ones included), with progress. */
+/** The local user's goals in display order (achieved ones included), with progress. */
 export function getGoals(today: CalendarDate): GoalView[] {
   assertDate(today);
   return readGoals(getDatabase(), today);
@@ -323,11 +329,13 @@ export function addGoal(fields: GoalFields, today: CalendarDate): string {
   const values = cleanFields(fields) as GoalFields;
   const id = newId();
   write(["goals"], (tx) => {
-    const { ledgerId, userId } = getSession(tx);
-    const cycles = readCycleList(tx, today, undefined).map((i) => i.cycle);
+    const { userId } = getSession(tx);
+    const personalId = readPersonalLedger(tx).id;
+    const cycles = readCycleList(tx, today, undefined, personalId).map(
+      (i) => i.cycle,
+    );
     mutations.insertGoal(tx, {
       id,
-      ledgerId,
       createdBy: userId,
       name: values.name,
       icon: values.icon,
@@ -336,7 +344,7 @@ export function addGoal(fields: GoalFields, today: CalendarDate): string {
       targetDate: values.targetDate ?? null,
       startingPaise: values.startingPaise ?? 0,
       countsFrom: values.countsFrom ?? defaultCountsFrom(cycles, today),
-      sortOrder: queries.nextGoalSortOrder(tx, ledgerId),
+      sortOrder: queries.nextGoalSortOrder(tx, userId),
     });
     // Already at the target when created (a big starting amount, or an early first
     // cycle): there's nothing to tell, so it's marked as told.
@@ -392,7 +400,7 @@ export function deleteGoals(ids: readonly string[]): void {
  */
 export function reorderGoals(ids: readonly string[]): void {
   write(["goals"], (tx) => {
-    const current = queries.listGoals(tx, getSession(tx).ledgerId);
+    const current = queries.listGoals(tx, getSession(tx).userId);
     const known = new Set(current.map((goal) => goal.id));
     for (const id of ids) {
       if (!known.has(id)) throw new NotFoundError("Goal", id);
@@ -424,7 +432,7 @@ export function markGoalAchieved(id: string, at: Date = new Date()): void {
 /**
  * Records that these goals reached their target and the user was told (a notification, or
  * the celebration on the goal's screen), so it's told once per goal. Goals already marked,
- * deleted or of another ledger are skipped.
+ * deleted or of another user are skipped.
  */
 export function markGoalsTargetReached(
   ids: readonly string[],
@@ -432,10 +440,10 @@ export function markGoalsTargetReached(
 ): void {
   if (ids.length === 0) return;
   write(["goals"], (tx) => {
-    const { ledgerId } = getSession(tx);
+    const { userId } = getSession(tx);
     for (const id of ids) {
       const goal = queries.getGoal(tx, id);
-      if (!goal || goal.deletedAt || goal.ledgerId !== ledgerId) continue;
+      if (!goal || goal.deletedAt || goal.createdBy !== userId) continue;
       if (!goal.targetReachedAt) {
         mutations.updateGoal(tx, id, { targetReachedAt: at });
       }
@@ -462,14 +470,14 @@ export function pinGoal(id: string): void {
     if (goal.achievedAt) {
       throw new RangeError("An achieved goal can't be pinned");
     }
-    settingMutations.setSetting(tx, pinnedGoalKey(goal.ledgerId), id);
+    settingMutations.setSetting(tx, SETTING_KEYS.pinnedGoalId, id);
   });
 }
 
 /** Removes the pinned goal from Home. */
 export function unpinGoal(): void {
   write(["settings"], (tx) => {
-    settingMutations.deleteSetting(tx, pinnedGoalKey(getSession(tx).ledgerId));
+    settingMutations.deleteSetting(tx, SETTING_KEYS.pinnedGoalId);
   });
 }
 
@@ -477,7 +485,7 @@ export function unpinGoal(): void {
 
 /**
  * Sets what one cycle counts for this goal only (₹0 and negative amounts allowed); other
- * goals keep the live amount. The cycle is named by its start date. Replaces the goal's
+ * goals keep the live amount. The cycle is a Personal one, named by its start date. Replaces the goal's
  * earlier amount for that cycle. Not for an achieved goal (a RangeError).
  */
 export function setGoalCycleAmount(
@@ -488,9 +496,10 @@ export function setGoalCycleAmount(
   assertDate(cycleStart);
   assertWholePaise(amountPaise, "A cycle's amount");
   write(["goal_entries"], (tx) => {
-    const goal = openGoal(tx, goalId);
+    openGoal(tx, goalId);
+    const personalId = readPersonalLedger(tx).id;
     if (
-      getCycleForDate(tx, goal.ledgerId, cycleStart)?.startDate !== cycleStart
+      getCycleForDate(tx, personalId, cycleStart)?.startDate !== cycleStart
     ) {
       throw new NotFoundError("Cycle starting", cycleStart);
     }
@@ -501,7 +510,6 @@ export function setGoalCycleAmount(
     }
     mutations.insertGoalEntry(tx, {
       id: newId(),
-      ledgerId: goal.ledgerId,
       goalId,
       kind: "cycle",
       date: cycleStart,
@@ -542,10 +550,9 @@ export function addGoalEntry(goalId: string, input: GoalDepositInput): string {
   assertDate(input.date);
   const id = newId();
   write(["goal_entries"], (tx) => {
-    const goal = openGoal(tx, goalId);
+    openGoal(tx, goalId);
     mutations.insertGoalEntry(tx, {
       id,
-      ledgerId: goal.ledgerId,
       goalId,
       kind: "manual",
       date: input.date,

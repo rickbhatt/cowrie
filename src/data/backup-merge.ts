@@ -2,7 +2,6 @@ import { newId } from "@/db/id";
 import {
   cycleCloseToldKey,
   DRIVE_SETTING_KEYS,
-  pinnedGoalKey,
   SETTING_KEYS,
 } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
@@ -25,14 +24,15 @@ import { getSession } from "./session";
  *   wins, deletions included.
  * - Expenses and incomes only on this phone: added, moved onto the backup's ledger and user.
  * - Categories only on this phone: matched to the backup's by name, else added at the end.
- * - Goals only on this phone: added at the end (never matched by name: two goals can share
- *   one). Their entries come along, like expenses.
+ * - Goals only on this phone: added at the end of the backup user's goals (never matched by
+ *   name: two goals can share one). Their entries come along. Goals have no ledger, so only
+ *   their user moves.
  * - Cycles: the backup's (they must run back to back). This phone's entries fall into them
  *   by date; earlier cycles are added for any entry older than them all. A backup without
  *   cycles takes this phone's.
  * - Settings: the backup's; keys only this phone has are added. The Drive backup state is
  *   always this phone's (which account it backs up to, and when it last did). This phone's
- *   pinned goal moves to the backup's ledger if the backup has none pinned.
+ *   pinned goal is kept if the backup has none pinned.
  * - This phone's seeded user and ledger are left out: their entries have moved.
  */
 
@@ -150,18 +150,24 @@ export function mergeLiveData(restored: Db, live: Db): void {
       mutations.putIncome(tx, carried(income, existing));
     }
 
-    for (const goal of queries.listLedgerGoals(live, mine.ledgerId)) {
+    const owned = <T extends { createdBy: string }>(
+      row: T,
+      existing: T | undefined,
+    ): T => ({ ...row, createdBy: existing?.createdBy ?? theirs.userId });
+    for (const goal of queries.listUserGoals(live, mine.userId)) {
       const existing = queries.getGoalById(tx, goal.id);
       if (existing && !isNewer(goal, existing)) continue;
       mutations.putGoal(tx, {
-        ...carried(goal, existing),
-        sortOrder: existing ? goal.sortOrder : nextGoalSortOrder(tx, to),
+        ...owned(goal, existing),
+        sortOrder: existing
+          ? goal.sortOrder
+          : nextGoalSortOrder(tx, theirs.userId),
       });
     }
-    for (const entry of queries.listLedgerGoalEntries(live, mine.ledgerId)) {
+    for (const entry of queries.listUserGoalEntries(live, mine.userId)) {
       const existing = queries.getGoalEntryById(tx, entry.id);
       if (existing && !isNewer(entry, existing)) continue;
-      mutations.putGoalEntry(tx, carried(entry, existing));
+      mutations.putGoalEntry(tx, owned(entry, existing));
     }
 
     coverEntries(tx, live, mine.ledgerId, to);
@@ -172,11 +178,7 @@ export function mergeLiveData(restored: Db, live: Db): void {
     for (const setting of queries.listSettings(live)) {
       const own = setting.key as SettingKey;
       const key =
-        own === pinnedGoalKey(mine.ledgerId)
-          ? pinnedGoalKey(to)
-          : own === cycleCloseToldKey(mine.ledgerId)
-            ? cycleCloseToldKey(to)
-            : own;
+        own === cycleCloseToldKey(mine.ledgerId) ? cycleCloseToldKey(to) : own;
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }

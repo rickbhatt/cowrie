@@ -493,11 +493,7 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 
 export type SettingKey =
   | (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS]
-  | PinnedGoalKey
   | CycleCloseToldKey;
-
-/** The goal pinned to Home in one ledger (`pinnedGoalKey`). */
-export type PinnedGoalKey = `pinned_goal_id:${string}`;
 
 /** The last finished cycle told about in one ledger (`cycleCloseToldKey`). */
 export type CycleCloseToldKey = `cycle_close_told:${string}`;
