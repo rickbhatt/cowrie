@@ -11,10 +11,11 @@ const androidHaptics: Record<HapticFeedback, Haptics.AndroidHaptics> = {
   heavy: Haptics.AndroidHaptics.Long_Press,
   selection: Haptics.AndroidHaptics.Clock_Tick,
   error: Haptics.AndroidHaptics.Reject,
+  success: Haptics.AndroidHaptics.Confirm,
 };
 
 const impactStyles: Record<
-  Exclude<HapticFeedback, "selection" | "error">,
+  Exclude<HapticFeedback, "selection" | "error" | "success">,
   Haptics.ImpactFeedbackStyle
 > = {
   light: Haptics.ImpactFeedbackStyle.Light,
@@ -31,6 +32,11 @@ export function triggerHaptic(feedback: HapticFeedback) {
     if (feedback === "selection") return Haptics.selectionAsync();
     if (feedback === "error") {
       return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+    if (feedback === "success") {
+      return Haptics.notificationAsync(
+        Haptics.NotificationFeedbackType.Success,
+      );
     }
     return Haptics.impactAsync(impactStyles[feedback]);
   };

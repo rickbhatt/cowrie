@@ -7,12 +7,13 @@ import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { HomeHeader } from "@/components/home/home-header";
 import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
 import { NoExpensesCard } from "@/components/home/no-expenses-card";
+import { PinnedGoalCard } from "@/components/home/pinned-goal-card";
 import { RecentExpenses } from "@/components/home/recent-expenses";
 import { SummaryCard } from "@/components/home/summary-card";
 import { TopCategories } from "@/components/home/top-categories";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { StatCard } from "@/components/ui/card";
-import { useCycleOverview, useToday } from "@/data";
+import { useCycleOverview, usePinnedGoal, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
 import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export default function Home() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const overview = useCycleOverview(selectedCycleId, today);
+  const pinnedGoal = usePinnedGoal(today);
   const [budgetOpen, setBudgetOpen] = useState(false);
   // Canvas: the amounts count up on first load and when switching cycles.
   const countKey = overview?.cycle.id;
@@ -51,7 +53,7 @@ export default function Home() {
   const hasIncome = summary.incomePaise > 0;
   const hasExpenses = expenses.length > 0;
   const isEmpty = !hasIncome && !hasExpenses;
-  const openIncome = () => router.push("/income");
+  const openIncome = () => router.navigate("/income");
 
   return (
     <View className="flex-1 bg-background">
@@ -68,9 +70,7 @@ export default function Home() {
         <HomeHeader
           dates={formatDateRange(cycle.startDate, cycle.endDate)}
           subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
-          showIncomeButton={!isEmpty}
           onCyclePress={openCyclePicker}
-          onIncomePress={openIncome}
         />
 
         <View className="flex-row gap-2">
@@ -111,6 +111,18 @@ export default function Home() {
           onBudgetPress={() => setBudgetOpen(true)}
           showBudget={!isEmpty}
         />
+
+        {pinnedGoal ? (
+          <PinnedGoalCard
+            view={pinnedGoal}
+            onPress={() =>
+              router.navigate({
+                pathname: "/goals/[id]",
+                params: { id: pinnedGoal.goal.id },
+              })
+            }
+          />
+        ) : null}
 
         {hasExpenses ? (
           <>

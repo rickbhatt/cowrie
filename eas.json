@@ -10,17 +10,17 @@
       "env": { "APP_VARIANT": "dev" }
     },
     "preview": {
-      "distribution": "internal",
+      "distribution": "store",
       "channel": "preview",
       "autoIncrement": true,
       "env": { "APP_VARIANT": "preview" },
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "app-bundle" }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
       "env": { "APP_VARIANT": "production" },
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "app-bundle" }
     }
   },
   "submit": {

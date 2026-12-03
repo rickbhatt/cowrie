@@ -63,7 +63,7 @@ function startForm(
  * future cycles"; then the note that a budget only warns. Clearing the amount removes the
  * budget. Finished cycles keep an editable budget.
  *
- * Mounted by the screen that opens it (Home, Settings › Income & budget), so it closes back
+ * Mounted by the screen that opens it (Home, Manage › Income & budget), so it closes back
  * to that screen.
  */
 export function BudgetSheet({

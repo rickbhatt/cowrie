@@ -1,4 +1,5 @@
 import {
+  LinearTransition,
   useReducedMotion,
   withTiming,
   type ExitAnimationsValues,
@@ -30,6 +31,27 @@ export function collapseOut(values: ExitAnimationsValues): LayoutAnimation {
     animations: {
       height: withTiming(0, { duration: COLLAPSE_MS }),
       opacity: withTiming(0, { duration: COLLAPSE_MS * 0.6 }),
+    },
+  };
+}
+
+/**
+ * Layout transition for a list card and the rows left in it while deleted rows collapse:
+ * the card shrinks with them instead of clipping them at once, and the rows below slide up.
+ */
+export const SETTLE = LinearTransition.duration(COLLAPSE_MS);
+
+/**
+ * Exit animation for a card that leaves an absolutely positioned list (a goal marked
+ * achieved): it fades and shrinks a little while the cards below spring up into its place.
+ */
+export function foldOut(): LayoutAnimation {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: {
+      opacity: withTiming(0, { duration: COLLAPSE_MS }),
+      transform: [{ scale: withTiming(0.94, { duration: COLLAPSE_MS }) }],
     },
   };
 }

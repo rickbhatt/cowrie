@@ -36,15 +36,25 @@ export const ICONS = {
   /** Six-dot grip on rows that drag to reorder. */
   drag: { family: "MaterialIcons", name: "drag-indicator" },
   expenses: { family: "Ionicons", name: "receipt-outline" },
+  /** Manage › Goals. */
+  goals: { family: "Ionicons", name: "flag-outline" },
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
   /** Heavier stroke than Ionicons' outline, so it reads as ink, not grey. */
   info: { family: "MaterialCommunityIcons", name: "information-outline" },
+  /** Move an expense (or a category's expenses) to another category. */
+  move: { family: "Ionicons", name: "swap-horizontal" },
   more: { family: "Ionicons", name: "ellipsis-horizontal" },
   insights: { family: "Ionicons", name: "bar-chart-outline" },
+  /** The Manage tab: four rounded squares. */
+  manage: { family: "Ionicons", name: "grid-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },
+  /** A goal pinned to Home. */
+  pin: { family: "Ionicons", name: "pin" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
+  /** Take money out of a goal; the pair of `add`. */
+  remove: { family: "Ionicons", name: "remove" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
   restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },

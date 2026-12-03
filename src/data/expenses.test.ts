@@ -8,6 +8,7 @@ import {
   deleteExpenses,
   getExpense,
   listExpenses,
+  moveCategoryExpenses,
   restoreExpense,
   sumExpenses,
   updateExpense,
@@ -240,6 +241,55 @@ describe("expenses repository", () => {
       deletedAt: expect.any(Date),
     });
     expect(listExpenses()).toHaveLength(1);
+  });
+
+  it("moves every live expense of a category to another", async () => {
+    await setup();
+    const a = addExpense(expense());
+    const b = addExpense(expense({ amountPaise: 10_000 }));
+    const gone = addExpense(expense());
+    deleteExpense(gone);
+    const elsewhere = addExpense(expense({ categoryId: otherCategoryId }));
+
+    expect(moveCategoryExpenses(categoryId, otherCategoryId)).toBe(2);
+
+    for (const id of [a, b, elsewhere]) {
+      expect(getExpense(id)?.categoryId).toBe(otherCategoryId);
+    }
+    // A deleted expense keeps its category.
+    expect(getExpense(gone)?.categoryId).toBe(categoryId);
+    expect(listExpenses({ categoryId })).toEqual([]);
+  });
+
+  it("moves a deleted category's expenses, into a hidden one too", async () => {
+    await setup();
+    const id = addExpense(expense());
+    deleteCategory(categoryId);
+    updateCategory(otherCategoryId, { isHidden: true });
+
+    expect(moveCategoryExpenses(categoryId, otherCategoryId)).toBe(1);
+    expect(getExpense(id)?.categoryId).toBe(otherCategoryId);
+  });
+
+  it("won't move expenses into a deleted or unknown category", async () => {
+    await setup();
+    const id = addExpense(expense());
+    deleteCategory(otherCategoryId);
+
+    expect(() => moveCategoryExpenses(categoryId, otherCategoryId)).toThrow(
+      NotFoundError,
+    );
+    expect(() => moveCategoryExpenses(categoryId, "nope")).toThrow(
+      NotFoundError,
+    );
+    expect(getExpense(id)?.categoryId).toBe(categoryId);
+  });
+
+  it("moves nothing onto the same category or from an empty one", async () => {
+    await setup();
+    addExpense(expense());
+    expect(moveCategoryExpenses(categoryId, categoryId)).toBe(0);
+    expect(moveCategoryExpenses(otherCategoryId, categoryId)).toBe(0);
   });
 
   it("notifies expense listeners after each write, not after a failed one", async () => {

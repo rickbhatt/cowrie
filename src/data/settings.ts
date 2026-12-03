@@ -74,6 +74,22 @@ export function useThemePreference(): ThemePreference {
   return useLiveQuery(["settings"], readThemePreference, []);
 }
 
+/** Whether "How goals work" has been dismissed (Goals shows it on the first visit). */
+export function readGoalsInfoSeen(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.goalsInfoSeen) === "1";
+}
+
+export function getGoalsInfoSeen(): boolean {
+  return readGoalsInfoSeen(getDatabase());
+}
+
+/** Remembers that "How goals work" was seen, so Goals doesn't open it again by itself. */
+export function markGoalsInfoSeen(): void {
+  write(["settings"], (tx) => {
+    mutations.setSetting(tx, SETTING_KEYS.goalsInfoSeen, "1");
+  });
+}
+
 /** The `dark_mode` flag: only "true" turns dark mode on. */
 export function readDarkModeEnabled(db: Executor): boolean {
   return queries.getSetting(db, SETTING_KEYS.darkMode) === "true";
@@ -94,4 +110,21 @@ export function effectiveThemePreference(
   darkModeEnabled: boolean,
 ): ThemePreference {
   return darkModeEnabled ? preference : "light";
+}
+
+/** Whether the "Cycle closed" goals notification is on (it is unless turned off). */
+export function readCycleCloseNotice(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.cycleCloseNoticeOff) !== "1";
+}
+
+/** Turns the "Cycle closed" goals notification on or off (the switch on Goals). */
+export function setCycleCloseNotice(enabled: boolean): void {
+  write(["settings"], (tx) => {
+    if (enabled) mutations.deleteSetting(tx, SETTING_KEYS.cycleCloseNoticeOff);
+    else mutations.setSetting(tx, SETTING_KEYS.cycleCloseNoticeOff, "1");
+  });
+}
+
+export function useCycleCloseNotice(): boolean {
+  return useLiveQuery(["settings"], readCycleCloseNotice, []);
 }

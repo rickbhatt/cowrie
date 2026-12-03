@@ -2,8 +2,20 @@ import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { newId } from "@/db/id";
 import migrations from "@/db/migrations/migrations";
-import { seedDatabase } from "@/db/seed";
+import {
+  insertGoal,
+  insertGoalEntry,
+  softDeleteGoal,
+  updateGoal,
+} from "@/db/mutations/goals.mutations";
+import {
+  listGoalEntries,
+  listGoals,
+  nextGoalSortOrder,
+} from "@/db/queries/goals.queries";
+import { DEFAULT_CATEGORIES } from "@/db/seed";
 import { openTestDbFile } from "@/db/test-db";
 import type { ExpenseInput } from "@/types";
 
@@ -27,6 +39,7 @@ import {
   updateExpense,
 } from "./expenses";
 import { addIncome, deleteIncome, getIncome, listIncomes } from "./incomes";
+import { getGoals, getPinnedGoal, pinGoal } from "./goals";
 import { getActiveLedger } from "./ledgers";
 import { getSession } from "./session";
 import { getThemePreference, setThemePreference } from "./settings";
@@ -88,6 +101,90 @@ function settingIn(file: string, key: string): string | undefined {
   return row?.value;
 }
 
+/** Adds a goal with one manual deposit to the data layer's database; returns their ids. */
+function addGoalWithEntry(name: string) {
+  const db = getDatabase();
+  const { userId } = getSession(db);
+  const goalId = newId();
+  const entryId = newId();
+  insertGoal(db, {
+    id: goalId,
+    name,
+    icon: "plane",
+    color: "teal",
+    targetPaise: 50_000_00,
+    countsFrom: TODAY,
+    sortOrder: nextGoalSortOrder(db, userId),
+    createdBy: userId,
+  });
+  insertGoalEntry(db, {
+    id: entryId,
+    goalId,
+    kind: "manual",
+    date: TODAY,
+    amountPaise: 2_000_00,
+    createdBy: userId,
+  });
+  return { goalId, entryId };
+}
+
+const goalsNow = () =>
+  listGoals(getDatabase(), getSession(getDatabase()).userId);
+
+/**
+ * A database as the first `count` migrations left it, seeded the way the app did then
+ * (`seedDatabase` writes today's columns, so it's raw SQL). Returns the file and the seed.
+ */
+async function oldBackup(name: string, count: number) {
+  const file = tempPath(name);
+  const old = openTestDbFile(file);
+  old.raw.exec("PRAGMA foreign_keys = ON;");
+  await migrate(old.db, {
+    ...migrations,
+    journal: {
+      ...migrations.journal,
+      entries: migrations.journal.entries.slice(0, count),
+    },
+  });
+  const seed = { userId: newId(), ledgerId: newId() };
+  const run = (sql: string, ...params: (string | number)[]) =>
+    old.raw.prepare(sql).run(...params);
+  run(
+    "INSERT INTO users (id, name, created_at, updated_at) VALUES (?, 'Me', 0, 0)",
+    seed.userId,
+  );
+  run(
+    `INSERT INTO ledgers (id, name, owner_id, created_at, updated_at)
+     VALUES (?, 'Personal', ?, 0, 0)`,
+    seed.ledgerId,
+    seed.userId,
+  );
+  run(
+    `INSERT INTO ledger_members (ledger_id, user_id, role, joined_at, created_at, updated_at)
+     VALUES (?, ?, 'owner', 0, 0, 0)`,
+    seed.ledgerId,
+    seed.userId,
+  );
+  DEFAULT_CATEGORIES.forEach((category, index) =>
+    run(
+      `INSERT INTO categories (id, ledger_id, name, icon, color, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, 0)`,
+      newId(),
+      seed.ledgerId,
+      category.name,
+      category.icon,
+      category.color,
+      index,
+    ),
+  );
+  run(
+    "INSERT INTO settings (key, value) VALUES ('local_user_id', ?), ('active_ledger_id', ?)",
+    seed.userId,
+    seed.ledgerId,
+  );
+  return { file, raw: old.raw, seed };
+}
+
 const NEWER_MIGRATION =
   "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('future', 99999999999999)";
 
@@ -145,19 +242,9 @@ describe("restore", () => {
 
   it("migrates a backup from an older version", async () => {
     // A database as 0002 left it, before 0003 renamed the "bag" icon to "cart".
-    const file = tempPath("old.db");
-    const old = openTestDbFile(file);
-    old.raw.exec("PRAGMA foreign_keys = ON;");
-    await migrate(old.db, {
-      ...migrations,
-      journal: {
-        ...migrations.journal,
-        entries: migrations.journal.entries.slice(0, 3),
-      },
-    });
-    const seed = seedDatabase(old.db);
-    old.raw.exec("UPDATE categories SET icon = 'bag' WHERE name = 'Shopping'");
-    old.raw.close();
+    const { file, raw, seed } = await oldBackup("old.db", 3);
+    raw.exec("UPDATE categories SET icon = 'bag' WHERE name = 'Shopping'");
+    raw.close();
 
     await setupData();
     const prepared = await prepareRestore(file);
@@ -174,29 +261,55 @@ describe("restore", () => {
   });
 
   it("drops a column a later migration removed (incomes' type, before 0002)", async () => {
-    const file = tempPath("older.db");
-    const old = openTestDbFile(file);
-    await migrate(old.db, {
-      ...migrations,
-      journal: {
-        ...migrations.journal,
-        entries: migrations.journal.entries.slice(0, 2),
-      },
-    });
-    const seed = seedDatabase(old.db);
-    old.raw
+    const { file, raw, seed } = await oldBackup("older.db", 2);
+    raw
       .prepare(
         `INSERT INTO incomes (id, ledger_id, amount_paise, date, type, created_by, created_at, updated_at)
          VALUES ('i1', ?, 100, '2026-11-01', 'salary', ?, 0, 0)`,
       )
       .run(seed.ledgerId, seed.userId);
-    old.raw.close();
+    raw.close();
 
     await setupData();
     applyRestore(await prepareRestore(file));
     const incomes = listIncomes({ includeDeleted: true });
     expect(incomes).toHaveLength(1);
     expect(incomes[0]).not.toHaveProperty("type");
+  });
+
+  it("moves goals off the ledger onto their user (before 0005)", async () => {
+    const { file, raw, seed } = await oldBackup("goals.db", 5);
+    raw
+      .prepare(
+        `INSERT INTO goals (id, ledger_id, name, icon, color, target_paise, counts_from, sort_order, created_by, created_at, updated_at)
+         VALUES ('g1', ?, 'Goa trip', 'plane', 'teal', 5000000, ?, 0, ?, 0, 0)`,
+      )
+      .run(seed.ledgerId, TODAY, seed.userId);
+    raw
+      .prepare(
+        `INSERT INTO goal_entries (id, ledger_id, goal_id, kind, date, amount_paise, created_by, created_at, updated_at)
+         VALUES ('e1', ?, 'g1', 'manual', ?, 200000, ?, 0, 0)`,
+      )
+      .run(seed.ledgerId, TODAY, seed.userId);
+    raw
+      .prepare("INSERT INTO settings (key, value) VALUES (?, 'g1')")
+      .run(`pinned_goal_id:${seed.ledgerId}`);
+    raw.close();
+
+    await setupData();
+    applyRestore(await prepareRestore(file));
+
+    // The only ledger becomes the Personal one; the pin is now one per user.
+    expect(getActiveLedger()).toMatchObject({
+      id: seed.ledgerId,
+      isPersonal: true,
+    });
+    const [goal] = getGoals(TODAY);
+    expect(goal.goal).toMatchObject({ id: "g1", createdBy: seed.userId });
+    expect(goal.goal).not.toHaveProperty("ledgerId");
+    expect(goal.deposits.map((d) => d.id)).toEqual(["e1"]);
+    expect(goal.isPinned).toBe(true);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe("g1");
   });
 
   it("rejects a backup from a newer version", async () => {
@@ -368,5 +481,64 @@ describe("restore merges this phone's data", () => {
     setThemePreference("light");
     await restore(noTheme);
     expect(getThemePreference()).toBe("light");
+  });
+
+  it("keeps the backup's goals and adds this phone's, with their entries", async () => {
+    await setupData();
+    const inBackup = addGoalWithEntry("Goa trip");
+    const original = { ...getSession(getDatabase()) };
+    const file = exportBackup(TODAY, EXPORTED_AT);
+
+    await setupData();
+    const mine = addGoalWithEntry("Emergency fund");
+    await restore(file);
+
+    expect(goalsNow().map((g) => [g.id, g.sortOrder])).toEqual([
+      [inBackup.goalId, 0],
+      [mine.goalId, 1],
+    ]);
+    expect(goalsNow()[1]).toMatchObject({ createdBy: original.userId });
+    const [entry] = listGoalEntries(getDatabase(), mine.goalId);
+    expect(entry).toMatchObject({
+      id: mine.entryId,
+      createdBy: original.userId,
+      amountPaise: 2_000_00,
+    });
+    expect(listGoalEntries(getDatabase(), inBackup.goalId)).toHaveLength(1);
+  });
+
+  it("moves this phone's pinned goal over, unless the backup has one pinned", async () => {
+    await setupData();
+    const file = exportBackup(TODAY, EXPORTED_AT);
+    await setupData();
+    const mine = addGoalWithEntry("Emergency fund");
+    pinGoal(mine.goalId);
+    await restore(file);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(mine.goalId);
+
+    await setupData();
+    const theirs = addGoalWithEntry("Goa trip");
+    pinGoal(theirs.goalId);
+    const pinnedFile = exportBackup(TODAY, EXPORTED_AT);
+    await setupData();
+    pinGoal(addGoalWithEntry("New phone").goalId);
+    await restore(pinnedFile);
+    expect(getPinnedGoal(TODAY)?.goal.id).toBe(theirs.goalId);
+  });
+
+  it("keeps the newer side of a goal both have, deletions included", async () => {
+    const { raw } = await setupData();
+    const renamed = addGoalWithEntry("Goa trip");
+    const deleted = addGoalWithEntry("New phone");
+    const file = exportBackup(TODAY, EXPORTED_AT);
+
+    updateGoal(getDatabase(), renamed.goalId, { name: "Goa trip 2027" });
+    softDeleteGoal(getDatabase(), deleted.goalId);
+    raw.exec("UPDATE goals SET updated_at = updated_at + 1000");
+    raw.exec("UPDATE goal_entries SET updated_at = updated_at + 1000");
+
+    await restore(file);
+    expect(goalsNow().map((g) => g.name)).toEqual(["Goa trip 2027"]);
+    expect(listGoalEntries(getDatabase(), deleted.goalId)).toEqual([]);
   });
 });

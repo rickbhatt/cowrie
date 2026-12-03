@@ -4,11 +4,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Home from "@/app/(tabs)/index";
 import {
   addExpense,
+  addGoal,
   addIncome,
   getCycleForDate,
   listCategories,
   listCycles,
   getDefaultBudget,
+  markGoalAchieved,
+  pinGoal,
   setCycleBudget,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
@@ -21,9 +24,8 @@ const TODAY = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => "2026-11-16" }));
 
 const mockNavigate = jest.fn();
-const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ navigate: mockNavigate, push: mockPush }),
+  useRouter: () => ({ navigate: mockNavigate }),
   useScrollToTop: () => {},
 }));
 
@@ -95,7 +97,6 @@ async function renderHome() {
 
 beforeEach(() => {
   mockNavigate.mockClear();
-  mockPush.mockClear();
   useEntrySheetStore.setState({ open: null, prefill: null });
   useSelectedCycleStore.setState({ cycleId: null });
 });
@@ -157,15 +158,78 @@ describe("Home", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/insights");
   });
 
-  it("opens the Income list from the header button and the Income card", async () => {
+  it("shows the pinned goal's progress and opens it", async () => {
+    await setup();
+    // It counts from the running cycle, so only its starting amount is saved so far.
+    const id = addGoal(
+      {
+        name: "Emergency fund",
+        icon: "sack",
+        color: "teal",
+        targetPaise: 1_50_000_00,
+        startingPaise: 92_062_00,
+      },
+      TODAY,
+    );
+    addGoal(
+      {
+        name: "New phone",
+        icon: "phone",
+        color: "pink",
+        targetPaise: 80_000_00,
+      },
+      TODAY,
+    );
+    pinGoal(id);
+    await renderHome();
+
+    expect(screen.getByText("Emergency fund")).toBeOnTheScreen();
+    expect(screen.getByText("61%")).toBeOnTheScreen();
+    expect(screen.getByText("₹92,062 of ₹1,50,000")).toBeOnTheScreen();
+    expect(screen.queryByText("New phone")).toBeNull();
+
+    await fireEvent.press(
+      screen.getByLabelText("Emergency fund, 61%, ₹92,062 of ₹1,50,000"),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith({
+      pathname: "/goals/[id]",
+      params: { id },
+    });
+  });
+
+  it("shows no goal card, and no prompt, without a pinned goal", async () => {
+    await setup();
+    const id = addGoal(
+      {
+        name: "Goa trip",
+        icon: "plane",
+        color: "cyan",
+        targetPaise: 40_000_00,
+      },
+      TODAY,
+    );
+    await renderHome();
+    expect(screen.queryByText("Goa trip")).toBeNull();
+    expect(screen.queryByText(/goal/i)).toBeNull();
+
+    pinGoal(id);
+    await act(async () => {});
+    expect(screen.getByText("Goa trip")).toBeOnTheScreen();
+
+    // Achieving it unpins it.
+    await act(async () => markGoalAchieved(id));
+    expect(screen.queryByText("Goa trip")).toBeNull();
+  });
+
+  it("opens the Income list from the Income card, with no header button", async () => {
     await setup();
     addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
     await renderHome();
 
-    await fireEvent.press(screen.getByLabelText("Income"));
+    expect(screen.queryByLabelText("Income")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Income ₹46,000"));
-    expect(mockPush).toHaveBeenCalledTimes(2);
-    expect(mockPush).toHaveBeenCalledWith("/income");
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("/income");
   });
 
   it("lists the top three categories, largest first", async () => {

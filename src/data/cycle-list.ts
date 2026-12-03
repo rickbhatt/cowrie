@@ -14,12 +14,16 @@ import { assertDate } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
-function readCycleList(
+/**
+ * Cycles that have started, newest first, with their totals (for other data modules). Of
+ * the active ledger unless `ledgerId` names another (goals read the Personal ledger's).
+ */
+export function readCycleList(
   db: Executor,
   today: CalendarDate,
   limit: number | undefined,
+  ledgerId: string = getSession(db).ledgerId,
 ): CycleListItem[] {
-  const { ledgerId } = getSession(db);
   // Cycles after today only exist if the device clock went back; they aren't listed.
   const started = cycleQueries
     .listCycles(db, ledgerId)

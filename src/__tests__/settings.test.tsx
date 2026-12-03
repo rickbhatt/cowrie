@@ -2,7 +2,8 @@ import { PortalHost } from "@rn-primitives/portal";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import Settings from "@/app/(tabs)/settings";
+import Manage from "@/app/(tabs)/manage";
+import Settings from "@/app/(tabs)/manage/settings";
 import AboutSettings from "@/app/settings/about";
 import AppearanceSettings from "@/app/settings/appearance";
 import CategorySettings from "@/app/settings/categories";
@@ -27,12 +28,10 @@ import { useSnackbarStore } from "@/stores/snackbar.store";
 let mockToday = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
 
-const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({
-    push: mockPush,
     navigate: mockNavigate,
     back: mockBack,
     replace: jest.fn(),
@@ -125,7 +124,7 @@ function enableDarkMode(data: Awaited<ReturnType<typeof setupData>>) {
   );
 }
 
-async function renderScreen(Screen: () => React.ReactNode = Settings) {
+async function renderScreen(Screen: () => React.ReactNode = Manage) {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <Screen />
@@ -136,20 +135,20 @@ async function renderScreen(Screen: () => React.ReactNode = Settings) {
 
 beforeEach(() => {
   mockToday = "2026-11-16";
-  mockPush.mockClear();
   mockNavigate.mockClear();
   mockBack.mockClear();
   useSelectedCycleStore.setState({ cycleId: null });
   useSnackbarStore.setState({ current: null });
 });
 
-describe("Settings hub", () => {
+describe("Manage", () => {
   it("sums up each section", async () => {
-    enableDarkMode(await setup());
+    await setup();
     setCycleBudget(getCycleForDate(mockToday)!.id, 3_000_000);
     addIncome({ amountPaise: 4_600_000, date: "2026-10-25" });
     await renderScreen();
 
+    expect(screen.getByRole("heading", { name: "Manage" })).toBeOnTheScreen();
     expect(
       screen.getByText("25 Oct – 24 Nov · Repeats monthly"),
     ).toBeOnTheScreen();
@@ -159,25 +158,55 @@ describe("Settings hub", () => {
     expect(
       screen.getByText(`${listCategories().length} categories`),
     ).toBeOnTheScreen();
-    expect(screen.getByText("System")).toBeOnTheScreen();
-    expect(screen.getByText("v1.0.0")).toBeOnTheScreen();
     expect(screen.queryByText(/salary/i)).toBeNull();
+    // App settings sit behind the gear, not on this list.
+    expect(screen.queryByText("Backup & restore")).toBeNull();
+    expect(screen.queryByText("About")).toBeNull();
   });
 
-  it("opens each section's screen", async () => {
-    enableDarkMode(await setup());
+  it("opens each section's screen, and Settings from the gear", async () => {
+    await setup();
     await renderScreen();
 
     for (const [title, href] of [
       ["Cycle", "/settings/cycle"],
       ["Income & budget", "/settings/income-budget"],
       ["Categories", "/settings/categories"],
+    ]) {
+      await fireEvent.press(screen.getByText(title));
+      expect(mockNavigate).toHaveBeenLastCalledWith(href);
+    }
+    await fireEvent.press(screen.getByRole("button", { name: "Settings" }));
+    expect(mockNavigate).toHaveBeenLastCalledWith("/manage/settings");
+  });
+});
+
+describe("Settings", () => {
+  it("sums up backup, appearance and the version", async () => {
+    enableDarkMode(await setup());
+    await renderScreen(Settings);
+
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeOnTheScreen();
+    expect(screen.getByText("Back up to Google Drive")).toBeOnTheScreen();
+    expect(screen.getByText("System")).toBeOnTheScreen();
+    expect(screen.getByText("v1.0.0")).toBeOnTheScreen();
+    expect(screen.queryByText("Cycle")).toBeNull();
+  });
+
+  it("opens each row's screen and goes back to Manage", async () => {
+    enableDarkMode(await setup());
+    await renderScreen(Settings);
+
+    for (const [title, href] of [
       ["Appearance", "/settings/appearance"],
+      ["Backup & restore", "/settings/backup"],
       ["About", "/settings/about"],
     ]) {
       await fireEvent.press(screen.getByText(title));
-      expect(mockPush).toHaveBeenLastCalledWith(href);
+      expect(mockNavigate).toHaveBeenLastCalledWith(href);
     }
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(mockBack).toHaveBeenCalled();
   });
 
   it("hides Appearance while the dark_mode flag is off", async () => {
@@ -185,7 +214,7 @@ describe("Settings hub", () => {
     data.raw.exec(
       "INSERT OR REPLACE INTO settings (key, value) VALUES ('dark_mode', 'false')",
     );
-    await renderScreen();
+    await renderScreen(Settings);
 
     expect(screen.getByText("Backup & restore")).toBeOnTheScreen();
     expect(screen.queryByText("Appearance")).toBeNull();
@@ -203,7 +232,7 @@ describe("Cycle settings", () => {
     expect(screen.queryByText("Start new cycle today")).toBeNull();
     expect(screen.queryByText(/salary|start day/i)).toBeNull();
     await fireEvent.press(screen.getByText("Cycle history"));
-    expect(mockPush).toHaveBeenCalledWith("/cycles");
+    expect(mockNavigate).toHaveBeenCalledWith("/cycles");
 
     await fireEvent.press(screen.getByLabelText("Back"));
     expect(mockBack).toHaveBeenCalled();
@@ -329,7 +358,7 @@ describe("Income & budget settings", () => {
 
     await fireEvent.press(screen.getByLabelText("Income, ₹0"));
     expect(useSelectedCycleStore.getState().cycleId).toBeNull();
-    expect(mockPush).toHaveBeenCalledWith("/income");
+    expect(mockNavigate).toHaveBeenCalledWith("/income");
   });
 });
 

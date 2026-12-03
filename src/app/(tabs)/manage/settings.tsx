@@ -1,0 +1,101 @@
+import Constants from "expo-constants";
+import { useRouter, type Href } from "expo-router";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { BackButton } from "@/components/income/income-list";
+import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
+import {
+  backupRowCaption,
+  THEME_LABELS,
+  versionLabel,
+} from "@/components/settings/labels";
+import { SettingsLinkRow } from "@/components/settings/settings-parts";
+import { Card } from "@/components/ui/card";
+import { ListDivider } from "@/components/ui/list-row";
+import { Text } from "@/components/ui/text";
+import {
+  useDarkModeEnabled,
+  useDriveBackup,
+  useThemePreference,
+} from "@/data";
+
+const VERSION = versionLabel(Constants.expoConfig?.version);
+
+/**
+ * Settings, pushed from the gear on Manage (the tab bar stays, Manage active): app
+ * preferences rather than money setup. Backup & restore and About, plus Appearance while
+ * the dark_mode flag is on.
+ */
+export default function Settings() {
+  const router = useRouter();
+  const { top } = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  const theme = useThemePreference();
+  const darkModeEnabled = useDarkModeEnabled();
+  const backup = useDriveBackup();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/manage" as Href);
+  };
+
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-3.5 px-screen"
+        contentContainerStyle={{
+          paddingTop: top + 4,
+          paddingBottom: tabBarHeight + 28,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="min-h-[52px] flex-row items-center gap-3">
+          <BackButton onPress={goBack} />
+          <Text
+            role="heading"
+            className="text-[26px] leading-[32px] font-extrabold tracking-[-0.6px]"
+          >
+            Settings
+          </Text>
+        </View>
+
+        <Card variant="list">
+          {/* Light-only while the dark_mode flag is off, so there's nothing to choose. */}
+          {darkModeEnabled ? (
+            <>
+              <SettingsLinkRow
+                icon="appearance"
+                hue="violet"
+                title="Appearance"
+                subtitle={THEME_LABELS[theme]}
+                onPress={() => router.navigate("/settings/appearance")}
+              />
+              <ListDivider className="ml-[60px]" />
+            </>
+          ) : null}
+          <SettingsLinkRow
+            icon="backup"
+            hue="amber"
+            title="Backup & restore"
+            subtitle={backupRowCaption(backup, new Date())}
+            onPress={() => router.navigate("/settings/backup")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="about"
+            hue="indigo"
+            title="About"
+            value={VERSION}
+            onPress={() => router.navigate("/settings/about")}
+          />
+        </Card>
+      </ScrollView>
+      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+    </View>
+  );
+}

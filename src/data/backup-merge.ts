@@ -1,11 +1,16 @@
 import { newId } from "@/db/id";
-import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
+import {
+  cycleCloseToldKey,
+  DRIVE_SETTING_KEYS,
+  SETTING_KEYS,
+} from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/backup.queries";
 import { nextCategorySortOrder } from "@/db/queries/categories.queries";
 import * as cycleQueries from "@/db/queries/cycles.queries";
+import { nextGoalSortOrder } from "@/db/queries/goals.queries";
 import { getLedger } from "@/db/queries/ledgers.queries";
 import { previousCycleBefore } from "@/domain/cycles";
 import type { CycleRange, Db, Executor, SettingKey } from "@/types";
@@ -19,11 +24,15 @@ import { getSession } from "./session";
  *   wins, deletions included.
  * - Expenses and incomes only on this phone: added, moved onto the backup's ledger and user.
  * - Categories only on this phone: matched to the backup's by name, else added at the end.
+ * - Goals only on this phone: added at the end of the backup user's goals (never matched by
+ *   name: two goals can share one). Their entries come along. Goals have no ledger, so only
+ *   their user moves.
  * - Cycles: the backup's (they must run back to back). This phone's entries fall into them
  *   by date; earlier cycles are added for any entry older than them all. A backup without
  *   cycles takes this phone's.
  * - Settings: the backup's; keys only this phone has are added. The Drive backup state is
- *   always this phone's (which account it backs up to, and when it last did).
+ *   always this phone's (which account it backs up to, and when it last did). This phone's
+ *   pinned goal is kept if the backup has none pinned.
  * - This phone's seeded user and ledger are left out: their entries have moved.
  */
 
@@ -141,13 +150,35 @@ export function mergeLiveData(restored: Db, live: Db): void {
       mutations.putIncome(tx, carried(income, existing));
     }
 
+    const owned = <T extends { createdBy: string }>(
+      row: T,
+      existing: T | undefined,
+    ): T => ({ ...row, createdBy: existing?.createdBy ?? theirs.userId });
+    for (const goal of queries.listUserGoals(live, mine.userId)) {
+      const existing = queries.getGoalById(tx, goal.id);
+      if (existing && !isNewer(goal, existing)) continue;
+      mutations.putGoal(tx, {
+        ...owned(goal, existing),
+        sortOrder: existing
+          ? goal.sortOrder
+          : nextGoalSortOrder(tx, theirs.userId),
+      });
+    }
+    for (const entry of queries.listUserGoalEntries(live, mine.userId)) {
+      const existing = queries.getGoalEntryById(tx, entry.id);
+      if (existing && !isNewer(entry, existing)) continue;
+      mutations.putGoalEntry(tx, owned(entry, existing));
+    }
+
     coverEntries(tx, live, mine.ledgerId, to);
 
     for (const key of DRIVE_SETTING_KEYS)
       settingMutations.deleteSetting(tx, key);
     const theirKeys = new Set(queries.listSettings(tx).map((s) => s.key));
     for (const setting of queries.listSettings(live)) {
-      const key = setting.key as SettingKey;
+      const own = setting.key as SettingKey;
+      const key =
+        own === cycleCloseToldKey(mine.ledgerId) ? cycleCloseToldKey(to) : own;
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }

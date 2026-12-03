@@ -45,6 +45,7 @@ export const CATEGORY_ICONS = {
   // Ionicons has no cigarette.
   smoking: { family: "MaterialCommunityIcons", name: "smoking" },
   misc: { family: "Ionicons", name: "shapes-outline" },
+  flag: { family: "Ionicons", name: "flag-outline" },
 } as const satisfies Record<CategoryIcon, IconGlyph>;
 
 const FALLBACK: IconGlyph = CATEGORY_ICONS.misc;

@@ -35,6 +35,15 @@ export const SETTING_KEYS = {
   driveBackupStatus: "drive_backup_status",
   /** Why the latest backup failed, written for the user. */
   driveBackupError: "drive_backup_error",
+  /** "1" once the "How goals work" dialog has been dismissed; absent = not seen yet. */
+  goalsInfoSeen: "goals_info_seen",
+  /**
+   * The goal pinned to Home, its id; absent = none pinned. One per user (goals don't belong
+   * to a ledger), and a preference of this phone's user, so it isn't a column on `goals`.
+   */
+  pinnedGoalId: "pinned_goal_id",
+  /** "1" when the "Cycle closed" goals notification is off; absent = on. */
+  cycleCloseNoticeOff: "cycle_close_notice_off",
   /** "1" when daily auto backup is off; absent = on. */
   autoBackupOff: "auto_backup_off",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
@@ -42,6 +51,15 @@ export const SETTING_KEYS = {
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */
   devSampleHistory: "dev_sample_history",
 } as const;
+
+/**
+ * The end date of the last finished cycle the "Cycle closed" notification has handled in a
+ * ledger (told about, or passed over), one key per ledger; "" = none had finished. Absent
+ * until the app first checks, which records it without telling, so cycles that finished
+ * before the notification existed aren't announced.
+ */
+export const cycleCloseToldKey = (ledgerId: string) =>
+  `cycle_close_told:${ledgerId}` as const;
 
 /**
  * The Google Drive backup state. It describes this phone, not the data: a backup file never

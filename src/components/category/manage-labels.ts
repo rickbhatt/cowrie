@@ -1,5 +1,5 @@
 /*
- * Copy and choices for Settings › Categories (the list and the category sheet), as pure
+ * Copy and choices for Manage › Categories (the list and the category sheet), as pure
  * functions so every state is unit-tested.
  */
 import { findCategoryByName } from "@/domain/categories";
@@ -15,9 +15,12 @@ export function swatchLabel(key: string): string {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 
+/** Icons only goals offer (the goal sheet's flag). */
+const GOAL_ONLY_ICONS: readonly CategoryIcon[] = ["flag"];
+
 /** The icon grid: every category icon, in rows of seven. */
 export function categoryIconChoices(): readonly CategoryIcon[] {
-  return CATEGORY_ICON_KEYS;
+  return CATEGORY_ICON_KEYS.filter((key) => !GOAL_ONLY_ICONS.includes(key));
 }
 
 /**
@@ -27,7 +30,7 @@ export function categoryIconChoices(): readonly CategoryIcon[] {
 export function quickCategoryIconChoices(): readonly CategoryIcon[] {
   return [
     DEFAULT_CATEGORY_ICON,
-    ...CATEGORY_ICON_KEYS.filter((key) => key !== DEFAULT_CATEGORY_ICON),
+    ...categoryIconChoices().filter((key) => key !== DEFAULT_CATEGORY_ICON),
   ];
 }
 
@@ -67,4 +70,14 @@ export function categoryAddedMessage(name: string): string {
 /** The snackbar after deleting one: "Pets deleted". */
 export function categoryDeletedMessage(name: string): string {
   return `${name} deleted`;
+}
+
+/** The delete confirmation's title: "Delete Pets?". */
+export function deleteCategoryTitle(name: string): string {
+  return `Delete ${name}?`;
+}
+
+/** The delete confirmation's body. Deleting never touches the category's expenses. */
+export function deleteCategoryDescription(name: string): string {
+  return `Your expenses in ${name} stay as they are. You can move them to another category from the expense.`;
 }

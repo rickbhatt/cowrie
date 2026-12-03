@@ -18,6 +18,7 @@ import type { SIZES } from "@/components/ui/icon-tile";
 import type { categories } from "@/db/models/categories.models";
 import type { cycles } from "@/db/models/cycles.models";
 import type { expenses } from "@/db/models/expenses.models";
+import type { goalEntries, goals } from "@/db/models/goals.models";
 import type { incomes } from "@/db/models/incomes.models";
 import type { ledgerMembers, ledgers } from "@/db/models/ledgers.models";
 import type { SETTING_KEYS, settings } from "@/db/models/settings.models";
@@ -29,6 +30,7 @@ import type {
   LEDGER_ROLES,
   PAYMENT_METHODS,
 } from "@/domain/entries";
+import type { GOAL_ENTRY_KINDS } from "@/domain/goals";
 import type { CATEGORY_COLORS } from "@/theme/categories";
 import type { COLORS } from "@/theme/colors";
 import type { ICONS } from "@/theme/icons";
@@ -307,6 +309,120 @@ export type DayGroup<T> = {
   expenses: T[];
 };
 
+// ── domain/goals ──────────────────────────────────────────────────────────────────────────
+
+export type GoalEntryKind = (typeof GOAL_ENTRY_KINDS)[number];
+
+/** The fields goal logic needs from a goal row. */
+export type GoalInput = {
+  targetPaise: Paise;
+  /** Reach it by this date (optional). */
+  targetDate: CalendarDate | null;
+  /** Already saved when the goal was created. */
+  startingPaise: Paise;
+  /** Finished cycles starting on or after this date count. */
+  countsFrom: CalendarDate;
+  /**
+   * The day the user marked the goal achieved, or null while it's
+   * active. Only cycles that finished before this day count.
+   */
+  achievedOn: CalendarDate | null;
+};
+
+/** The fields goal logic needs from a goal entry. */
+export type GoalEntryInput = {
+  kind: GoalEntryKind;
+  /** A `cycle` entry: the start date of the cycle it overrides. A `manual` entry: its day. */
+  date: CalendarDate;
+  /** Can be negative (a withdrawal, or a cycle override below 0). */
+  amountPaise: Paise;
+};
+
+/** A cycle with its totals, as goal logic reads it. */
+export type GoalCycle = CycleRange & { incomePaise: Paise; spentPaise: Paise };
+
+/** A finished cycle that counts toward a goal. */
+export type CountedCycle<C extends GoalCycle> = {
+  cycle: C;
+  /** Income − spent, never below 0 (an overspent cycle or one with no income adds 0). */
+  livePaise: Paise;
+  /** What counts toward the goal: the override when there is one, else the live amount. */
+  amountPaise: Paise;
+  /** The goal has its own amount for this cycle (a `cycle` entry). */
+  overridden: boolean;
+};
+
+export type GoalProgress<C extends GoalCycle> = {
+  /** Starting amount + counted cycles + manual entries. Can be negative. */
+  savedPaise: Paise;
+  startingPaise: Paise;
+  /** Sum of the counted cycles' amounts. */
+  cyclesPaise: Paise;
+  /** Sum of the manual deposits and withdrawals. */
+  manualPaise: Paise;
+  targetPaise: Paise;
+  /** Still to save; 0 once the target is reached. */
+  remainingPaise: Paise;
+  /** Saved ÷ target: never below 0, not capped at 1. Null when the target isn't positive. */
+  ratio: number | null;
+  reached: boolean;
+  /** Oldest first. */
+  counted: CountedCycle<C>[];
+};
+
+/** Average savings per finished cycle with income: the pace projections use. */
+export type SavingsPace = {
+  /** Finished cycles with income the average covers (the most recent ones). */
+  cycleCount: number;
+  /** Rounded to the paisa; can be zero or negative. */
+  averagePaise: Paise;
+};
+
+/** "Save ₹X per cycle to reach it by <month year>". */
+export type TargetPlan =
+  | { kind: "reached" }
+  /** Achieved: it counts no more cycles. */
+  | { kind: "achieved" }
+  /** No cycle that still counts finishes by the target date. */
+  | { kind: "no-cycles-left" }
+  | {
+      kind: "per-cycle";
+      /** Rounded up to the paisa. */
+      perCyclePaise: Paise;
+      /** Cycles still to finish by the target date, the running one included. */
+      cyclesLeft: number;
+    };
+
+/** "At your current pace: ~N cycles (<month year>)". */
+export type FinishProjection =
+  | { kind: "reached" }
+  /** Achieved: it counts no more cycles. */
+  | { kind: "achieved" }
+  /** No finished cycle with income yet: a neutral message. */
+  | { kind: "no-history" }
+  /** Saving nothing or less on average: a neutral message. */
+  | { kind: "no-savings" }
+  /** Further away than `MAX_PROJECTED_CYCLES`. */
+  | { kind: "too-far" }
+  | {
+      kind: "cycles";
+      /** Cycles still to finish, the running one included. */
+      cyclesNeeded: number;
+      /** The end date of the cycle that reaches the target. */
+      finishDate: CalendarDate;
+    };
+
+/** Against the target date: "On track" / "Behind". `unknown` when there's no pace yet. */
+export type GoalTrack = "reached" | "on-track" | "behind" | "unknown";
+
+/** What a cycle that just finished saved toward goals (`cycleCloseSummary`). */
+export type CycleCloseSummary<G> = {
+  /** Income − spent; always above 0. */
+  savedPaise: Paise;
+  /** The active goals it counts toward, in the order given; never empty. */
+  goals: G[];
+};
+
 // ── domain/money ──────────────────────────────────────────────────────────────────────────
 
 /**
@@ -347,6 +463,16 @@ export type Expense = typeof expenses.$inferSelect;
 
 export type NewExpense = typeof expenses.$inferInsert;
 
+// ── db/models/goals.models ────────────────────────────────────────────────────────────────
+
+export type Goal = typeof goals.$inferSelect;
+
+export type NewGoal = typeof goals.$inferInsert;
+
+export type GoalEntry = typeof goalEntries.$inferSelect;
+
+export type NewGoalEntry = typeof goalEntries.$inferInsert;
+
 // ── db/models/incomes.models ──────────────────────────────────────────────────────────────
 
 export type Income = typeof incomes.$inferSelect;
@@ -365,7 +491,12 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 
 // ── db/models/settings.models ─────────────────────────────────────────────────────────────
 
-export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
+export type SettingKey =
+  | (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS]
+  | CycleCloseToldKey;
+
+/** The last finished cycle told about in one ledger (`cycleCloseToldKey`). */
+export type CycleCloseToldKey = `cycle_close_told:${string}`;
 
 export type Setting = typeof settings.$inferSelect;
 
@@ -396,6 +527,28 @@ export type ExpenseChanges = Partial<
   >
 >;
 
+// ── db/mutations/goals.mutations ──────────────────────────────────────────────────────────
+
+export type GoalChanges = Partial<
+  Pick<
+    NewGoal,
+    | "name"
+    | "icon"
+    | "color"
+    | "targetPaise"
+    | "targetDate"
+    | "startingPaise"
+    | "countsFrom"
+    | "achievedAt"
+    | "targetReachedAt"
+    | "sortOrder"
+  >
+>;
+
+export type GoalEntryChanges = Partial<
+  Pick<NewGoalEntry, "date" | "amountPaise" | "note">
+>;
+
 // ── db/mutations/incomes.mutations ────────────────────────────────────────────────────────
 
 export type IncomeChanges = Partial<
@@ -410,7 +563,12 @@ export type LedgerChanges = Partial<Pick<NewLedger, "name" | "cycleStartDay">>;
 
 /** Tables whose rows are soft-deleted (they have `id` and `deleted_at`). */
 export type SoftDeletable =
-  typeof expenses | typeof incomes | typeof categories | typeof cycles;
+  | typeof expenses
+  | typeof incomes
+  | typeof categories
+  | typeof cycles
+  | typeof goals
+  | typeof goalEntries;
 
 // ── db/queries/categories.queries ─────────────────────────────────────────────────────────
 
@@ -595,7 +753,14 @@ export type CategoryDetail = {
  */
 
 export type DataTable =
-  "expenses" | "incomes" | "categories" | "cycles" | "ledgers" | "settings";
+  | "expenses"
+  | "incomes"
+  | "categories"
+  | "cycles"
+  | "ledgers"
+  | "settings"
+  | "goals"
+  | "goal_entries";
 
 // ── data/cycle-expenses ───────────────────────────────────────────────────────────────────
 
@@ -712,6 +877,74 @@ export type ExpenseInput = {
   note?: string | null;
 };
 
+// ── data/goals ────────────────────────────────────────────────────────────────────────────
+
+/** What the add / edit goal sheet saves. */
+export type GoalFields = {
+  name: string;
+  icon: CategoryIcon;
+  color: CategoryColor;
+  targetPaise: Paise;
+  /** Reach it by this date; null or left out for none. */
+  targetDate?: CalendarDate | null;
+  /** Already saved; 0 when left out. */
+  startingPaise?: Paise;
+  /** The first cycle that counts starts on or after this date. Default: today's cycle. */
+  countsFrom?: CalendarDate;
+};
+
+/** A manual deposit (positive) or withdrawal (negative). */
+export type GoalDepositInput = {
+  amountPaise: Paise;
+  date: CalendarDate;
+  note?: string | null;
+};
+
+/** A cycle row with its totals, as the goal screens get it. */
+export type GoalCycleRow = Cycle & { incomePaise: Paise; spentPaise: Paise };
+
+/** A goal with everything its screens show. */
+export type GoalView = {
+  goal: Goal;
+  /** The local day it was marked achieved; null while it's active. */
+  achievedOn: CalendarDate | null;
+  /** Pinned to Home. */
+  isPinned: boolean;
+  progress: GoalProgress<GoalCycleRow>;
+  /** Manual deposits and withdrawals, oldest first. */
+  deposits: GoalEntry[];
+  /** Ledger-wide: the same for every goal. */
+  pace: SavingsPace | null;
+  /** Null without a target date. */
+  plan: TargetPlan | null;
+  /** Null only for a moment on a new day, before today's cycle exists. */
+  finish: FinishProjection | null;
+  /** Null without a target date (or with no cycle for today yet). */
+  track: GoalTrack | null;
+  /**
+   * The running cycle while it will count toward the goal once it ends (active goals whose
+   * `countsFrom` it has reached), with what it has saved so far. Null otherwise.
+   */
+  running: GoalRunningCycle | null;
+};
+
+/** The running cycle on a goal's history: "In progress · ₹5,712 so far". */
+export type GoalRunningCycle = {
+  cycle: GoalCycleRow;
+  /** Income − spent so far, never below 0 (as a finished cycle counts). */
+  savedSoFarPaise: Paise;
+};
+
+// ── data/cycle-close ──────────────────────────────────────────────────────────────────────
+
+/** A goal as the "Cycle closed" notification sees it. */
+export type ClosedCycleGoal = {
+  id: string;
+  name: string;
+  countsFrom: CalendarDate;
+  achievedOn: CalendarDate | null;
+};
+
 // ── data/incomes ──────────────────────────────────────────────────────────────────────────
 
 export type IncomeQuery = DateRange & DeletedOption;
@@ -819,14 +1052,36 @@ export type AppIcon = keyof typeof ICONS;
 
 export type TypeScaleVariant = keyof typeof TYPE_SCALE;
 
+// ── lib/sortable ──────────────────────────────────────────────────────────────────────────
+
+/** A drag-to-reorder list's rows: id → slot, 0 at the top. */
+export type SortSlots = Record<string, number>;
+
+// ── lib/confetti ──────────────────────────────────────────────────────────────────────────
+
+/** One confetti piece: where it starts, how it moves and when (px, degrees, ms). */
+export type ConfettiPiece = {
+  key: number;
+  color: string;
+  round: boolean;
+  width: number;
+  height: number;
+  x: number;
+  drift: number;
+  sway: number;
+  spin: number;
+  delayMs: number;
+  fallMs: number;
+};
+
 // ── lib/haptics ───────────────────────────────────────────────────────────────────────────
 
 export type HapticFeedback =
-  "light" | "medium" | "heavy" | "selection" | "error";
+  "light" | "medium" | "heavy" | "selection" | "error" | "success";
 
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────
 
-/** Whose budget the sheet sets: one cycle's (Home, Settings › This cycle) or the default. */
+/** Whose budget the sheet sets: one cycle's (Home, Manage › Income & budget) or the default. */
 export type BudgetTarget =
   { kind: "cycle"; overview: CycleOverview } | { kind: "default" };
 
@@ -870,7 +1125,78 @@ export type FilterCategory = {
 
 /** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
 export type ExpenseSheetPane =
-  "detail" | "entry" | "categories" | "newCategory" | "date";
+  "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
+
+// ── components/goals/labels ───────────────────────────────────────────────────────────────
+
+/** The Goals screen's tabs: Active, then Achieved. */
+export type GoalTab = "active" | "achieved";
+
+// ── components/goals/use-reached-celebration ──────────────────────────────────────────────
+
+/**
+ * The goal-reached celebration on the detail screen: `waiting` while a sheet still covers
+ * the card (the bar stays at `heldRatio`, the reached block stays hidden), then `playing`.
+ */
+export type GoalCelebration = {
+  phase: "idle" | "waiting" | "playing";
+  heldRatio: number;
+};
+
+// ── components/goals/goal-sheet ───────────────────────────────────────────────────────────
+
+/** What the goal sheet opens for: a new goal, or one to edit. */
+export type GoalSheetTarget = { kind: "new" } | { kind: "edit"; goal: Goal };
+
+// ── components/goals/detail-labels ────────────────────────────────────────────────────────
+
+/** How a History amount is coloured: muted for a cycle that added ₹0, red below 0. */
+export type GoalAmountTone = "default" | "muted" | "negative";
+
+type GoalHistoryBase = {
+  key: string;
+  title: string;
+  meta: string;
+  amount: string;
+  tone: GoalAmountTone;
+};
+
+/** One row of a goal's History (canvas Goal detail), newest first. */
+export type GoalHistoryRow =
+  /** The running cycle: "In progress", what it saved so far; not editable. */
+  | (GoalHistoryBase & { kind: "running" })
+  /** A counted finished cycle; tap to change its amount for this goal. */
+  | (GoalHistoryBase & {
+      kind: "cycle";
+      cycle: GoalCycleRow;
+      livePaise: Paise;
+      amountPaise: Paise;
+      edited: boolean;
+    })
+  /** Money added or taken out by hand; tap to edit or delete it. */
+  | (GoalHistoryBase & { kind: "deposit"; entry: GoalEntry })
+  /** Already saved when the goal was set up; edited in the goal sheet. */
+  | (GoalHistoryBase & { kind: "starting" });
+
+/** The amount line on the goal detail card: "₹57,938 to go", "₹3,400 over target". */
+export type GoalLeftLabel = { label: string; reached: boolean };
+
+/**
+ * The lines under the status on the goal detail card: what to save per cycle to reach the
+ * target date (dated goals only), and the average savings the projections use.
+ */
+export type GoalPlanLines = { plan: string | null; pace: string | null };
+
+/** The money sheet's two kinds: a deposit or a withdrawal. */
+export type GoalMoneyKind = "add" | "take";
+
+// ── components/goals/labels ───────────────────────────────────────────────────────────────
+
+/** The status under an active goal's bar: "On track", "~6 cycles · Apr 2027". */
+export type GoalStatus = { label: string; tone: BadgeTone };
+
+/** A goals notification (goal reached, cycle closed): its text, and the route a tap opens. */
+export type GoalNotice = { title: string; body: string; url: string };
 
 // ── components/home/labels ────────────────────────────────────────────────────────────────
 

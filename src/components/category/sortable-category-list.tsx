@@ -15,9 +15,10 @@ import { Text } from "@/components/ui/text";
 import { moveItem } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
 import { CLAMPED_SPRING } from "@/lib/motion";
+import { moveSlot, orderOfSlots, slotsOf } from "@/lib/sortable";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
-import type { Category, HapticFeedback } from "@/types";
+import type { Category, HapticFeedback, SortSlots } from "@/types";
 
 import { categoryRowCaption } from "./manage-labels";
 
@@ -26,35 +27,6 @@ export const CATEGORY_ROW_HEIGHT = 52;
 
 /** The `list` Card's vertical padding (`py-1`) around the rows. */
 const CARD_PADDING_Y = 4;
-
-type Positions = Record<string, number>;
-
-function positionsOf(ids: readonly string[]): Positions {
-  return Object.fromEntries(ids.map((id, index) => [id, index]));
-}
-
-/**
- * Moves `id` to slot `to` in `positions`, shifting the rows between up or down by one.
- * Worklet twin of `moveItem` over a slot map.
- */
-function moveSlot(positions: Positions, id: string, to: number): Positions {
-  "worklet";
-  const from = positions[id];
-  const next: Positions = {};
-  for (const key of Object.keys(positions)) {
-    const slot = positions[key];
-    if (key === id) next[key] = to;
-    else if (from < to && slot > from && slot <= to) next[key] = slot - 1;
-    else if (from > to && slot < from && slot >= to) next[key] = slot + 1;
-    else next[key] = slot;
-  }
-  return next;
-}
-
-function orderOf(positions: Positions): string[] {
-  "worklet";
-  return Object.keys(positions).sort((a, b) => positions[a] - positions[b]);
-}
 
 function SortableRow({
   category,
@@ -72,7 +44,7 @@ function SortableRow({
   category: Category;
   index: number;
   count: number;
-  positions: SharedValue<Positions>;
+  positions: SharedValue<SortSlots>;
   activeId: SharedValue<string | null>;
   dragTop: SharedValue<number>;
   selected: boolean;
@@ -117,7 +89,7 @@ function SortableRow({
       "worklet";
       if (activeId.value !== id) return;
       activeId.set(null);
-      scheduleOnRN(onDrop, orderOf(positions.value));
+      scheduleOnRN(onDrop, orderOfSlots(positions.value));
     },
   });
 
@@ -243,13 +215,13 @@ export function SortableCategoryList({
 }) {
   const ids = categories.map((category) => category.id);
   const idsKey = ids.join(",");
-  const positions = useSharedValue<Positions>(positionsOf(ids));
+  const positions = useSharedValue<SortSlots>(slotsOf(ids));
   const activeId = useSharedValue<string | null>(null);
   const dragTop = useSharedValue(0);
 
   // Follow the saved order (after a drop, or any other change to the list).
   useEffect(() => {
-    positions.set(positionsOf(idsKey ? idsKey.split(",") : []));
+    positions.set(slotsOf(idsKey ? idsKey.split(",") : []));
   }, [idsKey, positions]);
 
   const drop = (order: string[]) => {

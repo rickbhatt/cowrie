@@ -4,6 +4,8 @@ import { AndroidImportance } from "expo-notifications";
 import { formatClockTime } from "@/domain/dates";
 import type { BackupNotifier } from "@/types";
 
+import "./notifications";
+
 /*
  * System notifications for Drive backups (ported from PassCrate): "Backing up…" while it
  * runs, then done or failed. Best effort: a denied permission never fails a backup.
@@ -11,16 +13,6 @@ import type { BackupNotifier } from "@/types";
 
 const CHANNEL_ID = "backup";
 const PROGRESS_ID = "drive-backup-progress";
-
-// Backups run while the app is open, so show them in the foreground too.
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
 
 let isChannelReady = false;
 

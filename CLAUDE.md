@@ -51,12 +51,17 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 - Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. No long-press
   menu on it (income is added from the Income screen). No floating action buttons.
 - Offline-first, single user. **No backend in Phase 1.**
+- **Goals belong to the user, never to a ledger**, and are never shared (shared ledgers share
+  income and spending only). Only the user's **Personal ledger** (`is_personal`) fills goals
+  automatically: each finished Personal cycle's savings count in full toward every open goal
+  (no splitting). Money from any other ledger goes in by hand. One pinned goal per user.
 
 ## Phase 2 readiness (schema now, no features)
 
 - UUID primary keys, never auto-increment.
 - Every row has `created_at`, `updated_at`, `deleted_at` (soft delete); entries also have
-  `created_by` and `ledger_id`.
+  `created_by` and `ledger_id`. Goals and goal entries are the exception: no `ledger_id`,
+  they belong to their `created_by` user.
 - Seed one local user and one "Personal" ledger on first launch.
 - Screens never touch SQL or drizzle. They call the data layer (`addExpense()`,
   `getCycleSummary()`, hooks), so sync can be added behind it later.
@@ -64,7 +69,7 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 
 ```
 users(id, name, ...timestamps)
-ledgers(id, name, owner_id, cycle_start_day, currency, ...timestamps)
+ledgers(id, name, owner_id, is_personal, cycle_start_day, currency, ...timestamps)
 ledger_members(ledger_id, user_id, role, joined_at)
 cycles(id, ledger_id, start_date, end_date, budget_paise, ...timestamps)
 incomes(id, ledger_id, amount_paise, date, note, created_by, ...timestamps)

@@ -3,6 +3,16 @@ import { Keyboard, Pressable, View, type Insets } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Sheet,
   SheetActions,
   useControlledSheet,
@@ -12,12 +22,7 @@ import { CategoryTile } from "@/components/ui/icon-tile";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { TextInput } from "@/components/ui/text-input";
-import {
-  addCategory,
-  deleteCategory,
-  restoreCategory,
-  updateCategory,
-} from "@/data";
+import { addCategory, deleteCategory, updateCategory } from "@/data";
 import { nextCategoryColor, nextCategoryIcon } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
@@ -37,6 +42,8 @@ import {
   categoryIconChoices,
   categoryNameProblem,
   chunk,
+  deleteCategoryDescription,
+  deleteCategoryTitle,
   swatchLabel,
 } from "./manage-labels";
 
@@ -115,7 +122,7 @@ function ColorChoice({
  * Add or edit a category (canvas Categories · Edit sheet): a live preview tile beside the
  * name, the icon grid, the colour row, then (editing) "Hide category", Delete and Save.
  * Deleting never touches expenses: they keep showing the category and can be moved to
- * another one in Edit expense. Undo brings it back.
+ * another one in Edit expense. Delete asks first ("Delete Pets?"); there's no Undo.
  *
  * A new category starts with the first icon and colour no category uses yet, and the name
  * field focused.
@@ -136,12 +143,16 @@ export function CategorySheet({
   const [form, setForm] = useState<CategoryForm>(() =>
     startForm(target, categories),
   );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   // Start fresh each time the sheet opens; closing keeps the form while it slides away.
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setForm(startForm(target, categories));
+    if (open) {
+      setForm(startForm(target, categories));
+      setConfirmingDelete(false);
+    }
   }
 
   const editing = target.kind === "edit" ? target.category : null;
@@ -183,7 +194,13 @@ export function CategorySheet({
     }
   };
 
+  const askToDelete = () => {
+    Keyboard.dismiss();
+    setConfirmingDelete(true);
+  };
+
   const remove = () => {
+    setConfirmingDelete(false);
     if (!editing) return;
     try {
       deleteCategory(editing.id);
@@ -197,17 +214,6 @@ export function CategorySheet({
       message: categoryDeletedMessage(editing.name),
       tone: "success",
       icon: "delete",
-      actionLabel: "Undo",
-      onAction: () => {
-        try {
-          restoreCategory(editing.id);
-        } catch {
-          showSnackbar({
-            message: "Couldn't restore the category",
-            tone: "error",
-          });
-        }
-      },
     });
   };
 
@@ -223,7 +229,7 @@ export function CategorySheet({
               variant="destructiveSoft"
               size="icon"
               accessibilityLabel="Delete category"
-              onPress={remove}
+              onPress={askToDelete}
             >
               <DynamicIcon {...ICONS.delete} size={20} />
             </Button>
@@ -321,6 +327,27 @@ export function CategorySheet({
           />
         </View>
       ) : null}
+
+      <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+        {editing ? (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{deleteCategoryTitle(editing.name)}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {deleteCategoryDescription(editing.name)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                <Text>Cancel</Text>
+              </AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onPress={remove}>
+                <Text>Delete</Text>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </Sheet>
   );
 }

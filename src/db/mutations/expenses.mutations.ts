@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import type { Executor, ExpenseChanges, NewExpense } from "@/types";
 
@@ -19,6 +19,26 @@ export function updateExpense(
     db.update(expenses).set(changes).where(eq(expenses.id, id)).run().changes >
     0
   );
+}
+
+/** Moves a ledger's live expenses from one category to another. Returns how many moved. */
+export function moveCategoryExpenses(
+  db: Executor,
+  ledgerId: string,
+  fromCategoryId: string,
+  toCategoryId: string,
+): number {
+  return db
+    .update(expenses)
+    .set({ categoryId: toCategoryId })
+    .where(
+      and(
+        eq(expenses.ledgerId, ledgerId),
+        eq(expenses.categoryId, fromCategoryId),
+        isNull(expenses.deletedAt),
+      ),
+    )
+    .run().changes;
 }
 
 export const softDeleteExpense = (db: Executor, id: string, at?: Date) =>

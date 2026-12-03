@@ -12,6 +12,17 @@ export function readActiveLedger(db: Executor): Ledger {
   return ledger;
 }
 
+/**
+ * The local user's Personal ledger (`is_personal`), whichever ledger is active. Its cycles
+ * are the only ones that fill goals automatically.
+ */
+export function readPersonalLedger(db: Executor): Ledger {
+  const { userId } = getSession(db);
+  const ledger = queries.getPersonalLedger(db, userId);
+  if (!ledger) throw new Error(`User ${userId} has no Personal ledger`);
+  return ledger;
+}
+
 /** The ledger entries are written to ("Personal" in Phase 1). */
 export function getActiveLedger(): Ledger {
   return readActiveLedger(getDatabase());

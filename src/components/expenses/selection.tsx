@@ -1,6 +1,3 @@
-import { View } from "react-native";
-
-import { DynamicIcon } from "@/components/dynamic-icon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +8,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button, StyledPressableScale } from "@/components/ui/button";
+import {
+  SelectionBar,
+  SelectModeHeader as SharedSelectModeHeader,
+} from "@/components/ui/select-mode";
 import { Text } from "@/components/ui/text";
 import { deleteExpenses } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
@@ -21,7 +21,6 @@ import {
   useSelectedExpenseTotal,
 } from "@/stores/expense-selection.store";
 import { showSnackbar } from "@/stores/snackbar.store";
-import { ICONS } from "@/theme";
 import type { SelectableExpense } from "@/types";
 
 import {
@@ -44,39 +43,13 @@ export function SelectModeHeader({
   const count = useSelectedExpenseCount();
   const clear = useExpenseSelectionStore((s) => s.clear);
   const selectAll = useExpenseSelectionStore((s) => s.selectAll);
-  const allSelected = count >= listed.length;
   return (
-    <View className="min-h-[52px] flex-row items-center gap-3">
-      <StyledPressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Cancel selection"
-        onPress={() => {
-          triggerHaptic("light");
-          clear();
-        }}
-        className="size-10 items-center justify-center rounded-full border-[1.5px] border-ink bg-card"
-      >
-        <DynamicIcon {...ICONS.close} size={20} className="text-foreground" />
-      </StyledPressableScale>
-      <Text
-        variant="title"
-        className="flex-1 tabular-nums"
-        numberOfLines={1}
-        accessibilityLiveRegion="polite"
-      >
-        {selectedCountLabel(count)}
-      </Text>
-      {allSelected ? null : (
-        <Button
-          variant="ghost"
-          size="sm"
-          labelClassName="text-[15px] font-extrabold text-brand-text"
-          onPress={() => selectAll(listed)}
-        >
-          Select all
-        </Button>
-      )}
-    </View>
+    <SharedSelectModeHeader
+      label={selectedCountLabel(count)}
+      allSelected={count >= listed.length}
+      onCancel={clear}
+      onSelectAll={() => selectAll(listed)}
+    />
   );
 }
 
@@ -88,25 +61,11 @@ export function ExpenseSelectionBar() {
   const count = useSelectedExpenseCount();
   const requestDelete = useExpenseSelectionStore((s) => s.requestDelete);
   return (
-    <View className="flex-1 flex-row items-center gap-3 px-3">
-      <Text
-        className="min-w-0 flex-1 text-[17px] font-extrabold tabular-nums"
-        numberOfLines={1}
-      >
-        {selectedCountLabel(count)}
-      </Text>
-      <Button
-        variant="destructive"
-        size="action"
-        haptic="medium"
-        className="px-5"
-        accessibilityLabel={deleteExpensesTitle(count).replace("?", "")}
-        onPress={requestDelete}
-      >
-        <DynamicIcon {...ICONS.delete} size={20} />
-        <Text>Delete</Text>
-      </Button>
-    </View>
+    <SelectionBar
+      label={selectedCountLabel(count)}
+      deleteLabel={deleteExpensesTitle(count).replace("?", "")}
+      onDelete={requestDelete}
+    />
   );
 }
 

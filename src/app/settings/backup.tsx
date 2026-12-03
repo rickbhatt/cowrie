@@ -8,6 +8,7 @@ import {
 } from "@/components/settings/backup-routes";
 import { backupTimeLabel, fileSizeLabel } from "@/components/settings/labels";
 import {
+  SETTINGS_HREF,
   SettingsFootnote,
   SettingsLinkRow,
   SettingsPage,
@@ -144,7 +145,7 @@ export default function BackupSettings() {
 
   if (account === undefined) {
     return (
-      <SettingsPage title="Backup & restore">
+      <SettingsPage title="Backup & restore" backTo={SETTINGS_HREF}>
         <View className="items-center py-16">
           <ActivityIndicator color={colors.brand} />
         </View>
@@ -154,7 +155,7 @@ export default function BackupSettings() {
 
   if (account === null) {
     return (
-      <SettingsPage title="Backup & restore">
+      <SettingsPage title="Backup & restore" backTo={SETTINGS_HREF}>
         <Card className="items-start">
           <Text variant="body" className="font-extrabold">
             Back up to Google Drive
@@ -192,7 +193,7 @@ export default function BackupSettings() {
     : "Not backed up yet";
 
   return (
-    <SettingsPage title="Backup & restore">
+    <SettingsPage title="Backup & restore" backTo={SETTINGS_HREF}>
       <Card className="items-stretch">
         <View className="gap-0.5">
           <Text variant="caption">Last backup</Text>
@@ -248,7 +249,7 @@ export default function BackupSettings() {
           hue="blue"
           title="Google account"
           subtitle={account.email}
-          onPress={() => router.push("/settings/account")}
+          onPress={() => router.navigate("/settings/account")}
         />
       </Card>
       <SettingsFootnote>

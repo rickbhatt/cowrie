@@ -14,7 +14,7 @@ import { showSnackbar } from "@/stores/snackbar.store";
 import type { CategorySheetTarget } from "@/types";
 
 /**
- * Settings → Categories (canvas Manage categories): every category in display order, hidden
+ * Manage → Categories (canvas Manage categories): every category in display order, hidden
  * ones too. + adds one, a tap edits one (icon, colour, hide, delete), and the
  * grip drags to reorder.
  */

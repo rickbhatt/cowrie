@@ -8,7 +8,9 @@ import {
   effectiveThemePreference,
   getDarkModeEnabled,
   getDefaultBudget,
+  getGoalsInfoSeen,
   getThemePreference,
+  markGoalsInfoSeen,
   setDefaultBudget,
   setThemePreference,
 } from "./settings";
@@ -110,5 +112,16 @@ describe("dark mode flag", () => {
     expect(effectiveThemePreference("system", false)).toBe("light");
     expect(effectiveThemePreference("dark", true)).toBe("dark");
     expect(effectiveThemePreference("system", true)).toBe("system");
+  });
+});
+
+describe("goals info", () => {
+  it("is unseen until marked, and stays seen", async () => {
+    await setupData();
+    expect(getGoalsInfoSeen()).toBe(false);
+    markGoalsInfoSeen();
+    expect(getGoalsInfoSeen()).toBe(true);
+    markGoalsInfoSeen();
+    expect(getGoalsInfoSeen()).toBe(true);
   });
 });

@@ -22,7 +22,7 @@ import { useCurrentCycle, useCycleRepeat, useCycles, useToday } from "@/data";
 import { formatDayMonth } from "@/domain/dates";
 
 /**
- * Settings → Cycle: this cycle's dates, how the next one repeats it, the way to change its
+ * Manage → Cycle: this cycle's dates, how the next one repeats it, the way to change its
  * end date, and the way into the cycle history.
  */
 export default function CycleSettings() {
@@ -61,7 +61,7 @@ export default function CycleSettings() {
           title="Cycle history"
           value={cycleCountLabel(cycles.length)}
           chevron
-          onPress={() => router.push("/cycles")}
+          onPress={() => router.navigate("/cycles")}
         />
       </Card>
 

@@ -1,10 +1,13 @@
 import { View } from "react-native";
 
-import { Button } from "@/components/ui/button";
+import { DynamicIcon } from "@/components/dynamic-icon";
+import { Button, StyledPressableScale } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
+import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
+import { ICONS } from "@/theme";
 import type { CycleInsights } from "@/types";
 
 import { summaryFootnote, summaryItems } from "./labels";
@@ -12,15 +15,18 @@ import { TONE_TEXT } from "./section";
 
 /**
  * Income, Spent, Left so far / Saved and Savings rate, each with its change against the last
- * cycle, and a line saying what they're compared with. A running cycle with no income gets
- * an "Add income" button.
+ * cycle, and a line saying what they're compared with, with a "Goals ›" link beside it. A
+ * running cycle with no income gets an "Add income" button instead of the link.
  */
 export function InsightsSummary({
   insights,
   onAddIncome,
+  onGoalsPress,
 }: {
   insights: CycleInsights;
   onAddIncome: () => void;
+  /** Opens Goals; the "Goals ›" link is hidden without it. */
+  onGoalsPress?: () => void;
 }) {
   const { summary, previous, progress } = insights;
   const items = summaryItems(summary, previous, progress.daysLeftWithToday);
@@ -79,6 +85,28 @@ export function InsightsSummary({
           <Text className="min-w-0 flex-1 text-[13px] font-semibold text-muted-foreground">
             {summaryFootnote(summary, previous !== null)}
           </Text>
+          {onGoalsPress && !needsIncome ? (
+            <StyledPressableScale
+              accessibilityRole="link"
+              accessibilityLabel="Goals"
+              accessibilityHint="Opens your savings goals"
+              hitSlop={8}
+              onPress={() => {
+                triggerHaptic("light");
+                onGoalsPress();
+              }}
+              className="min-h-8 shrink-0 flex-row items-center gap-0.5"
+            >
+              <Text className="text-[15px] font-extrabold text-brand-text">
+                Goals
+              </Text>
+              <DynamicIcon
+                {...ICONS.chevronRight}
+                size={15}
+                className="text-brand-text"
+              />
+            </StyledPressableScale>
+          ) : null}
         </View>
         {needsIncome ? (
           <Button

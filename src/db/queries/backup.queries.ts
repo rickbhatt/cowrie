@@ -1,9 +1,10 @@
-import { and, eq, isNull, min, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, min, sql } from "drizzle-orm";
 
 import type { Executor, RawExecutor } from "@/types";
 
 import { categories } from "../models/categories.models";
 import { expenses } from "../models/expenses.models";
+import { goalEntries, goals } from "../models/goals.models";
 import { incomes } from "../models/incomes.models";
 import { settings } from "../models/settings.models";
 import { users } from "../models/users.models";
@@ -69,6 +70,24 @@ export function listLedgerIncomes(db: Executor, ledgerId: string) {
   return db.select().from(incomes).where(eq(incomes.ledgerId, ledgerId)).all();
 }
 
+/** A user's goals, deleted ones included. */
+export function listUserGoals(db: Executor, userId: string) {
+  return db.select().from(goals).where(eq(goals.createdBy, userId)).all();
+}
+
+/** Every entry of a user's goals, deleted ones included. */
+export function listUserGoalEntries(db: Executor, userId: string) {
+  const owned = db
+    .select({ id: goals.id })
+    .from(goals)
+    .where(eq(goals.createdBy, userId));
+  return db
+    .select()
+    .from(goalEntries)
+    .where(inArray(goalEntries.goalId, owned))
+    .all();
+}
+
 export function getExpenseById(db: Executor, id: string) {
   return db.select().from(expenses).where(eq(expenses.id, id)).get();
 }
@@ -79,6 +98,14 @@ export function getIncomeById(db: Executor, id: string) {
 
 export function getCategoryById(db: Executor, id: string) {
   return db.select().from(categories).where(eq(categories.id, id)).get();
+}
+
+export function getGoalById(db: Executor, id: string) {
+  return db.select().from(goals).where(eq(goals.id, id)).get();
+}
+
+export function getGoalEntryById(db: Executor, id: string) {
+  return db.select().from(goalEntries).where(eq(goalEntries.id, id)).get();
 }
 
 export function listSettings(db: Executor) {
@@ -102,11 +129,14 @@ export function earliestEntryDate(
   return dates.length > 0 ? dates.sort()[0] : null;
 }
 
-/** Whether there's any expense or income, deleted ones included (worth backing up). */
+/**
+ * Whether there's any expense, income or goal, deleted ones included (worth backing up).
+ */
 export function hasEntries(db: Executor): boolean {
   return (
     db.select({ id: expenses.id }).from(expenses).limit(1).get() !==
       undefined ||
-    db.select({ id: incomes.id }).from(incomes).limit(1).get() !== undefined
+    db.select({ id: incomes.id }).from(incomes).limit(1).get() !== undefined ||
+    db.select({ id: goals.id }).from(goals).limit(1).get() !== undefined
   );
 }

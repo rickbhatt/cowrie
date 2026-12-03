@@ -14,8 +14,9 @@ import { naturalCycleFor } from "@/domain/cycles";
 import type { BackupFiles, CalendarDate } from "@/types";
 
 import { ensureCycles, needsFirstCycle, startFirstCycle } from "./cycles";
-import { setBackupFiles, setDatabase } from "./database";
+import { getDatabase, setBackupFiles, setDatabase } from "./database";
 import { getActiveLedger } from "./ledgers";
+import { getSession } from "./session";
 
 export async function setupData() {
   const handle = await createTestDb();
@@ -71,6 +72,26 @@ export function countRows(
   return (
     raw.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }
   ).n;
+}
+
+/**
+ * Adds a second ledger of the local user (not the Personal one) and makes it the active
+ * ledger. Returns its id; give it rows with raw SQL.
+ */
+export function activateOtherLedger(
+  raw: Awaited<ReturnType<typeof createTestDb>>["raw"],
+): string {
+  const id = "other-ledger";
+  raw
+    .prepare(
+      `INSERT INTO ledgers (id, name, owner_id, created_at, updated_at)
+       VALUES (?, 'Flat', ?, 0, 0)`,
+    )
+    .run(id, getSession(getDatabase()).userId);
+  raw
+    .prepare("UPDATE settings SET value = ? WHERE key = 'active_ledger_id'")
+    .run(id);
+  return id;
 }
 
 /**

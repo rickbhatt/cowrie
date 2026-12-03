@@ -14,9 +14,11 @@ import {
   useTabBarHeight,
 } from "@/components/navigation/tab-bar-metrics";
 import { ADD_INCOME_BAR_HEIGHT } from "@/components/income/income-list";
+import { ConfettiHost } from "@/components/ui/confetti";
 import { SnackbarHost } from "@/components/ui/snackbar";
 import { useNeedsFirstCycle } from "@/data";
 import { DatabaseGate } from "@/db/database-gate";
+import { useNotificationRouting } from "@/lib/notifications";
 import { ThemeProvider, useThemeColors } from "@/theme";
 
 export default function RootLayout() {
@@ -32,6 +34,7 @@ export default function RootLayout() {
               <DatabaseGate>
                 <AppStack />
               </DatabaseGate>
+              <ConfettiHost />
               <AppSnackbarHost />
             </BottomSheetModalProvider>
             {/*
@@ -54,10 +57,12 @@ const HIDDEN_HEADER = { headerShown: false } as const;
  * first-cycle picker; once it creates the cycle the guard flips and the router moves on to
  * the tabs. Declare every new route in one of the groups: an undeclared route isn't
  * guarded, and on a fresh install the router could open it in place of first-cycle.
+ * A tapped notification opens its route once the tabs are available.
  */
 function AppStack() {
   const needsFirstCycle = useNeedsFirstCycle();
   const colors = useThemeColors();
+  useNotificationRouting(!needsFirstCycle);
   return (
     <Stack
       screenOptions={{
@@ -73,6 +78,8 @@ function AppStack() {
         <Stack.Screen name="income" options={HIDDEN_HEADER} />
         <Stack.Screen name="category/[id]" options={HIDDEN_HEADER} />
         <Stack.Screen name="cycles" options={HIDDEN_HEADER} />
+        <Stack.Screen name="goals/index" options={HIDDEN_HEADER} />
+        <Stack.Screen name="goals/[id]" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/cycle" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/income-budget" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />

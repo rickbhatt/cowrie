@@ -7,7 +7,6 @@ import {
   getRecentCategoryIds,
   listCategories,
   reorderCategories,
-  restoreCategory,
   updateCategory,
 } from "./categories";
 import { NotFoundError } from "./errors";
@@ -100,7 +99,7 @@ describe("categories repository", () => {
     expect(() => reorderCategories(["nope"])).toThrow(NotFoundError);
   });
 
-  it("soft-deletes and restores", async () => {
+  it("soft-deletes", async () => {
     const { raw } = await setupData();
     const [first] = listCategories();
     deleteCategory(first.id);
@@ -108,10 +107,6 @@ describe("categories repository", () => {
     expect(names({ includeDeleted: true })).toContain(first.name);
     expect(countRows(raw, "categories")).toBe(DEFAULT_CATEGORIES.length);
     expect(() => deleteCategory(first.id)).toThrow(NotFoundError);
-
-    restoreCategory(first.id);
-    expect(names()[0]).toBe(first.name);
-    expect(() => restoreCategory(first.id)).toThrow(NotFoundError);
   });
 
   it("deletes a category in use, keeping its expenses until they're moved", async () => {

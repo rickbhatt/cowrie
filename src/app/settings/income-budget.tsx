@@ -24,7 +24,7 @@ import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import type { BudgetTarget } from "@/types";
 
 /**
- * Settings → Income & budget: this cycle's income and budget, and the budget new cycles
+ * Manage → Income & budget: this cycle's income and budget, and the budget new cycles
  * start with.
  */
 export default function IncomeBudgetSettings() {
@@ -51,7 +51,7 @@ export default function IncomeBudgetSettings() {
 
   const openIncome = () => {
     selectCycle(null);
-    router.push("/income");
+    router.navigate("/income");
   };
 
   return (

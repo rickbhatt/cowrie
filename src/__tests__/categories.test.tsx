@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -130,7 +130,7 @@ describe("Manage categories", () => {
     expect(screen.getByText("Hidden from the add sheet")).toBeTruthy();
   });
 
-  it("deletes a category in use, keeping its expenses; Undo brings it back", async () => {
+  it("deletes a category in use after confirming, keeping its expenses", async () => {
     await setupData();
     const rent = listCategories().find((c) => c.name === "Rent")!;
     const expenseId = addExpense({
@@ -143,6 +143,11 @@ describe("Manage categories", () => {
     await fireEvent.press(screen.getByLabelText("Edit Rent"));
     await fireEvent.press(screen.getByLabelText("Delete category"));
 
+    // Nothing is deleted until the dialog is confirmed.
+    expect(screen.getByText("Delete Rent?")).toBeTruthy();
+    expect(names()).toContain("Rent");
+    await fireEvent.press(screen.getByText("Delete"));
+
     expect(names()).not.toContain("Rent");
     expect(getExpense(expenseId)).toMatchObject({
       deletedAt: null,
@@ -150,9 +155,7 @@ describe("Manage categories", () => {
     });
     const snackbar = useSnackbarStore.getState().current!;
     expect(snackbar.message).toBe("Rent deleted");
-    await act(async () => useSnackbarStore.getState().runAction(snackbar.id));
-    expect(names()).toContain("Rent");
-    expect(getCategory(rent.id)?.deletedAt).toBeNull();
+    expect(snackbar.actionLabel).toBeUndefined();
   });
 
   it("moves a row with the screen-reader actions", async () => {

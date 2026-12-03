@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import { useRouter, useScrollToTop } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
@@ -6,14 +5,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import {
-  backupRowCaption,
   categoriesRowCaption,
   cycleRowCaption,
   incomeBudgetRowCaption,
-  THEME_LABELS,
-  versionLabel,
 } from "@/components/settings/labels";
-import { SettingsLinkRow } from "@/components/settings/settings-parts";
+import { goalsRowCaption } from "@/components/goals/labels";
+import {
+  SETTINGS_HREF,
+  SettingsButton,
+  SettingsLinkRow,
+} from "@/components/settings/settings-parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ListDivider, ListSectionLabel } from "@/components/ui/list-row";
@@ -24,25 +25,21 @@ import {
   removeSampleExpenses,
   removeSampleHistory,
   useCategories,
-  useDriveBackup,
   useCycleIncomes,
-  useDarkModeEnabled,
+  useGoals,
   useSampleExpenseCount,
   useSampleHistoryCount,
-  useThemePreference,
   useCycleRepeat,
   useToday,
 } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
 
-const VERSION = versionLabel(Constants.expoConfig?.version);
-
 /**
- * Settings: one row per section, each with a summary of where it stands, opening the
- * section's own screen (Cycle, Income & budget, Categories, Appearance, Backup & restore,
- * About).
+ * Manage: the money setup the user creates and edits (Cycle, Income & budget, Goals,
+ * Categories), one row each with a summary of where it stands. The gear opens Settings
+ * (backup, about) inside this tab.
  */
-export default function Settings() {
+export default function Manage() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
   // Tapping this tab again while it's open scrolls back to the top.
@@ -53,10 +50,9 @@ export default function Settings() {
   const repeat = useCycleRepeat(today);
   const thisCycle = useCycleIncomes(null, today);
   const categories = useCategories();
-  const theme = useThemePreference();
-  const darkModeEnabled = useDarkModeEnabled();
-  const backup = useDriveBackup();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
+  const goals = useGoals(today);
+  const achievedGoals = goals.filter((view) => view.achievedOn).length;
 
   return (
     <View className="flex-1 bg-background">
@@ -70,8 +66,11 @@ export default function Settings() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="min-h-[52px] justify-center">
-          <Text variant="title">Settings</Text>
+        <View className="min-h-[52px] flex-row items-center justify-between">
+          <Text variant="title" role="heading">
+            Manage
+          </Text>
+          <SettingsButton onPress={() => router.navigate(SETTINGS_HREF)} />
         </View>
 
         <Card variant="list">
@@ -80,7 +79,7 @@ export default function Settings() {
             hue="blue"
             title="Cycle"
             subtitle={cycleRowCaption(thisCycle?.cycle, repeat)}
-            onPress={() => router.push("/settings/cycle")}
+            onPress={() => router.navigate("/settings/cycle")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -91,7 +90,18 @@ export default function Settings() {
               thisCycle?.totalPaise ?? 0,
               thisCycle?.cycle.budgetPaise ?? null,
             )}
-            onPress={() => router.push("/settings/income-budget")}
+            onPress={() => router.navigate("/settings/income-budget")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="goals"
+            hue="violet"
+            title="Goals"
+            subtitle={goalsRowCaption(
+              goals.length - achievedGoals,
+              achievedGoals,
+            )}
+            onPress={() => router.navigate("/goals")}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
@@ -99,38 +109,7 @@ export default function Settings() {
             hue="orange"
             title="Categories"
             subtitle={categoriesRowCaption(categories.length, hiddenCount)}
-            onPress={() => router.push("/settings/categories")}
-          />
-        </Card>
-
-        <Card variant="list">
-          {/* Light-only while the dark_mode flag is off, so there's nothing to choose. */}
-          {darkModeEnabled ? (
-            <>
-              <SettingsLinkRow
-                icon="appearance"
-                hue="violet"
-                title="Appearance"
-                subtitle={THEME_LABELS[theme]}
-                onPress={() => router.push("/settings/appearance")}
-              />
-              <ListDivider className="ml-[60px]" />
-            </>
-          ) : null}
-          <SettingsLinkRow
-            icon="backup"
-            hue="amber"
-            title="Backup & restore"
-            subtitle={backupRowCaption(backup, new Date())}
-            onPress={() => router.push("/settings/backup")}
-          />
-          <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="about"
-            hue="indigo"
-            title="About"
-            value={VERSION}
-            onPress={() => router.push("/settings/about")}
+            onPress={() => router.navigate("/settings/categories")}
           />
         </Card>
 
