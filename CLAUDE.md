@@ -86,7 +86,7 @@ react-native-reanimated, react-native-gesture-handler, expo-haptics · expo-navi
 (transparent Android nav bar, button style from the theme) · @gorhom/bottom-sheet +
 react-native-keyboard-controller · react-native-svg or victory-native for charts · expo-file-system,
 @react-native-google-signin/google-signin, expo-notifications (Google Drive backup and
-restore) · Manrope (TTFs in
+restore) · expo-in-app-updates (Google Play in-app updates) · Manrope (TTFs in
 `assets/fonts`, embedded by the expo-font config plugin) · NativeWind v5, react-native-reusables, pressto · Jest (jest-expo)
 + @testing-library/react-native.
 
@@ -140,5 +140,5 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
   gets unit tests.
 - Before calling a task done: `bun run typecheck`, `bun run lint`, `bun run test` all pass.
 - One focused commit per task: `feat(T07): ui kit`.
-- Progress lives in Code Deck (project WalletTrace, milestone MVP, tasks T01–T25), not in repo
+- Progress lives in Code Deck (project Cowrie, milestone MVP, tasks T01–T25), not in repo
   files. `TASKS.md` (gitignored) is the reference for each task's scope.
