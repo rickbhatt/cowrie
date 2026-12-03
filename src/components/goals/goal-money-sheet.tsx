@@ -21,7 +21,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-input";
 import {
@@ -48,8 +47,8 @@ import {
   DELETE_ENTRY_TITLE,
   deleteEntryDescription,
   maxWithdrawalPaise,
-  MONEY_KIND_OPTIONS,
   MONEY_NOTE_PLACEHOLDER,
+  moneySheetSubtitle,
   moneySheetTitle,
   withdrawalLimitMessage,
 } from "./detail-labels";
@@ -64,10 +63,14 @@ type MoneyForm = {
 
 type MoneyPane = "entry" | "date";
 
-function startForm(entry: GoalEntry | null, today: CalendarDate): MoneyForm {
+function startForm(
+  entry: GoalEntry | null,
+  kind: GoalMoneyKind,
+  today: CalendarDate,
+): MoneyForm {
   if (!entry) {
     return {
-      kind: "add",
+      kind,
       amountText: "",
       amountPaise: null,
       date: today,
@@ -85,15 +88,17 @@ function startForm(entry: GoalEntry | null, today: CalendarDate): MoneyForm {
 }
 
 /**
- * Add money / Take out (canvas Goal · Add money): Add money or Take out, the amount on the
- * system decimal-pad, the day and a note. Editing one adds Delete (asks first; no Undo). A
- * withdrawal can't be more than what's saved toward the goal.
+ * Add money / Take out (canvas Goal · Add money): the amount on the system decimal-pad, the
+ * day and a note. Which one it is comes from the button that opened it, or from the entry's
+ * sign when editing; there's no switch between them. Editing one adds Delete (asks first; no
+ * Undo). A withdrawal can't be more than what's saved toward the goal.
  */
 export function GoalMoneySheet({
   open,
   goal,
   savedPaise,
   entry,
+  kind,
   onClose,
 }: {
   open: boolean;
@@ -102,12 +107,16 @@ export function GoalMoneySheet({
   savedPaise: Paise;
   /** The entry to edit, or null to add one. */
   entry: GoalEntry | null;
+  /** Add money or Take out, for a new entry; an edited one keeps its own. */
+  kind: GoalMoneyKind;
   onClose: () => void;
 }) {
   const sheet = useControlledSheet(open, onClose);
   const today = useToday();
   const cycles = useCycles();
-  const [form, setForm] = useState<MoneyForm>(() => startForm(entry, today));
+  const [form, setForm] = useState<MoneyForm>(() =>
+    startForm(entry, kind, today),
+  );
   const [pane, setPane] = useState<MoneyPane>("entry");
   const [focusAmount, setFocusAmount] = useState(true);
   const [pickingDate, setPickingDate] = useState(false);
@@ -118,7 +127,7 @@ export function GoalMoneySheet({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setForm(startForm(entry, today));
+      setForm(startForm(entry, kind, today));
       setPane("entry");
       setFocusAmount(true);
       setPickingDate(false);
@@ -218,13 +227,6 @@ export function GoalMoneySheet({
   } else {
     content = (
       <>
-        <SegmentedControl
-          options={MONEY_KIND_OPTIONS}
-          value={form.kind}
-          onChange={(kind) => update({ kind })}
-          accessibilityLabel="Type"
-        />
-
         <AmountInput
           value={form.amountText}
           autoFocus={focusAmount}
@@ -320,7 +322,11 @@ export function GoalMoneySheet({
     <Sheet
       {...sheet}
       title={pane === "date" ? "Date" : moneySheetTitle(form.kind, editing)}
-      subtitle={pane === "date" ? undefined : goal.name}
+      subtitle={
+        pane === "date"
+          ? undefined
+          : moneySheetSubtitle(form.kind, editing, goal.name)
+      }
       onBack={
         pane === "entry"
           ? undefined

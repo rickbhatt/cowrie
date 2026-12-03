@@ -51,6 +51,8 @@ export const ICONS = {
   /** A goal pinned to Home. */
   pin: { family: "Ionicons", name: "pin" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
+  /** Take money out of a goal; the pair of `add`. */
+  remove: { family: "Ionicons", name: "remove" },
   refresh: { family: "Ionicons", name: "refresh-outline" },
   restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },

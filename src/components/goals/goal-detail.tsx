@@ -395,16 +395,21 @@ function HistoryRow({
 }
 
 /**
- * "History" with "+ Add money", the note on how cycles count, and the rows: the running
- * cycle, finished cycles and money added or taken out (newest first), the starting amount.
+ * "History" with "− Take out" (only once something is saved) and "+ Add money", the note on
+ * how cycles count, and the rows: the running cycle, finished cycles and money added or
+ * taken out (newest first), the starting amount.
  */
 export function GoalHistory({
   rows,
+  canTakeOut,
   onAddMoney,
+  onTakeOut,
   onPressRow,
 }: {
   rows: GoalHistoryRow[];
+  canTakeOut: boolean;
   onAddMoney: () => void;
+  onTakeOut: () => void;
   onPressRow: (row: GoalHistoryRow) => void;
 }) {
   return (
@@ -413,17 +418,33 @@ export function GoalHistory({
         <Text role="heading" className="text-lg font-extrabold">
           History
         </Text>
-        {/* A secondary-level button: lilac, 2 px ink outline, hard shadow. */}
-        <Button
-          variant="lilac"
-          size="sm"
-          className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
-          labelClassName="text-sm font-extrabold"
-          onPress={onAddMoney}
-        >
-          <DynamicIcon {...ICONS.add} size={18} />
-          <Text numberOfLines={1}>Add money</Text>
-        </Button>
+        <View className="shrink flex-row items-center gap-2">
+          {/* A secondary-level button: lilac, 2 px ink outline, hard shadow. */}
+          <Button
+            variant="lilac"
+            size="sm"
+            className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
+            labelClassName="text-sm font-extrabold"
+            onPress={onAddMoney}
+          >
+            <DynamicIcon {...ICONS.add} size={18} />
+            <Text numberOfLines={1}>Add money</Text>
+          </Button>
+
+          {canTakeOut ? (
+            /* A tertiary-level button: card fill, 1.5 px ink outline, small shadow. */
+            <Button
+              variant="tertiary"
+              size="sm"
+              className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
+              labelClassName="text-sm font-extrabold"
+              onPress={onTakeOut}
+            >
+              <DynamicIcon {...ICONS.remove} size={18} />
+              <Text numberOfLines={1}>Take out</Text>
+            </Button>
+          ) : null}
+        </View>
       </View>
       <Text className="px-1 text-xs leading-[18px] font-semibold text-muted-foreground">
         {GOAL_HISTORY_HINT}

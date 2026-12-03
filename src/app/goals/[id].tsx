@@ -31,7 +31,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { celebrateWithConfetti } from "@/stores/confetti.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
-import type { GoalEntry, GoalHistoryRow } from "@/types";
+import type { GoalEntry, GoalHistoryRow, GoalMoneyKind } from "@/types";
 
 type CycleRow = Extract<GoalHistoryRow, { kind: "cycle" }>;
 
@@ -61,7 +61,7 @@ function EditButton({ onPress }: { onPress: () => void }) {
 /**
  * One goal (canvas Goal detail), opened from the Goals list: what's saved against the
  * target, Show on Home, and its History. A finished cycle opens its amount for this goal; a
- * deposit or withdrawal opens it to edit; "+ Add money" adds one. Edit opens the goal sheet,
+ * deposit or withdrawal opens it to edit; "+ Add money" and "− Take out" add one. Edit opens the goal sheet,
  * whose Delete brings the user back to Goals. Once the target is reached, Mark as achieved
  * moves the goal to Achieved; reaching it while this screen is open plays the celebration.
  */
@@ -78,6 +78,7 @@ export default function GoalDetailScreen() {
   const [cycleRow, setCycleRow] = useState<CycleRow | null>(null);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [moneyEntry, setMoneyEntry] = useState<GoalEntry | null>(null);
+  const [moneyKind, setMoneyKind] = useState<GoalMoneyKind>("add");
   // Deleting the goal from the sheet leaves this screen; until it's gone, keep it blank
   // rather than flash "Goal not found".
   const [deleted, setDeleted] = useState(false);
@@ -137,8 +138,9 @@ export default function GoalDetailScreen() {
     }
   };
 
-  const addMoney = () => {
+  const openMoney = (kind: GoalMoneyKind) => {
     setMoneyEntry(null);
+    setMoneyKind(kind);
     setMoneyOpen(true);
   };
 
@@ -182,7 +184,9 @@ export default function GoalDetailScreen() {
             )}
             <GoalHistory
               rows={goalHistory(view)}
-              onAddMoney={addMoney}
+              canTakeOut={view.progress.savedPaise > 0}
+              onAddMoney={() => openMoney("add")}
+              onTakeOut={() => openMoney("take")}
               onPressRow={openRow}
             />
           </>
@@ -225,6 +229,7 @@ export default function GoalDetailScreen() {
             goal={view.goal}
             savedPaise={view.progress.savedPaise}
             entry={moneyEntry}
+            kind={moneyKind}
             onClose={() => setMoneyOpen(false)}
           />
         </>

@@ -11,6 +11,7 @@ import {
   historyRowLabel,
   liveAmountLabel,
   maxWithdrawalPaise,
+  moneySheetSubtitle,
   moneySheetTitle,
   pinCaption,
   signedGoalAmount,
@@ -242,6 +243,11 @@ describe("money sheets", () => {
     expect(moneySheetTitle("add", false)).toBe("Add money");
     expect(moneySheetTitle("take", false)).toBe("Take out");
     expect(moneySheetTitle("take", true)).toBe("Edit entry");
+    expect(moneySheetSubtitle("add", false, "Trip")).toBe("Trip");
+    expect(moneySheetSubtitle("add", true, "Trip")).toBe("Money added · Trip");
+    expect(moneySheetSubtitle("take", true, "Trip")).toBe(
+      "Money taken out · Trip",
+    );
   });
 
   it("caps a withdrawal at what's saved, giving back the edited entry's amount", () => {

@@ -272,10 +272,18 @@ export function moneySheetTitle(kind: GoalMoneyKind, editing: boolean): string {
   return kind === "add" ? "Add money" : "Take out";
 }
 
-export const MONEY_KIND_OPTIONS = [
-  { value: "add", label: "Add money" },
-  { value: "take", label: "Take out" },
-] as const;
+/**
+ * Under the title: the goal's name, and when editing, which kind of entry it is, since the
+ * sheet has no Add money / Take out switch ("Money taken out · Trip fund").
+ */
+export function moneySheetSubtitle(
+  kind: GoalMoneyKind,
+  editing: boolean,
+  goalName: string,
+): string {
+  if (!editing) return goalName;
+  return `${kind === "add" ? "Money added" : "Money taken out"} · ${goalName}`;
+}
 
 export const MONEY_NOTE_PLACEHOLDER = "What's this? e.g. Bonus, gift";
 

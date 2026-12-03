@@ -579,10 +579,11 @@ describe("Goal detail", () => {
     ]);
     expect(useSnackbarStore.getState().current?.message).toBe("Money added");
 
-    // Take out: ₹40,000 is saved.
-    await fireEvent.press(addMoney());
-    await fireEvent.press(sheet("Add money").getByText("Take out"));
+    // Take out has its own button, and its sheet has no switch back to Add money.
+    // ₹40,000 is saved.
+    await fireEvent.press(screen.getAllByText("Take out")[0]);
     const take = sheet("Take out");
+    expect(take.queryByText("Add money")).toBeNull();
     await fireEvent.changeText(take.getByLabelText("Amount"), "50000");
     expect(take.getByText("You can take out up to ₹40,000")).toBeOnTheScreen();
     await fireEvent.press(take.getByText("Save"));
@@ -596,6 +597,7 @@ describe("Goal detail", () => {
       screen.getByLabelText("Bonus, 16 Nov · Added money, +₹5,000"),
     );
     const edit = sheet("Edit entry");
+    expect(edit.getByText("Money added · New phone")).toBeOnTheScreen();
     await fireEvent.changeText(edit.getByLabelText("Amount"), "6000");
     await fireEvent.press(edit.getByText("Save changes"));
     expect(getGoal(id, mockToday)?.progress.savedPaise).toBe(39_000_00);
@@ -614,6 +616,13 @@ describe("Goal detail", () => {
       { amountPaise: -2_000_00, note: null },
     ]);
     expect(useSnackbarStore.getState().current?.message).toBe("Entry deleted");
+  });
+
+  it("hides Take out until something is saved", async () => {
+    await setup();
+    await renderGoal(addGoal(PHONE, mockToday));
+    expect(screen.getAllByText("Add money")[0]).toBeOnTheScreen();
+    expect(screen.queryByText("Take out")).toBeNull();
   });
 
   it("shows Goal not found for a goal that's gone", async () => {
