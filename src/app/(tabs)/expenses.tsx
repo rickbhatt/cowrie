@@ -1,6 +1,7 @@
 import { useFocusEffect, useScrollToTop } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { BackHandler, FlatList, Pressable, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CycleSwitcher } from "@/components/cycles/cycle-switcher";
@@ -30,6 +31,7 @@ import {
   hasFilters,
   totalPaise,
 } from "@/domain/expense-list";
+import { SETTLE } from "@/lib/motion";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense } from "@/stores/entry-sheet.store";
 import {
@@ -184,9 +186,11 @@ export default function Expenses() {
 
   return (
     <View className="flex-1 bg-background">
-      <FlatList
+      {/* Days below a deleted row slide up with its fold (and close a day that empties). */}
+      <Animated.FlatList
         ref={listRef}
         data={groups}
+        itemLayoutAnimation={SETTLE}
         keyExtractor={(group) => group.date}
         renderItem={({ item }) => (
           <ExpenseDayGroup group={item} today={today} />

@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
-  LinearTransition,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
@@ -21,12 +20,7 @@ import { SelectCheck } from "@/components/ui/select-mode";
 import { Text } from "@/components/ui/text";
 import { moveItem } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
-import {
-  CLAMPED_SPRING,
-  COLLAPSE_MS,
-  collapseOut,
-  foldOut,
-} from "@/lib/motion";
+import { CLAMPED_SPRING, collapseOut, foldOut, SETTLE } from "@/lib/motion";
 import { moveSlot, orderOfSlots, slotsOf } from "@/lib/sortable";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
@@ -51,8 +45,6 @@ const GOAL_CARD_GAP = 14;
 const SLOT = GOAL_CARD_HEIGHT + GOAL_CARD_GAP;
 /** How long a press must last before the card lifts to be dragged. */
 const LIFT_AFTER_MS = 350;
-/** Achieved rows (and their card) moving into place after a delete, with the fold. */
-const SETTLE = LinearTransition.duration(COLLAPSE_MS);
 
 const STATUS_TEXT = {
   success: "text-success",

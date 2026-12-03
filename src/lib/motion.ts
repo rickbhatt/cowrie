@@ -1,4 +1,5 @@
 import {
+  LinearTransition,
   useReducedMotion,
   withTiming,
   type ExitAnimationsValues,
@@ -33,6 +34,12 @@ export function collapseOut(values: ExitAnimationsValues): LayoutAnimation {
     },
   };
 }
+
+/**
+ * Layout transition for a list card and the rows left in it while deleted rows collapse:
+ * the card shrinks with them instead of clipping them at once, and the rows below slide up.
+ */
+export const SETTLE = LinearTransition.duration(COLLAPSE_MS);
 
 /**
  * Exit animation for a card that leaves an absolutely positioned list (a goal marked

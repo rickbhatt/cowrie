@@ -2,7 +2,6 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { money } from "@/components/home/labels";
-import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
 import { SelectCheck } from "@/components/ui/select-mode";
@@ -10,7 +9,7 @@ import { Text } from "@/components/ui/text";
 import { formatDayHeading } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
-import { collapseOut } from "@/lib/motion";
+import { collapseOut, SETTLE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { openExpenseDetail } from "@/stores/entry-sheet.store";
 import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
@@ -52,8 +51,13 @@ export function ExpenseDayGroup({
       </View>
       {/* The card's 4 px top/bottom padding moves into the first and last rows, so a
           selected row's tint reaches the card's rounded edge. Its corners follow the card's
-          inner curve: `rounded-list` (16 px) minus the 1.5 px border. */}
-      <Card variant="list" className="overflow-hidden py-0">
+          inner curve: `rounded-list` (16 px) minus the 1.5 px border. The card (the list
+          variant's look) and the rows left behind ease into place, so a deleted row folds
+          inside the card instead of being clipped as it shrinks. */}
+      <Animated.View
+        layout={SETTLE}
+        className="overflow-hidden rounded-list border-[1.5px] border-ink bg-card"
+      >
         {group.expenses.map((expense, index) => {
           const first = index === 0;
           const last = index === group.expenses.length - 1;
@@ -64,6 +68,7 @@ export function ExpenseDayGroup({
             <Animated.View
               key={expense.id}
               exiting={collapseOut}
+              layout={SETTLE}
               className="overflow-hidden"
             >
               <ListRow
@@ -110,7 +115,7 @@ export function ExpenseDayGroup({
             </Animated.View>
           );
         })}
-      </Card>
+      </Animated.View>
     </View>
   );
 }
