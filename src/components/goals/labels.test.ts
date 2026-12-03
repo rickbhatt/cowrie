@@ -8,19 +8,24 @@ import {
   deleteGoalsTitle,
   deleteGoalTitle,
   GOAL_ICON_CHOICES,
+  GOAL_ACHIEVED_HINT,
   goalAchievedMessage,
+  goalAchievedTitle,
   goalAddedMessage,
   goalAmount,
   goalCardLabel,
   goalDeletedMessage,
   goalPercent,
   goalReachedNotice,
+  goalReopenedMessage,
   goalsDeletedMessage,
   goalSectionLabel,
   goalTabOptions,
   goalStatus,
   goalsRowCaption,
   goalTargetCaption,
+  markAchievedDescription,
+  markAchievedTitle,
   newGoalColor,
   startingHint,
 } from "./labels";
@@ -184,6 +189,18 @@ describe("Settings row and messages", () => {
     expect(deleteGoalTitle("Emergency fund")).toBe("Delete Emergency fund?");
     expect(goalAchievedMessage("New phone")).toBe(
       "New phone moved to Achieved",
+    );
+  });
+
+  it("says marking a goal achieved closes it with its money, and reopening it", () => {
+    expect(markAchievedTitle("New phone")).toBe("Mark New phone as achieved?");
+    expect(markAchievedDescription(83_400_00)).toBe(
+      "₹83,400 stays in this goal. If you want any of it back in your savings, take it out first. You can reopen the goal later.",
+    );
+    expect(goalAchievedTitle("2026-11-14")).toBe("Achieved on 14 Nov 2026");
+    expect(GOAL_ACHIEVED_HINT).toMatch(/Reopen it/);
+    expect(goalReopenedMessage("New phone")).toBe(
+      "New phone moved back to Active",
     );
   });
 

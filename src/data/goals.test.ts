@@ -368,6 +368,40 @@ describe("markGoalAchieved", () => {
     deleteGoal(id);
     expect(() => unmarkGoalAchieved(id)).toThrow(NotFoundError);
   });
+
+  it("closes the goal: nothing changes until it's reopened, but it can be deleted", async () => {
+    await setup();
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    const deposit = addGoalEntry(id, { amountPaise: 5_000_00, date: TODAY });
+    setGoalCycleAmount(id, SEP, 1_000_00);
+    markGoalAchieved(id);
+    const before = view(id);
+
+    expect(() => updateGoal(id, { name: "Bali" })).toThrow(RangeError);
+    expect(() =>
+      addGoalEntry(id, { amountPaise: 1_000_00, date: TODAY }),
+    ).toThrow(RangeError);
+    expect(() =>
+      addGoalEntry(id, { amountPaise: -1_000_00, date: TODAY }),
+    ).toThrow(RangeError);
+    expect(() => updateGoalEntry(deposit, { amountPaise: 1_00 })).toThrow(
+      RangeError,
+    );
+    expect(() => deleteGoalEntry(deposit)).toThrow(RangeError);
+    expect(() => setGoalCycleAmount(id, SEP, 0)).toThrow(RangeError);
+    expect(() => clearGoalCycleAmount(id, SEP)).toThrow(RangeError);
+    expect(view(id)).toEqual(before);
+
+    // Reopened, it changes again, keeping what it had saved.
+    unmarkGoalAchieved(id);
+    expect(saved(id)).toBe(before.progress.savedPaise);
+    addGoalEntry(id, { amountPaise: -1_000_00, date: TODAY });
+    expect(saved(id)).toBe(before.progress.savedPaise - 1_000_00);
+
+    markGoalAchieved(id);
+    deleteGoal(id);
+    expect(getGoal(id, TODAY)).toBeUndefined();
+  });
 });
 
 describe("pinned goal", () => {
@@ -475,15 +509,16 @@ describe("target reached", () => {
       fields({ countsFrom: AUG, targetPaise: 40_000_00 }),
       TODAY,
     );
+    // ₹30,000 from Aug's cycle + ₹20,000 added: past its target, but achieved.
+    addGoalEntry(achieved, { amountPaise: 20_000_00, date: TODAY });
     markGoalAchieved(achieved);
     const { result } = await renderHook(() => useNewlyReachedGoals(TODAY));
     expect(result.current).toEqual([]);
 
-    // ₹30,000 from Aug's cycle + ₹20,000 added: both reach their targets.
+    // ₹30,000 from Aug's cycle + ₹20,000 added reaches the target.
     let deposit = "";
     await act(async () => {
       deposit = addGoalEntry(id, { amountPaise: 20_000_00, date: TODAY });
-      addGoalEntry(achieved, { amountPaise: 20_000_00, date: TODAY });
     });
     expect(result.current.map((v) => v.goal.id)).toEqual([id]);
 

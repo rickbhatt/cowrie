@@ -43,6 +43,8 @@ import { getSession } from "./session";
  * can override one cycle's amount for itself (a `cycle` entry, one per goal and cycle) and
  * take manual deposits and withdrawals (`manual` entries). One goal per ledger can be
  * pinned to Home; the pin is a setting, cleared when the goal is deleted or achieved.
+ * Marking a goal achieved closes it: its fields, cycle amounts and money stay as they are
+ * until it's reopened (`unmarkGoalAchieved`). It can still be deleted.
  */
 
 /** What goal views read: any change here can move a goal's progress. */
@@ -114,13 +116,24 @@ function liveGoal(tx: Executor, id: string): Goal {
   return goal;
 }
 
-/** A live manual entry of a live goal, or a NotFoundError. */
+/** A live goal that isn't achieved; an achieved goal is closed until it's reopened. */
+function openGoal(tx: Executor, id: string): Goal {
+  const goal = liveGoal(tx, id);
+  if (goal.achievedAt) {
+    throw new RangeError(
+      "An achieved goal can't be changed until it's reopened",
+    );
+  }
+  return goal;
+}
+
+/** A live manual entry of a live, open goal, or a NotFoundError (RangeError if achieved). */
 function liveDeposit(tx: Executor, id: string): GoalEntry {
   const entry = queries.getGoalEntry(tx, id);
   if (!entry || entry.deletedAt || entry.kind !== "manual") {
     throw new NotFoundError("Goal deposit", id);
   }
-  liveGoal(tx, entry.goalId);
+  openGoal(tx, entry.goalId);
   return entry;
 }
 
@@ -334,11 +347,14 @@ export function addGoal(fields: GoalFields, today: CalendarDate): string {
   return id;
 }
 
-/** Edits a goal's name, look, target, target date, starting amount or first cycle. */
+/**
+ * Edits a goal's name, look, target, target date, starting amount or first cycle. Not for
+ * an achieved goal (a RangeError).
+ */
 export function updateGoal(id: string, changes: Partial<GoalFields>): void {
   const values = cleanFields(changes);
   write(["goals"], (tx) => {
-    liveGoal(tx, id);
+    openGoal(tx, id);
     mutations.updateGoal(tx, id, values);
   });
 }
@@ -393,8 +409,9 @@ export function reorderGoals(ids: readonly string[]): void {
 }
 
 /**
- * "Mark as achieved": the goal stops counting cycles that finish from this day on, moves to
- * Achieved and is unpinned. Marking it again keeps the first day.
+ * "Mark as achieved": closes the goal. It stops counting cycles that finish from this day
+ * on, moves to Achieved and is unpinned, and its amounts can't change until it's reopened.
+ * Marking it again keeps the first day.
  */
 export function markGoalAchieved(id: string, at: Date = new Date()): void {
   write(["goals", "settings"], (tx) => {
@@ -427,7 +444,7 @@ export function markGoalsTargetReached(
 }
 
 /**
- * Undoes "Mark as achieved": the goal is active again and counts every finished cycle from
+ * "Reopen goal", undoing "Mark as achieved": the goal is active (and can change) again and counts every finished cycle from
  * its `countsFrom` on, including those that finished while it was achieved. It stays
  * unpinned. Does nothing for a goal that isn't achieved.
  */
@@ -461,7 +478,7 @@ export function unpinGoal(): void {
 /**
  * Sets what one cycle counts for this goal only (₹0 and negative amounts allowed); other
  * goals keep the live amount. The cycle is named by its start date. Replaces the goal's
- * earlier amount for that cycle.
+ * earlier amount for that cycle. Not for an achieved goal (a RangeError).
  */
 export function setGoalCycleAmount(
   goalId: string,
@@ -471,7 +488,7 @@ export function setGoalCycleAmount(
   assertDate(cycleStart);
   assertWholePaise(amountPaise, "A cycle's amount");
   write(["goal_entries"], (tx) => {
-    const goal = liveGoal(tx, goalId);
+    const goal = openGoal(tx, goalId);
     if (
       getCycleForDate(tx, goal.ledgerId, cycleStart)?.startDate !== cycleStart
     ) {
@@ -494,14 +511,17 @@ export function setGoalCycleAmount(
   });
 }
 
-/** Puts a cycle back to its live amount for this goal. Does nothing if it wasn't changed. */
+/**
+ * Puts a cycle back to its live amount for this goal. Does nothing if it wasn't changed.
+ * Not for an achieved goal (a RangeError).
+ */
 export function clearGoalCycleAmount(
   goalId: string,
   cycleStart: CalendarDate,
 ): void {
   assertDate(cycleStart);
   write(["goal_entries"], (tx) => {
-    liveGoal(tx, goalId);
+    openGoal(tx, goalId);
     // Normally one; clear any duplicates a restore merge left too.
     let existing = queries.getCycleOverride(tx, goalId, cycleStart);
     while (existing) {
@@ -513,13 +533,16 @@ export function clearGoalCycleAmount(
 
 // ── Manual deposits and withdrawals ─────────────────────────────────────────────────────
 
-/** Adds a deposit (positive) or withdrawal (negative) to a goal. Returns its id. */
+/**
+ * Adds a deposit (positive) or withdrawal (negative) to a goal. Returns its id. Not for an
+ * achieved goal (a RangeError).
+ */
 export function addGoalEntry(goalId: string, input: GoalDepositInput): string {
   assertDeposit(input.amountPaise);
   assertDate(input.date);
   const id = newId();
   write(["goal_entries"], (tx) => {
-    const goal = liveGoal(tx, goalId);
+    const goal = openGoal(tx, goalId);
     mutations.insertGoalEntry(tx, {
       id,
       ledgerId: goal.ledgerId,

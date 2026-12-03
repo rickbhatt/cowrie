@@ -25,6 +25,7 @@ import { CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
 import type {
+  CalendarDate,
   GoalAmountTone,
   GoalCelebration,
   GoalHistoryRow,
@@ -32,6 +33,7 @@ import type {
 } from "@/types";
 
 import {
+  GOAL_CLOSED_HISTORY_HINT,
   GOAL_HISTORY_HINT,
   goalDetailCaption,
   goalLeftLabel,
@@ -40,8 +42,10 @@ import {
   pinCaption,
 } from "./detail-labels";
 import {
+  GOAL_ACHIEVED_HINT,
   GOAL_REACHED_HINT,
   GOAL_REACHED_TITLE,
+  goalAchievedTitle,
   goalAmount,
   goalPercent,
   goalStatus,
@@ -126,6 +130,37 @@ function ReachedBlock({
   );
 }
 
+/**
+ * An achieved goal (canvas Goal detail · Achieved): when it was achieved, that it's closed,
+ * and Reopen goal, which makes it active again so money can be added or taken out.
+ */
+function AchievedBlock({
+  achievedOn,
+  onReopen,
+}: {
+  achievedOn: CalendarDate;
+  onReopen: () => void;
+}) {
+  return (
+    <View className="gap-2.5">
+      <View className="flex-row items-center gap-2.5">
+        <View className="size-8 items-center justify-center rounded-[10px] border-[1.5px] border-ink bg-snackbar-success">
+          <DynamicIcon {...ICONS.check} size={18} className="text-white" />
+        </View>
+        <Text role="heading" className="shrink text-base font-extrabold">
+          {goalAchievedTitle(achievedOn)}
+        </Text>
+      </View>
+      <Text className="text-[13px] leading-[19px] font-semibold text-muted-foreground">
+        {GOAL_ACHIEVED_HINT}
+      </Text>
+      <Button variant="tertiary" size="action" onPress={onReopen}>
+        Reopen goal
+      </Button>
+    </View>
+  );
+}
+
 /** The big percent; pops (1 → 1.15 → 1) once the bar has filled when `celebrate` turns on. */
 function PercentLabel({
   percent,
@@ -165,16 +200,19 @@ function PercentLabel({
  * past the target it is). Below: for an active goal that has reached its target, the
  * reached block with Mark as achieved; otherwise the status (On track, Behind, "~6 cycles ·
  * Apr 2027"), what to save per cycle to reach the target date, and the average savings.
+ * An achieved goal shows when it was achieved and Reopen goal instead.
  * `celebration` plays the reached motion (the target was just reached on this screen).
  */
 export function GoalProgressCard({
   view,
   celebration,
   onMarkAchieved,
+  onReopen,
 }: {
   view: GoalView;
   celebration?: GoalCelebration;
   onMarkAchieved: () => void;
+  onReopen: () => void;
 }) {
   const waiting = celebration?.phase === "waiting";
   const celebrate = celebration?.phase === "playing";
@@ -231,6 +269,12 @@ export function GoalProgressCard({
           </Text>
         </View>
       </View>
+      {view.achievedOn ? (
+        <>
+          <View className="h-px bg-hairline" />
+          <AchievedBlock achievedOn={view.achievedOn} onReopen={onReopen} />
+        </>
+      ) : null}
       {reached ? (
         <>
           <View className="h-px bg-hairline" />
@@ -331,8 +375,8 @@ function HistoryRow({
     ) : row.kind === "cycle" && row.edited ? (
       <RowTag label="Edited" />
     ) : null;
-  // Every row but the running cycle opens something: a sheet, or the goal sheet.
-  const chevron = row.kind !== "running";
+  // A row that opens something (a sheet, or the goal sheet) has a chevron.
+  const chevron = onPress !== undefined;
   const content = (
     <>
       <View className="min-w-0 flex-1 gap-0.5">
@@ -397,16 +441,19 @@ function HistoryRow({
 /**
  * "History" with "− Take out" (only once something is saved) and "+ Add money", the note on
  * how cycles count, and the rows: the running cycle, finished cycles and money added or
- * taken out (newest first), the starting amount.
+ * taken out (newest first), the starting amount. A `closed` (achieved) goal's History is
+ * read-only: no buttons, and the rows don't open anything.
  */
 export function GoalHistory({
   rows,
+  closed,
   canTakeOut,
   onAddMoney,
   onTakeOut,
   onPressRow,
 }: {
   rows: GoalHistoryRow[];
+  closed: boolean;
   canTakeOut: boolean;
   onAddMoney: () => void;
   onTakeOut: () => void;
@@ -418,36 +465,38 @@ export function GoalHistory({
         <Text role="heading" className="text-lg font-extrabold">
           History
         </Text>
-        <View className="shrink flex-row items-center gap-2">
-          {/* A secondary-level button: lilac, 2 px ink outline, hard shadow. */}
-          <Button
-            variant="lilac"
-            size="sm"
-            className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
-            labelClassName="text-sm font-extrabold"
-            onPress={onAddMoney}
-          >
-            <DynamicIcon {...ICONS.add} size={18} />
-            <Text numberOfLines={1}>Add money</Text>
-          </Button>
-
-          {canTakeOut ? (
-            /* A tertiary-level button: card fill, 1.5 px ink outline, small shadow. */
+        {closed ? null : (
+          <View className="shrink flex-row items-center gap-2">
+            {/* A secondary-level button: lilac, 2 px ink outline, hard shadow. */}
             <Button
-              variant="tertiary"
+              variant="lilac"
               size="sm"
               className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
               labelClassName="text-sm font-extrabold"
-              onPress={onTakeOut}
+              onPress={onAddMoney}
             >
-              <DynamicIcon {...ICONS.remove} size={18} />
-              <Text numberOfLines={1}>Take out</Text>
+              <DynamicIcon {...ICONS.add} size={18} />
+              <Text numberOfLines={1}>Add money</Text>
             </Button>
-          ) : null}
-        </View>
+
+            {canTakeOut ? (
+              /* A tertiary-level button: card fill, 1.5 px ink outline, small shadow. */
+              <Button
+                variant="tertiary"
+                size="sm"
+                className="shrink-0 flex-row items-center gap-1 rounded-xl pr-3.5 pl-2.5"
+                labelClassName="text-sm font-extrabold"
+                onPress={onTakeOut}
+              >
+                <DynamicIcon {...ICONS.remove} size={18} />
+                <Text numberOfLines={1}>Take out</Text>
+              </Button>
+            ) : null}
+          </View>
+        )}
       </View>
       <Text className="px-1 text-xs leading-[18px] font-semibold text-muted-foreground">
-        {GOAL_HISTORY_HINT}
+        {closed ? GOAL_CLOSED_HISTORY_HINT : GOAL_HISTORY_HINT}
       </Text>
       {rows.length > 0 ? (
         <Card variant="list" className="mt-1.5">
@@ -457,7 +506,9 @@ export function GoalHistory({
               <HistoryRow
                 row={row}
                 onPress={
-                  row.kind === "running" ? undefined : () => onPressRow(row)
+                  closed || row.kind === "running"
+                    ? undefined
+                    : () => onPressRow(row)
                 }
               />
             </View>

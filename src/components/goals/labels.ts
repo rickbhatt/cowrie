@@ -228,6 +228,31 @@ export function goalAchievedMessage(name: string): string {
   return `${name} moved to Achieved`;
 }
 
+/** The confirmation before "Mark as achieved": "Mark New phone as achieved?". */
+export function markAchievedTitle(name: string): string {
+  return `Mark ${name} as achieved?`;
+}
+
+/**
+ * Under it: marking closes the goal with its money in it, so anything wanted back is taken
+ * out first. "₹83,400 stays in this goal. …"
+ */
+export function markAchievedDescription(savedPaise: Paise): string {
+  return `${goalAmount(savedPaise)} stays in this goal. If you want any of it back in your savings, take it out first. You can reopen the goal later.`;
+}
+
+/** The snackbar after "Reopen goal": "New phone moved back to Active". */
+export function goalReopenedMessage(name: string): string {
+  return `${name} moved back to Active`;
+}
+
+/** An achieved goal's block on its detail screen (canvas Goal detail · Achieved). */
+export function goalAchievedTitle(achievedOn: CalendarDate): string {
+  return `Achieved on ${formatDayMonthYear(achievedOn)}`;
+}
+export const GOAL_ACHIEVED_HINT =
+  "This goal is closed, so money can't be added or taken out. Reopen it to change anything.";
+
 /** The reached block on a goal's detail screen (canvas Goal detail · Target reached). */
 export const GOAL_REACHED_TITLE = "You've reached it!";
 export const GOAL_REACHED_HINT =

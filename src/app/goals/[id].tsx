@@ -14,14 +14,35 @@ import {
 } from "@/components/goals/goal-detail";
 import { GoalMoneySheet } from "@/components/goals/goal-money-sheet";
 import { GoalSheet } from "@/components/goals/goal-sheet";
-import { goalAchievedMessage } from "@/components/goals/labels";
+import {
+  DELETE_GOAL_DESCRIPTION,
+  deleteGoalTitle,
+  goalAchievedMessage,
+  goalDeletedMessage,
+  goalReopenedMessage,
+  markAchievedDescription,
+  markAchievedTitle,
+} from "@/components/goals/labels";
 import { useReachedCelebration } from "@/components/goals/use-reached-celebration";
 import { BackButton } from "@/components/income/income-list";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { StyledPressableScale } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Text } from "@/components/ui/text";
 import {
+  deleteGoal,
   markGoalAchieved,
   pinGoal,
+  unmarkGoalAchieved,
   unpinGoal,
   useGoal,
   usePinnedGoal,
@@ -41,19 +62,33 @@ type CycleRow = Extract<GoalHistoryRow, { kind: "cycle" }>;
  */
 const MARK_AFTER_BACK_MS = 400;
 
-/** The header's Edit button: a 44 outlined square, like Back. */
-function EditButton({ onPress }: { onPress: () => void }) {
+/**
+ * The header's Edit button, or Delete for an achieved goal (which can't be edited): a 44
+ * outlined square, like Back.
+ */
+function HeaderButton({
+  kind,
+  onPress,
+}: {
+  kind: "edit" | "delete";
+  onPress: () => void;
+}) {
+  const edit = kind === "edit";
   return (
     <StyledPressableScale
       accessibilityRole="button"
-      accessibilityLabel="Edit goal"
+      accessibilityLabel={edit ? "Edit goal" : "Delete goal"}
       onPress={() => {
         triggerHaptic("light");
         onPress();
       }}
       className="size-11 items-center justify-center rounded-icon-button border-[1.5px] border-ink bg-card"
     >
-      <DynamicIcon {...ICONS.edit} size={19} className="text-foreground" />
+      <DynamicIcon
+        {...(edit ? ICONS.edit : ICONS.delete)}
+        size={19}
+        className={edit ? "text-foreground" : "text-destructive"}
+      />
     </StyledPressableScale>
   );
 }
@@ -63,7 +98,10 @@ function EditButton({ onPress }: { onPress: () => void }) {
  * target, Show on Home, and its History. A finished cycle opens its amount for this goal; a
  * deposit or withdrawal opens it to edit; "+ Add money" and "− Take out" add one. Edit opens the goal sheet,
  * whose Delete brings the user back to Goals. Once the target is reached, Mark as achieved
- * moves the goal to Achieved; reaching it while this screen is open plays the celebration.
+ * (after a confirmation) closes the goal and moves it to Achieved; reaching it while this
+ * screen is open plays the celebration. An achieved goal is read-only: no Edit, Show on
+ * Home, Add money or Take out, and its History rows don't open; it offers Reopen goal, and
+ * Delete in the header.
  */
 export default function GoalDetailScreen() {
   const router = useRouter();
@@ -83,6 +121,8 @@ export default function GoalDetailScreen() {
   // rather than flash "Goal not found".
   const [deleted, setDeleted] = useState(false);
   const [marking, setMarking] = useState(false);
+  const [confirmingMark, setConfirmingMark] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const celebration = useReachedCelebration(
     view,
     editing || cycleOpen || moneyOpen,
@@ -104,6 +144,7 @@ export default function GoalDetailScreen() {
   };
 
   const markAchieved = () => {
+    setConfirmingMark(false);
     if (!view || marking) return;
     setMarking(true);
     const { id: goalId, name, color } = view.goal;
@@ -118,6 +159,41 @@ export default function GoalDetailScreen() {
         showSnackbar({ message: "Couldn't mark the goal", tone: "error" });
       }
     }, MARK_AFTER_BACK_MS);
+  };
+
+  const reopen = () => {
+    if (!view) return;
+    try {
+      unmarkGoalAchieved(view.goal.id);
+    } catch {
+      showSnackbar({ message: "Couldn't reopen the goal", tone: "error" });
+      return;
+    }
+    triggerHaptic("light");
+    showSnackbar({
+      message: goalReopenedMessage(view.goal.name),
+      tone: "success",
+    });
+  };
+
+  const remove = () => {
+    setConfirmingDelete(false);
+    if (!view) return;
+    const { id: goalId, name } = view.goal;
+    try {
+      deleteGoal(goalId);
+    } catch {
+      showSnackbar({ message: "Couldn't delete the goal", tone: "error" });
+      return;
+    }
+    triggerHaptic("medium");
+    setDeleted(true);
+    goBack();
+    showSnackbar({
+      message: goalDeletedMessage(name),
+      tone: "success",
+      icon: "delete",
+    });
   };
 
   const openRow = (row: GoalHistoryRow) => {
@@ -160,7 +236,16 @@ export default function GoalDetailScreen() {
         <View className="min-h-[52px] flex-row items-center gap-3">
           <BackButton onPress={goBack} />
           <View className="flex-1" />
-          {view ? <EditButton onPress={() => setEditing(true)} /> : null}
+          {view ? (
+            view.achievedOn ? (
+              <HeaderButton
+                kind="delete"
+                onPress={() => setConfirmingDelete(true)}
+              />
+            ) : (
+              <HeaderButton kind="edit" onPress={() => setEditing(true)} />
+            )
+          ) : null}
         </View>
 
         {view ? (
@@ -169,7 +254,8 @@ export default function GoalDetailScreen() {
             <GoalProgressCard
               view={view}
               celebration={celebration}
-              onMarkAchieved={markAchieved}
+              onMarkAchieved={() => setConfirmingMark(true)}
+              onReopen={reopen}
             />
             {view.achievedOn ? null : (
               <PinRow
@@ -184,6 +270,7 @@ export default function GoalDetailScreen() {
             )}
             <GoalHistory
               rows={goalHistory(view)}
+              closed={view.achievedOn !== null}
               canTakeOut={view.progress.savedPaise > 0}
               onAddMoney={() => openMoney("add")}
               onTakeOut={() => openMoney("take")}
@@ -207,7 +294,7 @@ export default function GoalDetailScreen() {
         style={{ height: top }}
       />
 
-      {view ? (
+      {view && !view.achievedOn ? (
         <>
           <GoalSheet
             open={editing}
@@ -232,6 +319,53 @@ export default function GoalDetailScreen() {
             kind={moneyKind}
             onClose={() => setMoneyOpen(false)}
           />
+        </>
+      ) : null}
+      {view ? (
+        <>
+          <AlertDialog open={confirmingMark} onOpenChange={setConfirmingMark}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {markAchievedTitle(view.goal.name)}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {markAchievedDescription(view.progress.savedPaise)}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
+                  <Text>Cancel</Text>
+                </AlertDialogCancel>
+                <AlertDialogAction onPress={markAchieved}>
+                  <Text>Mark achieved</Text>
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <AlertDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {deleteGoalTitle(view.goal.name)}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {DELETE_GOAL_DESCRIPTION}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
+                  <Text>Cancel</Text>
+                </AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onPress={remove}>
+                  <Text>Delete</Text>
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       ) : null}
     </View>

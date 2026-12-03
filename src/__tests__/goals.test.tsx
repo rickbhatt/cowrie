@@ -497,9 +497,21 @@ describe("Goal detail", () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText("Target reached")).toBeNull();
 
+    // Asks first: the money stays in the goal.
+    await fireEvent.press(screen.getByText("Mark as achieved"));
+    expect(screen.getByText("Mark New phone as achieved?")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "₹35,000 stays in this goal. If you want any of it back in your savings, take it out first. You can reopen the goal later.",
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Cancel"));
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText("Mark as achieved"));
+
     jest.useFakeTimers();
     try {
-      await fireEvent.press(screen.getByText("Mark as achieved"));
+      await fireEvent.press(screen.getByText("Mark achieved"));
       expect(mockBack).toHaveBeenCalled();
       // Marked once the screen has gone, so the list shows the card leave.
       expect(getGoal(id, mockToday)?.achievedOn).toBeNull();
@@ -531,12 +543,56 @@ describe("Goal detail", () => {
     expect(screen.getByText("Mark as achieved")).toBeOnTheScreen();
   });
 
-  it("hides Show on Home for an achieved goal", async () => {
+  it("keeps an achieved goal read-only: no Edit, Show on Home, Add money or Take out", async () => {
+    const id = await phoneGoal();
+    markGoalAchieved(id, new Date(2026, 10, 14, 12));
+    await renderGoal(id);
+    expect(screen.getByText("₹35,000")).toBeOnTheScreen();
+    expect(screen.getByText("Achieved on 14 Nov 2026")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Show on Home")).toBeNull();
+    expect(screen.queryByLabelText("Edit goal")).toBeNull();
+    expect(screen.queryByText("Add money")).toBeNull();
+    expect(screen.queryByText("Take out")).toBeNull();
+    expect(
+      screen.getByText("What counted toward this goal until it was achieved."),
+    ).toBeOnTheScreen();
+    // History rows are there, but don't open a sheet.
+    const row = screen.getByLabelText(
+      "25 Sep – 24 Oct, Cycle savings, ₹25,000",
+    );
+    expect(row).not.toHaveProp("accessibilityRole", "button");
+  });
+
+  it("reopens an achieved goal, which can then take money again", async () => {
     const id = await phoneGoal();
     markGoalAchieved(id);
     await renderGoal(id);
-    expect(screen.getByText("₹35,000")).toBeOnTheScreen();
-    expect(screen.queryByLabelText("Show on Home")).toBeNull();
+
+    await fireEvent.press(screen.getByText("Reopen goal"));
+    expect(getGoal(id, mockToday)?.achievedOn).toBeNull();
+    expect(useSnackbarStore.getState().current).toMatchObject({
+      message: "New phone moved back to Active",
+      tone: "success",
+    });
+    expect(screen.getAllByText("Add money")[0]).toBeOnTheScreen();
+    expect(screen.getByLabelText("Edit goal")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Show on Home")).toBeOnTheScreen();
+    expect(screen.queryByText("Reopen goal")).toBeNull();
+  });
+
+  it("deletes an achieved goal from the header after confirming", async () => {
+    const id = await phoneGoal();
+    markGoalAchieved(id);
+    await renderGoal(id);
+
+    await fireEvent.press(screen.getByLabelText("Delete goal"));
+    expect(screen.getByText("Delete New phone?")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Delete"));
+    expect(getGoal(id, mockToday)).toBeUndefined();
+    expect(mockBack).toHaveBeenCalled();
+    expect(useSnackbarStore.getState().current?.message).toBe(
+      "New phone deleted",
+    );
   });
 
   it("changes one cycle's amount for this goal, and puts it back", async () => {

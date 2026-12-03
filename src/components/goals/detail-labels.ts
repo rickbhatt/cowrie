@@ -104,6 +104,10 @@ export function pinCaption(
 export const GOAL_HISTORY_HINT =
   "Each finished cycle's savings count here. Tap one to change it for this goal only.";
 
+/** The note over an achieved goal's History, which can't be changed. */
+export const GOAL_CLOSED_HISTORY_HINT =
+  "What counted toward this goal until it was achieved.";
+
 /** A signed amount for money added or taken out: "+₹10,000", "−₹2,000". */
 export function signedGoalAmount(paise: Paise): string {
   const amount = goalAmount(Math.abs(paise));
