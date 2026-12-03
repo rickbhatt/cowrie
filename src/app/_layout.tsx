@@ -74,6 +74,7 @@ function AppStack() {
         <Stack.Screen name="category/[id]" options={HIDDEN_HEADER} />
         <Stack.Screen name="cycles" options={HIDDEN_HEADER} />
         <Stack.Screen name="goals/index" options={HIDDEN_HEADER} />
+        <Stack.Screen name="goals/[id]" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/cycle" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/income-budget" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />

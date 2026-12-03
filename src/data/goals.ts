@@ -7,6 +7,7 @@ import * as queries from "@/db/queries/goals.queries";
 import { getSetting } from "@/db/queries/settings.queries";
 import { toCalendarDate } from "@/domain/dates";
 import {
+  cycleSavings,
   defaultCountsFrom,
   goalProgress,
   goalTrack,
@@ -152,7 +153,7 @@ function readGoalContext(db: Executor, today: CalendarDate) {
   }));
   return {
     cycles,
-    current: items.find((item) => item.isCurrent)?.cycle,
+    current: cycles.find((_, i) => items[i].isCurrent),
     monthDay: readActiveLedger(db).cycleStartDay,
     pace: savingsPace(cycles, today),
     pinnedId: readPinnedGoalId(db),
@@ -175,6 +176,10 @@ function buildView(
   };
   const progress = goalProgress(input, context.cycles, entries, today);
   const { current, monthDay, pace } = context;
+  const running =
+    current && !achievedOn && current.startDate >= goal.countsFrom
+      ? { cycle: current, savedSoFarPaise: cycleSavings(current) }
+      : null;
   const finish = current
     ? projectFinish(input, progress.remainingPaise, pace, current, monthDay)
     : null;
@@ -190,6 +195,7 @@ function buildView(
       : null,
     finish,
     track: finish ? goalTrack(input, finish) : null,
+    running,
   };
 }
 

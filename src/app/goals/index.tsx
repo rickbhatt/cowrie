@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import {
@@ -14,28 +15,26 @@ import {
 import { ListSectionLabel } from "@/components/ui/list-row";
 import { reorderGoals, useGoals, useToday } from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
-import type { GoalSheetTarget, GoalView } from "@/types";
+import type { GoalView } from "@/types";
 
 /**
  * Goals (canvas Goals, Goals · Empty), opened from Settings: the active goals as cards with
  * their progress, in the user's order (long-press to drag), then the achieved ones. + in the
- * header adds a goal; a tap on a goal edits it.
+ * header adds a goal; a tap on a goal opens it (`goals/[id]`), where it's edited.
  */
 export default function GoalsScreen() {
+  const router = useRouter();
   const today = useToday();
   const goals = useGoals(today);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [target, setTarget] = useState<GoalSheetTarget>({ kind: "new" });
   const [dragging, setDragging] = useState(false);
 
   const active = goals.filter((view) => !view.achievedOn);
   const achieved = goals.filter((view) => view.achievedOn);
 
-  const openSheet = (next: GoalSheetTarget) => {
-    setTarget(next);
-    setSheetOpen(true);
-  };
-  const edit = (view: GoalView) => openSheet({ kind: "edit", goal: view.goal });
+  const addGoal = () => setSheetOpen(true);
+  const open = (view: GoalView) =>
+    router.push({ pathname: "/goals/[id]", params: { id: view.goal.id } });
 
   const reorder = (ids: string[]) => {
     try {
@@ -55,12 +54,12 @@ export default function GoalsScreen() {
         <HeaderActionButton
           icon="add"
           accessibilityLabel="Add goal"
-          onPress={() => openSheet({ kind: "new" })}
+          onPress={addGoal}
         />
       }
     >
       {goals.length === 0 ? (
-        <GoalsEmpty onAdd={() => openSheet({ kind: "new" })} />
+        <GoalsEmpty onAdd={addGoal} />
       ) : null}
 
       {active.length > 0 ? (
@@ -68,7 +67,7 @@ export default function GoalsScreen() {
           <ListSectionLabel>{goalSectionLabel("Active", active.length)}</ListSectionLabel>
           <SortableGoalCards
             goals={active}
-            onPress={edit}
+            onPress={open}
             onReorder={reorder}
             onDragChange={setDragging}
           />
@@ -80,13 +79,13 @@ export default function GoalsScreen() {
           <ListSectionLabel className="pt-1.5">
             Achieved
           </ListSectionLabel>
-          <AchievedGoals goals={achieved} onPress={edit} />
+          <AchievedGoals goals={achieved} onPress={open} />
         </>
       ) : null}
 
       <GoalSheet
         open={sheetOpen}
-        target={target}
+        target={{ kind: "new" }}
         onClose={() => setSheetOpen(false)}
       />
     </SettingsPage>

@@ -1,14 +1,23 @@
 import { PortalHost } from "@rn-primitives/portal";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import Settings from "@/app/(tabs)/settings";
 import GoalsScreen from "@/app/goals";
+import GoalDetailScreen from "@/app/goals/[id]";
 import {
+  addExpense,
   addGoal,
   addIncome,
   getGoal,
   getGoals,
+  getPinnedGoal,
+  listCategories,
   markGoalAchieved,
   pinGoal,
 } from "@/data";
@@ -19,13 +28,16 @@ const mockToday = "2026-11-16";
 jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({
     push: mockPush,
-    back: jest.fn(),
+    back: mockBack,
     replace: jest.fn(),
     canGoBack: () => true,
   }),
+  useLocalSearchParams: () => mockParams,
   useScrollToTop: () => {},
 }));
 
@@ -121,8 +133,18 @@ const PHONE = {
 /** The sheet's action (the empty screen has an Add goal button too). */
 const sheetAddButton = () => screen.getAllByText("Add goal").at(-1)!;
 
+/** The sheet titled `title`: the detail screen mounts several (the mock renders them all). */
+const sheet = (title: string) => within(screen.getByTestId(`sheet:${title}`));
+
+/** The detail screen for one goal. */
+async function renderGoal(id: string) {
+  mockParams = { id };
+  await renderScreen(GoalDetailScreen);
+}
+
 beforeEach(() => {
   mockPush.mockClear();
+  mockBack.mockClear();
   useSnackbarStore.setState({ current: null });
 });
 
@@ -235,9 +257,9 @@ describe("Goal sheet", () => {
   it("edits a goal's name and target date, keeping the cycle it counts from", async () => {
     await setup();
     const id = addGoal({ ...PHONE, countsFrom: "2026-09-25" }, mockToday);
-    await renderScreen();
+    await renderGoal(id);
 
-    await fireEvent.press(screen.getAllByLabelText(/^New phone,/).at(-1)!);
+    await fireEvent.press(screen.getByLabelText("Edit goal"));
     expect(screen.getByText("Edit goal")).toBeOnTheScreen();
     expect(screen.getByLabelText("Goal name").props.defaultValue).toBe("New phone");
 
@@ -250,7 +272,7 @@ describe("Goal sheet", () => {
       screen.getByText(/^Money you'd saved before 25 Sep\./),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText("Save"));
+    await fireEvent.press(sheet("Edit goal").getByText("Save"));
     expect(getGoal(id, mockToday)?.goal).toMatchObject({
       name: "Pixel",
       targetDate: "2027-06-27",
@@ -261,21 +283,22 @@ describe("Goal sheet", () => {
   it("removes the target date", async () => {
     await setup();
     const id = addGoal({ ...PHONE, targetDate: "2027-06-30" }, mockToday);
-    await renderScreen();
+    await renderGoal(id);
 
-    await fireEvent.press(screen.getAllByLabelText(/^New phone,/).at(-1)!);
+    await fireEvent.press(screen.getByLabelText("Edit goal"));
     await fireEvent.press(screen.getByLabelText("Remove target date"));
     expect(screen.getByText("Optional")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText("Save"));
+    await fireEvent.press(sheet("Edit goal").getByText("Save"));
     expect(getGoal(id, mockToday)?.goal.targetDate).toBeNull();
   });
 
   it("deletes a goal after confirming", async () => {
     await setup();
     const id = addGoal(PHONE, mockToday);
-    await renderScreen();
+    pinGoal(id);
+    await renderGoal(id);
 
-    await fireEvent.press(screen.getAllByLabelText(/^New phone,/).at(-1)!);
+    await fireEvent.press(screen.getByLabelText("Edit goal"));
     await fireEvent.press(screen.getByLabelText("Delete goal"));
     expect(screen.getByText("Delete New phone?")).toBeOnTheScreen();
     expect(getGoal(id, mockToday)).toBeDefined();
@@ -285,6 +308,163 @@ describe("Goal sheet", () => {
     expect(useSnackbarStore.getState().current?.message).toBe(
       "New phone deleted",
     );
+    // Back to Goals, and it's no longer on Home.
+    expect(mockBack).toHaveBeenCalled();
+    expect(getPinnedGoal(mockToday)).toBeUndefined();
+  });
+});
+
+describe("Goal detail", () => {
+  /**
+   * 25 Sep – 24 Oct saved ₹25,000 (₹30,000 in, ₹5,000 spent); the phone counts from it and
+   * had ₹10,000 already saved: ₹35,000 of ₹80,000.
+   */
+  async function phoneGoal() {
+    await setup();
+    addIncome({ amountPaise: 30_000_00, date: "2026-09-25" });
+    addExpense({
+      amountPaise: 5_000_00,
+      date: "2026-10-01",
+      categoryId: listCategories()[0].id,
+      paymentMethod: "upi",
+    });
+    return addGoal(
+      { ...PHONE, countsFrom: "2026-09-25", startingPaise: 10_000_00 },
+      mockToday,
+    );
+  }
+
+  it("opens from the list", async () => {
+    const id = await phoneGoal();
+    await renderScreen();
+    await fireEvent.press(screen.getAllByLabelText(/^New phone,/).at(-1)!);
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/goals/[id]",
+      params: { id },
+    });
+  });
+
+  it("shows progress and History, and pins the goal to Home", async () => {
+    const id = await phoneGoal();
+    const other = addGoal({ ...PHONE, name: "Goa trip" }, mockToday);
+    pinGoal(other);
+    await renderGoal(id);
+
+    expect(screen.getByText("Target ₹80,000 · no date")).toBeOnTheScreen();
+    expect(screen.getByText("₹35,000")).toBeOnTheScreen();
+    expect(screen.getByText("43%")).toBeOnTheScreen();
+    expect(screen.getByText("₹45,000 to go")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "25 Oct – 24 Nov, In progress, Counts when the cycle ends, ₹0 so far",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("25 Sep – 24 Oct, Cycle savings, ₹25,000"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "Starting amount, Already saved on 25 Sep, ₹10,000",
+      ),
+    ).toBeOnTheScreen();
+
+    expect(
+      screen.getByText("Shows its progress on Home, in place of Goa trip"),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText("Show on Home"));
+    expect(getPinnedGoal(mockToday)?.goal.id).toBe(id);
+    expect(screen.getByText("Its progress shows on Home")).toBeOnTheScreen();
+  });
+
+  it("hides Show on Home for an achieved goal", async () => {
+    const id = await phoneGoal();
+    markGoalAchieved(id);
+    await renderGoal(id);
+    expect(screen.getByText("₹35,000")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Show on Home")).toBeNull();
+  });
+
+  it("changes one cycle's amount for this goal, and puts it back", async () => {
+    const id = await phoneGoal();
+    await renderGoal(id);
+
+    await fireEvent.press(
+      screen.getByLabelText("25 Sep – 24 Oct, Cycle savings, ₹25,000"),
+    );
+    expect(screen.getByText("Counted toward New phone")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Only New phone changes. Your other goals still count ₹25,000.",
+      ),
+    ).toBeOnTheScreen();
+    const cycle = sheet("25 Sep – 24 Oct");
+    await fireEvent.changeText(cycle.getByLabelText("Amount"), "0");
+    await fireEvent.press(cycle.getByText("Save amount"));
+    expect(getGoal(id, mockToday)?.progress.savedPaise).toBe(10_000_00);
+
+    const edited = "25 Sep – 24 Oct, Edited, Cycle saved ₹25,000, ₹0";
+    expect(screen.getByLabelText(edited)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(edited));
+    await fireEvent.press(screen.getByText("Use ₹25,000"));
+    expect(getGoal(id, mockToday)?.progress.savedPaise).toBe(35_000_00);
+  });
+
+  it("adds money, won't take out more than is saved, and edits and deletes an entry", async () => {
+    const id = await phoneGoal();
+    await renderGoal(id);
+
+    const addMoney = () => screen.getAllByText("Add money")[0];
+    await fireEvent.press(addMoney());
+    const add = sheet("Add money");
+    await fireEvent.changeText(add.getByLabelText("Amount"), "5000");
+    await fireEvent.changeText(add.getByLabelText("Note"), "Bonus");
+    await fireEvent.press(add.getByText("Save"));
+    expect(getGoal(id, mockToday)?.deposits).toMatchObject([
+      { amountPaise: 5_000_00, date: mockToday, note: "Bonus" },
+    ]);
+    expect(useSnackbarStore.getState().current?.message).toBe("Money added");
+
+    // Take out: ₹40,000 is saved.
+    await fireEvent.press(addMoney());
+    await fireEvent.press(sheet("Add money").getByText("Take out"));
+    const take = sheet("Take out");
+    await fireEvent.changeText(take.getByLabelText("Amount"), "50000");
+    expect(take.getByText("You can take out up to ₹40,000")).toBeOnTheScreen();
+    await fireEvent.press(take.getByText("Save"));
+    expect(getGoal(id, mockToday)?.deposits).toHaveLength(1);
+    await fireEvent.changeText(take.getByLabelText("Amount"), "2000");
+    await fireEvent.press(take.getByText("Save"));
+    expect(getGoal(id, mockToday)?.progress.savedPaise).toBe(38_000_00);
+
+    // Edit the bonus, then delete it.
+    await fireEvent.press(
+      screen.getByLabelText("Bonus, 16 Nov · Added money, +₹5,000"),
+    );
+    const edit = sheet("Edit entry");
+    await fireEvent.changeText(edit.getByLabelText("Amount"), "6000");
+    await fireEvent.press(edit.getByText("Save changes"));
+    expect(getGoal(id, mockToday)?.progress.savedPaise).toBe(39_000_00);
+
+    await fireEvent.press(
+      screen.getByLabelText("Bonus, 16 Nov · Added money, +₹6,000"),
+    );
+    await fireEvent.press(screen.getByLabelText("Delete entry"));
+    expect(
+      screen.getByText(
+        "Bonus · ₹6,000 on 16 Nov will be removed from New phone.",
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Delete"));
+    expect(getGoal(id, mockToday)?.deposits).toMatchObject([
+      { amountPaise: -2_000_00, note: null },
+    ]);
+    expect(useSnackbarStore.getState().current?.message).toBe("Entry deleted");
+  });
+
+  it("shows Goal not found for a goal that's gone", async () => {
+    await setup();
+    await renderGoal("missing");
+    expect(screen.getByText("Goal not found")).toBeOnTheScreen();
   });
 });
 

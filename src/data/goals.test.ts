@@ -137,6 +137,31 @@ describe("addGoal", () => {
   });
 });
 
+describe("running cycle", () => {
+  it("shows what the running cycle saved so far while it will count", async () => {
+    await setup();
+    addIncome({ amountPaise: 40_000_00, date: OCT });
+    spend(15_000_00, "2026-11-01");
+    const id = addGoal(fields(), TODAY);
+    expect(view(id).running).toMatchObject({
+      cycle: { startDate: OCT, incomePaise: 40_000_00, spentPaise: 15_000_00 },
+      savedSoFarPaise: 25_000_00,
+    });
+    // Overspent so far: 0, as a finished cycle would count.
+    spend(30_000_00, "2026-11-02");
+    expect(view(id).running?.savedSoFarPaise).toBe(0);
+  });
+
+  it("is null once the goal is achieved or before its first cycle", async () => {
+    await setup();
+    const later = addGoal(fields({ countsFrom: "2026-11-25" }), TODAY);
+    expect(view(later).running).toBeNull();
+    const id = addGoal(fields(), TODAY);
+    markGoalAchieved(id);
+    expect(view(id).running).toBeNull();
+  });
+});
+
 describe("updateGoal and deleteGoal", () => {
   it("edits a goal's fields", async () => {
     await setup();

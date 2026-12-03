@@ -912,6 +912,18 @@ export type GoalView = {
   finish: FinishProjection | null;
   /** Null without a target date (or with no cycle for today yet). */
   track: GoalTrack | null;
+  /**
+   * The running cycle while it will count toward the goal once it ends (active goals whose
+   * `countsFrom` it has reached), with what it has saved so far. Null otherwise.
+   */
+  running: GoalRunningCycle | null;
+};
+
+/** The running cycle on a goal's history: "In progress · ₹5,712 so far". */
+export type GoalRunningCycle = {
+  cycle: GoalCycleRow;
+  /** Income − spent so far, never below 0 (as a finished cycle counts). */
+  savedSoFarPaise: Paise;
 };
 
 // ── data/incomes ──────────────────────────────────────────────────────────────────────────
@@ -1083,6 +1095,42 @@ export type ExpenseSheetPane =
 
 /** What the goal sheet opens for: a new goal, or one to edit. */
 export type GoalSheetTarget = { kind: "new" } | { kind: "edit"; goal: Goal };
+
+// ── components/goals/detail-labels ────────────────────────────────────────────────────────
+
+/** How a History amount is coloured: muted for a cycle that added ₹0, red below 0. */
+export type GoalAmountTone = "default" | "muted" | "negative";
+
+type GoalHistoryBase = {
+  key: string;
+  title: string;
+  meta: string;
+  amount: string;
+  tone: GoalAmountTone;
+};
+
+/** One row of a goal's History (canvas Goal detail), newest first. */
+export type GoalHistoryRow =
+  /** The running cycle: "In progress", what it saved so far; not editable. */
+  | (GoalHistoryBase & { kind: "running" })
+  /** A counted finished cycle; tap to change its amount for this goal. */
+  | (GoalHistoryBase & {
+      kind: "cycle";
+      cycle: GoalCycleRow;
+      livePaise: Paise;
+      amountPaise: Paise;
+      edited: boolean;
+    })
+  /** Money added or taken out by hand; tap to edit or delete it. */
+  | (GoalHistoryBase & { kind: "deposit"; entry: GoalEntry })
+  /** Already saved when the goal was set up; edited in the goal sheet. */
+  | (GoalHistoryBase & { kind: "starting" });
+
+/** The amount line on the goal detail card: "₹57,938 to go", "₹3,400 over target". */
+export type GoalLeftLabel = { label: string; reached: boolean };
+
+/** The money sheet's two kinds: a deposit or a withdrawal. */
+export type GoalMoneyKind = "add" | "take";
 
 // ── components/goals/labels ───────────────────────────────────────────────────────────────
 
