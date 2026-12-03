@@ -7,10 +7,12 @@ import { seedFlags } from "@/db/seed";
 import {
   effectiveThemePreference,
   getDarkModeEnabled,
+  getDeclinedUpdateVersion,
   getDefaultBudget,
   getGoalsInfoSeen,
   getThemePreference,
   markGoalsInfoSeen,
+  setDeclinedUpdateVersion,
   setDefaultBudget,
   setThemePreference,
 } from "./settings";
@@ -123,5 +125,16 @@ describe("goals info", () => {
     expect(getGoalsInfoSeen()).toBe(true);
     markGoalsInfoSeen();
     expect(getGoalsInfoSeen()).toBe(true);
+  });
+});
+
+describe("declined update version", () => {
+  it("is none until set, then the latest one turned down", async () => {
+    await setupData();
+    expect(getDeclinedUpdateVersion()).toBeNull();
+    setDeclinedUpdateVersion("12");
+    expect(getDeclinedUpdateVersion()).toBe("12");
+    setDeclinedUpdateVersion("13");
+    expect(getDeclinedUpdateVersion()).toBe("13");
   });
 });
