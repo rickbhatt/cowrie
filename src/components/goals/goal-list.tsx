@@ -19,7 +19,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
 import { moveItem } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
-import { CLAMPED_SPRING } from "@/lib/motion";
+import { CLAMPED_SPRING, foldOut } from "@/lib/motion";
 import { moveSlot, orderOfSlots, slotsOf } from "@/lib/sortable";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
@@ -125,11 +125,7 @@ export function GoalCard({
           {percent}
         </Text>
       </View>
-      <ProgressBar
-        size="goal"
-        value={progress.ratio ?? 0}
-        fillColor={solid}
-      />
+      <ProgressBar size="goal" value={progress.ratio ?? 0} fillColor={solid} />
       <View className="flex-row justify-between gap-2.5">
         <Text
           numberOfLines={1}
@@ -143,7 +139,10 @@ export function GoalCard({
         {status ? (
           <Text
             numberOfLines={1}
-            className={cn("shrink text-xs font-extrabold", STATUS_TEXT[status.tone])}
+            className={cn(
+              "shrink text-xs font-extrabold",
+              STATUS_TEXT[status.tone],
+            )}
           >
             {status.label}
           </Text>
@@ -195,7 +194,10 @@ function SortableGoal({
       "worklet";
       if (activeId.value !== id) return;
       const max = (count - 1) * SLOT;
-      const top = Math.min(Math.max(startTop.value + event.translationY, 0), max);
+      const top = Math.min(
+        Math.max(startTop.value + event.translationY, 0),
+        max,
+      );
       dragTop.set(top);
       const slot = Math.round(top / SLOT);
       if (slot !== slots.value[id]) {
@@ -225,6 +227,7 @@ function SortableGoal({
     <Animated.View
       className="absolute inset-x-0"
       style={[{ height: GOAL_CARD_HEIGHT }, style]}
+      exiting={foldOut}
     >
       <GestureDetector gesture={pan}>
         {/* For screen readers the card is one button that also moves up and down. */}
@@ -289,12 +292,14 @@ export function SortableGoalCards({
     if (order.join(",") !== idsKey) onReorder(order);
   };
 
+  // Springs when a card leaves (marked achieved), so what's below follows the cards up.
+  const height = Math.max(0, goals.length * SLOT - GOAL_CARD_GAP);
+  const heightStyle = useAnimatedStyle(() => ({
+    height: withSpring(height, CLAMPED_SPRING),
+  }));
+
   return (
-    <View
-      style={{
-        height: Math.max(0, goals.length * SLOT - GOAL_CARD_GAP),
-      }}
-    >
+    <Animated.View style={heightStyle}>
       {goals.map((view, index) => (
         <SortableGoal
           key={view.goal.id}
@@ -314,7 +319,7 @@ export function SortableGoalCards({
           }}
         />
       ))}
-    </View>
+    </Animated.View>
   );
 }
 

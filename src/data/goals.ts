@@ -275,6 +275,25 @@ export function useGoal(
   );
 }
 
+/**
+ * Active goals whose progress is at or past the target but that haven't been told yet
+ * (`targetReachedAt` unset). Once marked with `markGoalsTargetReached` they never come back,
+ * even if progress drops under the target and reaches it again.
+ */
+function readNewlyReached(db: Executor, today: CalendarDate): GoalView[] {
+  return readGoals(db, today).filter(
+    (view) =>
+      !view.achievedOn && view.progress.reached && !view.goal.targetReachedAt,
+  );
+}
+
+/** `readNewlyReached`, live. The app's goal-reached keeper watches this. */
+export function useNewlyReachedGoals(today: CalendarDate): GoalView[] {
+  return useLiveQuery(GOAL_TABLES, (db) => readNewlyReached(db, today), [
+    today,
+  ]);
+}
+
 /** `getPinnedGoal`, live: Home shows its card only while this is defined. */
 export function usePinnedGoal(today: CalendarDate): GoalView | undefined {
   return useLiveQuery(GOAL_TABLES, (db) => readPinnedGoal(db, today), [today]);
@@ -306,6 +325,11 @@ export function addGoal(fields: GoalFields, today: CalendarDate): string {
       countsFrom: values.countsFrom ?? defaultCountsFrom(cycles, today),
       sortOrder: queries.nextGoalSortOrder(tx, ledgerId),
     });
+    // Already at the target when created (a big starting amount, or an early first
+    // cycle): there's nothing to tell, so it's marked as told.
+    if (readGoal(tx, id, today)?.progress.reached) {
+      mutations.updateGoal(tx, id, { targetReachedAt: new Date() });
+    }
   });
   return id;
 }
@@ -362,6 +386,28 @@ export function markGoalAchieved(id: string, at: Date = new Date()): void {
     const goal = liveGoal(tx, id);
     if (!goal.achievedAt) mutations.updateGoal(tx, id, { achievedAt: at });
     unpinIfPinned(tx, id);
+  });
+}
+
+/**
+ * Records that these goals reached their target and the user was told (a notification, or
+ * the celebration on the goal's screen), so it's told once per goal. Goals already marked,
+ * deleted or of another ledger are skipped.
+ */
+export function markGoalsTargetReached(
+  ids: readonly string[],
+  at: Date = new Date(),
+): void {
+  if (ids.length === 0) return;
+  write(["goals"], (tx) => {
+    const { ledgerId } = getSession(tx);
+    for (const id of ids) {
+      const goal = queries.getGoal(tx, id);
+      if (!goal || goal.deletedAt || goal.ledgerId !== ledgerId) continue;
+      if (!goal.targetReachedAt) {
+        mutations.updateGoal(tx, id, { targetReachedAt: at });
+      }
+    }
   });
 }
 

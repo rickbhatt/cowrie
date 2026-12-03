@@ -4,11 +4,13 @@ import {
   achievedGoalCaption,
   deleteGoalTitle,
   GOAL_ICON_CHOICES,
+  goalAchievedMessage,
   goalAddedMessage,
   goalAmount,
   goalCardLabel,
   goalDeletedMessage,
   goalPercent,
+  goalReachedNotice,
   goalSectionLabel,
   goalStatus,
   goalsRowCaption,
@@ -27,7 +29,9 @@ function view(overrides: {
 }): StatusInput {
   return {
     goal: { targetDate: overrides.targetDate ?? null },
-    progress: { reached: overrides.reached ?? false } as StatusInput["progress"],
+    progress: {
+      reached: overrides.reached ?? false,
+    } as StatusInput["progress"],
     track: overrides.track ?? null,
     finish: overrides.finish ?? null,
   };
@@ -113,7 +117,9 @@ describe("goal card copy", () => {
 describe("goalStatus", () => {
   it("says the target is reached before anything else", () => {
     expect(
-      goalStatus(view({ reached: true, targetDate: "2027-01-01", track: "behind" })),
+      goalStatus(
+        view({ reached: true, targetDate: "2027-01-01", track: "behind" }),
+      ),
     ).toEqual({ label: "Target reached", tone: "success" });
   });
 
@@ -122,7 +128,10 @@ describe("goalStatus", () => {
       goalStatus(view({ targetDate: "2027-04-30", track }));
     expect(dated("on-track")).toEqual({ label: "On track", tone: "success" });
     expect(dated("behind")).toEqual({ label: "Behind", tone: "warning" });
-    expect(dated("reached")).toEqual({ label: "Target reached", tone: "success" });
+    expect(dated("reached")).toEqual({
+      label: "Target reached",
+      tone: "success",
+    });
     expect(dated("unknown")).toEqual({
       label: "Not enough data yet",
       tone: "neutral",
@@ -160,6 +169,34 @@ describe("Settings row and messages", () => {
     expect(goalAddedMessage("  New phone ")).toBe("New phone added");
     expect(goalDeletedMessage("Emergency fund")).toBe("Emergency fund deleted");
     expect(deleteGoalTitle("Emergency fund")).toBe("Delete Emergency fund?");
+    expect(goalAchievedMessage("New phone")).toBe(
+      "New phone moved to Achieved",
+    );
+  });
+});
+
+describe("goalReachedNotice", () => {
+  const phone = { id: "p", name: "New phone", targetPaise: 80_000_00 };
+  const bike = { id: "b", name: "Bike", targetPaise: 1_20_000_00 };
+  const car = { id: "c", name: "Car", targetPaise: 5_00_000_00 };
+
+  it("names one goal's target and opens that goal", () => {
+    expect(goalReachedNotice([phone])).toEqual({
+      title: "Goal reached",
+      body: "New phone reached its ₹80,000 target.",
+      url: "/goals/p",
+    });
+  });
+
+  it("lists several goals in one notification that opens Goals", () => {
+    expect(goalReachedNotice([phone, bike])).toEqual({
+      title: "Goals reached",
+      body: "New phone and Bike reached their targets.",
+      url: "/goals",
+    });
+    expect(goalReachedNotice([phone, bike, car]).body).toBe(
+      "New phone, Bike and Car reached their targets.",
+    );
   });
 });
 

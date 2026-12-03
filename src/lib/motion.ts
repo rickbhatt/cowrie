@@ -34,6 +34,21 @@ export function collapseOut(values: ExitAnimationsValues): LayoutAnimation {
   };
 }
 
+/**
+ * Exit animation for a card that leaves an absolutely positioned list (a goal marked
+ * achieved): it fades and shrinks a little while the cards below spring up into its place.
+ */
+export function foldOut(): LayoutAnimation {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: {
+      opacity: withTiming(0, { duration: COLLAPSE_MS }),
+      transform: [{ scale: withTiming(0.94, { duration: COLLAPSE_MS }) }],
+    },
+  };
+}
+
 /** Summary amounts count up over this long (canvas: 600 ms, ease-out). */
 export const COUNT_UP_MS = 600;
 

@@ -1,5 +1,6 @@
 import { PortalHost } from "@rn-primitives/portal";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -13,6 +14,7 @@ import GoalDetailScreen from "@/app/goals/[id]";
 import {
   addExpense,
   addGoal,
+  addGoalEntry,
   addIncome,
   getGoal,
   getGoals,
@@ -25,6 +27,8 @@ import {
   updateGoal,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
+import { useConfettiStore } from "@/stores/confetti.store";
+import { useGoalFocusStore } from "@/stores/goal-focus.store";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
 const mockToday = "2026-11-16";
@@ -42,6 +46,11 @@ jest.mock("expo-router", () => ({
   }),
   useLocalSearchParams: () => mockParams,
   useScrollToTop: () => {},
+  // The screen is always in front here: run the focus effect like a plain effect.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest
+      .requireActual<typeof import("react")>("react")
+      .useEffect(effect, [effect]),
 }));
 
 jest.mock("expo-constants", () => ({
@@ -433,6 +442,55 @@ describe("Goal detail", () => {
     expect(
       screen.getByText("You've saved ₹25,000 a cycle on average."),
     ).toBeOnTheScreen();
+  });
+
+  it("offers Mark as achieved once the target is reached, then moves the goal to Achieved", async () => {
+    const id = await phoneGoal();
+    updateGoal(id, { targetPaise: 30_000_00 });
+    await renderGoal(id);
+
+    expect(screen.getByText("116%")).toBeOnTheScreen();
+    expect(screen.getByText("₹5,000 over target")).toBeOnTheScreen();
+    expect(screen.getByText("You've reached it!")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Done with it? Marking it moves the goal to Achieved, and new cycles stop counting toward it.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Target reached")).toBeNull();
+
+    jest.useFakeTimers();
+    try {
+      await fireEvent.press(screen.getByText("Mark as achieved"));
+      expect(mockBack).toHaveBeenCalled();
+      // Marked once the screen has gone, so the list shows the card leave.
+      expect(getGoal(id, mockToday)?.achievedOn).toBeNull();
+      await act(async () => jest.advanceTimersByTime(400));
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(getGoal(id, mockToday)?.goal.achievedAt).toBeInstanceOf(Date);
+    expect(useSnackbarStore.getState().current).toMatchObject({
+      message: "New phone moved to Achieved",
+      tone: "success",
+    });
+    expect(useConfettiStore.getState().burst?.hue).toBe(PHONE.color);
+  });
+
+  it("celebrates a target reached while the goal is open, as the goal on screen", async () => {
+    const id = await phoneGoal();
+    await renderGoal(id);
+    expect(useGoalFocusStore.getState().goalId).toBe(id);
+    expect(screen.queryByText("You've reached it!")).toBeNull();
+
+    await act(async () => {
+      addGoalEntry(id, { amountPaise: 45_000_00, date: mockToday });
+    });
+    expect(screen.getByText("100%")).toBeOnTheScreen();
+    // The block waits for anything covering the card to slide away, then plays.
+    expect(screen.queryByText("You've reached it!")).toBeNull();
+    expect(await screen.findByText("You've reached it!")).toBeOnTheScreen();
+    expect(screen.getByText("Mark as achieved")).toBeOnTheScreen();
   });
 
   it("hides Show on Home for an achieved goal", async () => {

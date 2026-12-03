@@ -27,6 +27,7 @@ export {
   useCycleInsights,
 } from "./cycle-insights";
 export { useCycleKeeper } from "./cycle-keeper";
+export { useGoalReachedKeeper } from "./goal-reached-keeper";
 export {
   getCycleHistory,
   getCycleList,
@@ -96,6 +97,7 @@ export {
   getGoals,
   getPinnedGoal,
   markGoalAchieved,
+  markGoalsTargetReached,
   pinGoal,
   reorderGoals,
   setGoalCycleAmount,
@@ -105,6 +107,7 @@ export {
   updateGoalEntry,
   useGoal,
   useGoals,
+  useNewlyReachedGoals,
   usePinnedGoal,
 } from "./goals";
 export {

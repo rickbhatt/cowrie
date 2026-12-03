@@ -1038,10 +1038,27 @@ export type TypeScaleVariant = keyof typeof TYPE_SCALE;
 /** A drag-to-reorder list's rows: id → slot, 0 at the top. */
 export type SortSlots = Record<string, number>;
 
+// ── lib/confetti ──────────────────────────────────────────────────────────────────────────
+
+/** One confetti piece: where it starts, how it moves and when (px, degrees, ms). */
+export type ConfettiPiece = {
+  key: number;
+  color: string;
+  round: boolean;
+  width: number;
+  height: number;
+  x: number;
+  drift: number;
+  sway: number;
+  spin: number;
+  delayMs: number;
+  fallMs: number;
+};
+
 // ── lib/haptics ───────────────────────────────────────────────────────────────────────────
 
 export type HapticFeedback =
-  "light" | "medium" | "heavy" | "selection" | "error";
+  "light" | "medium" | "heavy" | "selection" | "error" | "success";
 
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────
 
@@ -1090,6 +1107,17 @@ export type FilterCategory = {
 /** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
 export type ExpenseSheetPane =
   "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
+
+// ── components/goals/use-reached-celebration ──────────────────────────────────────────────
+
+/**
+ * The goal-reached celebration on the detail screen: `waiting` while a sheet still covers
+ * the card (the bar stays at `heldRatio`, the reached block stays hidden), then `playing`.
+ */
+export type GoalCelebration = {
+  phase: "idle" | "waiting" | "playing";
+  heldRatio: number;
+};
 
 // ── components/goals/goal-sheet ───────────────────────────────────────────────────────────
 
@@ -1142,6 +1170,9 @@ export type GoalMoneyKind = "add" | "take";
 
 /** The status under an active goal's bar: "On track", "~6 cycles · Apr 2027". */
 export type GoalStatus = { label: string; tone: BadgeTone };
+
+/** The goal-reached notification: its text, and the route a tap opens. */
+export type GoalReachedNotice = { title: string; body: string; url: string };
 
 // ── components/home/labels ────────────────────────────────────────────────────────────────
 

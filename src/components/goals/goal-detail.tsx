@@ -1,4 +1,15 @@
+import { useEffect } from "react";
 import { View } from "react-native";
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { Button, StyledPressableOpacity } from "@/components/ui/button";
@@ -10,9 +21,15 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
+import { CLAMPED_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
-import type { GoalAmountTone, GoalHistoryRow, GoalView } from "@/types";
+import type {
+  GoalAmountTone,
+  GoalCelebration,
+  GoalHistoryRow,
+  GoalView,
+} from "@/types";
 
 import {
   GOAL_HISTORY_HINT,
@@ -22,7 +39,19 @@ import {
   historyRowLabel,
   pinCaption,
 } from "./detail-labels";
-import { goalAmount, goalPercent, goalStatus } from "./labels";
+import {
+  GOAL_REACHED_HINT,
+  GOAL_REACHED_TITLE,
+  goalAmount,
+  goalPercent,
+  goalStatus,
+} from "./labels";
+
+/** Celebration timing (canvas Goals motion): the bar fills, the % pops, the block fades in. */
+const POP_DELAY_MS = 250;
+const POP_UP_MS = 160;
+const REACHED_FADE_DELAY_MS = 450;
+const REACHED_FADE_MS = 250;
 
 const AMOUNT_TONE: Record<GoalAmountTone, string> = {
   default: "text-foreground",
@@ -58,17 +87,108 @@ export function GoalHeading({ view }: { view: GoalView }) {
 }
 
 /**
- * Saved, the percent, a bar in the goal's hue, "of ₹1,50,000" and what's left (or how far
- * past the target it is), then the status (On track, Behind, "~6 cycles · Apr 2027"), what
- * to save per cycle to reach the target date, and the average savings.
+ * An active goal at or past its target (canvas Goal detail · Target reached): "You've
+ * reached it!", what marking it does, and Mark as achieved. Fades in after the celebration.
  */
-export function GoalProgressCard({ view }: { view: GoalView }) {
+function ReachedBlock({
+  celebrate,
+  onMarkAchieved,
+}: {
+  celebrate: boolean;
+  onMarkAchieved: () => void;
+}) {
+  return (
+    <Animated.View
+      entering={
+        celebrate
+          ? FadeIn.delay(REACHED_FADE_DELAY_MS)
+              .duration(REACHED_FADE_MS)
+              .reduceMotion(ReduceMotion.System)
+          : undefined
+      }
+      className="gap-2.5"
+    >
+      <View className="flex-row items-center gap-2.5">
+        <View className="size-8 items-center justify-center rounded-[10px] border-[1.5px] border-ink bg-snackbar-success">
+          <DynamicIcon {...ICONS.check} size={18} className="text-white" />
+        </View>
+        <Text role="heading" className="shrink text-base font-extrabold">
+          {GOAL_REACHED_TITLE}
+        </Text>
+      </View>
+      <Text className="text-[13px] leading-[19px] font-semibold text-muted-foreground">
+        {GOAL_REACHED_HINT}
+      </Text>
+      <Button size="action" onPress={onMarkAchieved}>
+        Mark as achieved
+      </Button>
+    </Animated.View>
+  );
+}
+
+/** The big percent; pops (1 → 1.15 → 1) once the bar has filled when `celebrate` turns on. */
+function PercentLabel({
+  percent,
+  celebrate,
+}: {
+  percent: string;
+  celebrate: boolean;
+}) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (!celebrate) return;
+    scale.set(
+      withDelay(
+        POP_DELAY_MS,
+        withSequence(
+          withTiming(1.15, { duration: POP_UP_MS }),
+          withSpring(1, CLAMPED_SPRING),
+        ),
+      ),
+    );
+  }, [celebrate, scale]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+  return (
+    // Grows from its baseline corner, so it stays clear of the card's edge.
+    <Animated.View style={[{ transformOrigin: "right bottom" }, style]}>
+      <Text className="pb-0.5 text-[30px] leading-[30px] font-extrabold tracking-[-1px] tabular-nums">
+        {percent}
+      </Text>
+    </Animated.View>
+  );
+}
+
+/**
+ * Saved, the percent, a bar in the goal's hue, "of ₹1,50,000" and what's left (or how far
+ * past the target it is). Below: for an active goal that has reached its target, the
+ * reached block with Mark as achieved; otherwise the status (On track, Behind, "~6 cycles ·
+ * Apr 2027"), what to save per cycle to reach the target date, and the average savings.
+ * `celebration` plays the reached motion (the target was just reached on this screen).
+ */
+export function GoalProgressCard({
+  view,
+  celebration,
+  onMarkAchieved,
+}: {
+  view: GoalView;
+  celebration?: GoalCelebration;
+  onMarkAchieved: () => void;
+}) {
+  const waiting = celebration?.phase === "waiting";
+  const celebrate = celebration?.phase === "playing";
   const { goal, progress } = view;
   const { solid } = useCategoryColor(goal.color);
   const percent = goalPercent(progress.ratio);
   const saved = goalAmount(progress.savedPaise);
   const left = goalLeftLabel(progress.savedPaise, progress.targetPaise);
-  const status = view.achievedOn ? null : goalStatus(view);
+  // Held back until the celebration plays, so it appears with the motion.
+  const reached = !view.achievedOn && progress.reached && !waiting;
+  const status =
+    view.achievedOn || (progress.reached && !view.achievedOn)
+      ? null
+      : goalStatus(view);
   const lines = goalPlanLines(view);
   return (
     <Card variant="elevated" className="gap-3.5">
@@ -90,13 +210,11 @@ export function GoalProgressCard({ view }: { view: GoalView }) {
               {saved}
             </Text>
           </View>
-          <Text className="pb-0.5 text-[30px] leading-[30px] font-extrabold tracking-[-1px] tabular-nums">
-            {percent}
-          </Text>
+          <PercentLabel percent={percent} celebrate={celebrate} />
         </View>
         <ProgressBar
           size="goalHero"
-          value={progress.ratio ?? 0}
+          value={waiting ? celebration.heldRatio : (progress.ratio ?? 0)}
           fillColor={solid}
         />
         <View className="flex-row justify-between gap-2.5">
@@ -113,6 +231,12 @@ export function GoalProgressCard({ view }: { view: GoalView }) {
           </Text>
         </View>
       </View>
+      {reached ? (
+        <>
+          <View className="h-px bg-hairline" />
+          <ReachedBlock celebrate={celebrate} onMarkAchieved={onMarkAchieved} />
+        </>
+      ) : null}
       {status ? (
         <>
           <View className="h-px bg-hairline" />

@@ -17,6 +17,7 @@ import {
   getGoals,
   getPinnedGoal,
   markGoalAchieved,
+  markGoalsTargetReached,
   pinGoal,
   reorderGoals,
   setGoalCycleAmount,
@@ -26,6 +27,7 @@ import {
   updateGoalEntry,
   useGoal,
   useGoals,
+  useNewlyReachedGoals,
   usePinnedGoal,
 } from "./goals";
 import { addIncome } from "./incomes";
@@ -405,6 +407,71 @@ describe("projections", () => {
 
     updateGoal(id, { targetDate: null });
     expect(view(id)).toMatchObject({ plan: null, track: null });
+  });
+});
+
+describe("target reached", () => {
+  const target = (id: string) => view(id).goal.targetReachedAt;
+
+  it("a goal created at or past its target is already marked, one under it isn't", async () => {
+    await setup();
+    const rich = addGoal(fields({ startingPaise: 1_00_000_00 }), TODAY);
+    const byCycles = addGoal(
+      fields({ countsFrom: AUG, targetPaise: 30_000_00 }),
+      TODAY,
+    );
+    const under = addGoal(fields({ countsFrom: AUG }), TODAY);
+    expect(target(rich)).toBeInstanceOf(Date);
+    expect(target(byCycles)).toBeInstanceOf(Date);
+    expect(target(under)).toBeNull();
+  });
+
+  it("marks each live goal once, keeping the first time", async () => {
+    await setup();
+    const id = addGoal(fields(), TODAY);
+    const first = new Date(2026, 10, 1, 12);
+    markGoalsTargetReached([id], first);
+    markGoalsTargetReached([id], new Date(2026, 10, 5, 12));
+    expect(target(id)).toEqual(first);
+
+    markGoalsTargetReached([]); // nothing to do
+    markGoalsTargetReached(["missing"]); // unknown ids are skipped
+    deleteGoal(id);
+    expect(() => markGoalsTargetReached([id])).not.toThrow();
+  });
+
+  it("useNewlyReachedGoals lists active goals that reached the target until they're marked", async () => {
+    await setup();
+    const id = addGoal(
+      fields({ countsFrom: AUG, targetPaise: 50_000_00 }),
+      TODAY,
+    );
+    const achieved = addGoal(
+      fields({ countsFrom: AUG, targetPaise: 40_000_00 }),
+      TODAY,
+    );
+    markGoalAchieved(achieved);
+    const { result } = await renderHook(() => useNewlyReachedGoals(TODAY));
+    expect(result.current).toEqual([]);
+
+    // ₹30,000 from Aug's cycle + ₹20,000 added: both reach their targets.
+    let deposit = "";
+    await act(async () => {
+      deposit = addGoalEntry(id, { amountPaise: 20_000_00, date: TODAY });
+      addGoalEntry(achieved, { amountPaise: 20_000_00, date: TODAY });
+    });
+    expect(result.current.map((v) => v.goal.id)).toEqual([id]);
+
+    await act(async () => markGoalsTargetReached([id]));
+    expect(result.current).toEqual([]);
+
+    // Dropping under the target and reaching it again isn't news.
+    await act(async () => deleteGoalEntry(deposit));
+    await act(async () => {
+      addGoalEntry(id, { amountPaise: 25_000_00, date: TODAY });
+    });
+    expect(view(id).progress.reached).toBe(true);
+    expect(result.current).toEqual([]);
   });
 });
 

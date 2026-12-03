@@ -13,6 +13,7 @@ import type {
   CalendarDate,
   CategoryColor,
   CategoryIcon,
+  GoalReachedNotice,
   GoalStatus,
   GoalView,
   Paise,
@@ -111,7 +112,8 @@ export function goalStatus(
     goal: { targetDate: CalendarDate | null };
   },
 ): GoalStatus | null {
-  if (view.progress.reached) return { label: "Target reached", tone: "success" };
+  if (view.progress.reached)
+    return { label: "Target reached", tone: "success" };
   if (view.goal.targetDate) {
     switch (view.track) {
       case "on-track":
@@ -191,6 +193,44 @@ export function goalCardLabel(parts: {
 /** The snackbar after adding one: "New phone added". */
 export function goalAddedMessage(name: string): string {
   return `${name.trim()} added`;
+}
+
+/** The snackbar after "Mark as achieved": "New phone moved to Achieved". */
+export function goalAchievedMessage(name: string): string {
+  return `${name} moved to Achieved`;
+}
+
+/** The reached block on a goal's detail screen (canvas Goal detail · Target reached). */
+export const GOAL_REACHED_TITLE = "You've reached it!";
+export const GOAL_REACHED_HINT =
+  "Done with it? Marking it moves the goal to Achieved, and new cycles stop counting toward it.";
+
+/** "New phone", "New phone and Bike", "New phone, Bike and Car". */
+function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The notification when goals reach their target: one goal names its target and opens the
+ * goal; several share one notification that opens Goals.
+ */
+export function goalReachedNotice(
+  goals: readonly { id: string; name: string; targetPaise: Paise }[],
+): GoalReachedNotice {
+  if (goals.length === 1) {
+    const [goal] = goals;
+    return {
+      title: "Goal reached",
+      body: `${goal.name} reached its ${goalAmount(goal.targetPaise)} target.`,
+      url: `/goals/${goal.id}`,
+    };
+  }
+  return {
+    title: "Goals reached",
+    body: `${joinNames(goals.map((goal) => goal.name))} reached their targets.`,
+    url: "/goals",
+  };
 }
 
 /** The snackbar after deleting one: "Emergency fund deleted". */

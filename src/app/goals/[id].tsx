@@ -14,10 +14,13 @@ import {
 } from "@/components/goals/goal-detail";
 import { GoalMoneySheet } from "@/components/goals/goal-money-sheet";
 import { GoalSheet } from "@/components/goals/goal-sheet";
+import { goalAchievedMessage } from "@/components/goals/labels";
+import { useReachedCelebration } from "@/components/goals/use-reached-celebration";
 import { BackButton } from "@/components/income/income-list";
 import { StyledPressableScale } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
+  markGoalAchieved,
   pinGoal,
   unpinGoal,
   useGoal,
@@ -25,11 +28,18 @@ import {
   useToday,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
+import { celebrateWithConfetti } from "@/stores/confetti.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
 import type { GoalEntry, GoalHistoryRow } from "@/types";
 
 type CycleRow = Extract<GoalHistoryRow, { kind: "cycle" }>;
+
+/**
+ * Mark as achieved goes back first and marks the goal once the screen has gone, so the
+ * card visibly folds out of the list behind it as confetti falls and the snackbar rises.
+ */
+const MARK_AFTER_BACK_MS = 400;
 
 /** The header's Edit button: a 44 outlined square, like Back. */
 function EditButton({ onPress }: { onPress: () => void }) {
@@ -52,7 +62,8 @@ function EditButton({ onPress }: { onPress: () => void }) {
  * One goal (canvas Goal detail), opened from the Goals list: what's saved against the
  * target, Show on Home, and its History. A finished cycle opens its amount for this goal; a
  * deposit or withdrawal opens it to edit; "+ Add money" adds one. Edit opens the goal sheet,
- * whose Delete brings the user back to Goals.
+ * whose Delete brings the user back to Goals. Once the target is reached, Mark as achieved
+ * moves the goal to Achieved; reaching it while this screen is open plays the celebration.
  */
 export default function GoalDetailScreen() {
   const router = useRouter();
@@ -70,6 +81,11 @@ export default function GoalDetailScreen() {
   // Deleting the goal from the sheet leaves this screen; until it's gone, keep it blank
   // rather than flash "Goal not found".
   const [deleted, setDeleted] = useState(false);
+  const [marking, setMarking] = useState(false);
+  const celebration = useReachedCelebration(
+    view,
+    editing || cycleOpen || moneyOpen,
+  );
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -84,6 +100,23 @@ export default function GoalDetailScreen() {
     } catch {
       showSnackbar({ message: "Couldn't change Home", tone: "error" });
     }
+  };
+
+  const markAchieved = () => {
+    if (!view || marking) return;
+    setMarking(true);
+    const { id: goalId, name, color } = view.goal;
+    goBack();
+    setTimeout(() => {
+      try {
+        markGoalAchieved(goalId);
+        triggerHaptic("success");
+        celebrateWithConfetti(color);
+        showSnackbar({ message: goalAchievedMessage(name), tone: "success" });
+      } catch {
+        showSnackbar({ message: "Couldn't mark the goal", tone: "error" });
+      }
+    }, MARK_AFTER_BACK_MS);
   };
 
   const openRow = (row: GoalHistoryRow) => {
@@ -131,7 +164,11 @@ export default function GoalDetailScreen() {
         {view ? (
           <>
             <GoalHeading view={view} />
-            <GoalProgressCard view={view} />
+            <GoalProgressCard
+              view={view}
+              celebration={celebration}
+              onMarkAchieved={markAchieved}
+            />
             {view.achievedOn ? null : (
               <PinRow
                 view={view}
