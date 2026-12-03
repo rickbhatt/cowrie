@@ -110,7 +110,7 @@ export function FirstCycleScreen() {
           </Text>
           <Text className="text-[15px] leading-[22px] text-muted-foreground">
             Pick the dates your income covers. Each new cycle repeats this
-            range. You can move this cycle&apos;s end date later in Settings ›
+            range. You can move this cycle&apos;s end date later in Manage ›
             Cycle.
           </Text>
         </View>

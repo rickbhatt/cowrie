@@ -1,5 +1,5 @@
 /*
- * Copy and choices for Settings › Categories (the list and the category sheet), as pure
+ * Copy and choices for Manage › Categories (the list and the category sheet), as pure
  * functions so every state is unit-tested.
  */
 import { findCategoryByName } from "@/domain/categories";

@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { THEME_LABELS } from "@/components/settings/labels";
 import {
   RadioRow,
+  SETTINGS_HREF,
   SettingsFootnote,
   SettingsPage,
 } from "@/components/settings/settings-parts";
@@ -16,7 +17,7 @@ const THEMES = ["system", "light", "dark"] as const;
 export default function AppearanceSettings() {
   const theme = useThemePreference();
   return (
-    <SettingsPage title="Appearance">
+    <SettingsPage title="Appearance" backTo={SETTINGS_HREF}>
       <ListSectionLabel>Theme</ListSectionLabel>
       <Card
         variant="list"

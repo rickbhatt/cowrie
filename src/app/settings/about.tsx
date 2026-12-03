@@ -3,7 +3,10 @@ import { Image } from "expo-image";
 import { View } from "react-native";
 
 import { versionLabel } from "@/components/settings/labels";
-import { SettingsPage } from "@/components/settings/settings-parts";
+import {
+  SETTINGS_HREF,
+  SettingsPage,
+} from "@/components/settings/settings-parts";
 import { Card } from "@/components/ui/card";
 import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
@@ -13,7 +16,7 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
 /** Settings → About: what the app is, its version, and where the data lives. */
 export default function AboutSettings() {
   return (
-    <SettingsPage title="About">
+    <SettingsPage title="About" backTo={SETTINGS_HREF}>
       <View className="items-center gap-2 py-4">
         <Image
           source={require("@/assets/images/cowrie_logo.png")}

@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import Settings from "@/app/(tabs)/settings";
+import Manage from "@/app/(tabs)/manage";
 import GoalsScreen from "@/app/goals";
 import GoalDetailScreen from "@/app/goals/[id]";
 import {
@@ -688,10 +688,10 @@ describe("Goal detail", () => {
   });
 });
 
-describe("Settings › Goals", () => {
+describe("Manage › Goals", () => {
   it("sums up the goals and opens the list", async () => {
     await setup();
-    await renderScreen(Settings);
+    await renderScreen(Manage);
     expect(screen.getByText("No goals yet")).toBeOnTheScreen();
     await fireEvent.press(screen.getByText("Goals"));
     expect(mockNavigate).toHaveBeenLastCalledWith("/goals");
@@ -701,7 +701,7 @@ describe("Settings › Goals", () => {
     await setup();
     addGoal(PHONE, mockToday);
     markGoalAchieved(addGoal(PHONE, mockToday));
-    await renderScreen(Settings);
+    await renderScreen(Manage);
     expect(screen.getByText("1 active · 1 achieved")).toBeOnTheScreen();
   });
 });

@@ -5,7 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { BackButton } from "@/components/income/income-list";
-import { StyledPressableOpacity } from "@/components/ui/button";
+import {
+  StyledPressableOpacity,
+  StyledPressableScale,
+} from "@/components/ui/button";
 import { HardPressable } from "@/components/ui/hard-pressable";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
@@ -15,8 +18,11 @@ import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
 import type { AppIcon, CategoryColor } from "@/types";
 
+/** The Settings screen, opened from the gear on Manage. */
+export const SETTINGS_HREF = "/manage/settings" as Href;
+
 /**
- * A Settings hub row: a tinted icon tile, the section's name with a one-line summary under
+ * A Manage or Settings list row: a tinted icon tile, the section's name with a one-line summary under
  * it (or a value on the right), and a chevron. Opens the section's screen; without the
  * chevron it runs an action instead.
  */
@@ -69,7 +75,7 @@ export function SettingsFootnote({ children }: { children: string }) {
 }
 
 /**
- * A Settings sub-screen: Back, the centred title (as on Income and Cycle history), an
+ * A Manage or Settings sub-screen: Back, the centred title (as on Income and Cycle history), an
  * optional 44 px action on the right (Categories' Add), and a scrolling column of sections.
  */
 export function SettingsPage({
@@ -82,6 +88,7 @@ export function SettingsPage({
   scrollEnabled = true,
   header,
   footer,
+  backTo = "/manage" as Href,
 }: {
   title: string;
   /** Sits right after the title, centred with it (Goals' (i)). */
@@ -98,12 +105,14 @@ export function SettingsPage({
   header?: ReactNode;
   /** Pinned under the scrolling column, to the screen's bottom edge (Goals' Delete bar). */
   footer?: ReactNode;
+  /** Where Back goes when there's no screen to return to: Manage, or Settings for its rows. */
+  backTo?: Href;
 }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/settings" as Href);
+    else router.replace(backTo);
   };
   return (
     <View className="flex-1 bg-background">
@@ -140,6 +149,23 @@ export function SettingsPage({
         style={{ height: top }}
       />
     </View>
+  );
+}
+
+/** The gear on Manage's header: a 44 px white square with an ink edge, opening Settings. */
+export function SettingsButton({ onPress }: { onPress: () => void }) {
+  return (
+    <StyledPressableScale
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
+      onPress={() => {
+        triggerHaptic("light");
+        onPress();
+      }}
+      className="size-11 items-center justify-center rounded-icon-button border-[1.5px] border-ink bg-card"
+    >
+      <DynamicIcon {...ICONS.settings} size={21} className="text-foreground" />
+    </StyledPressableScale>
   );
 }
 

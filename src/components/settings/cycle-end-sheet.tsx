@@ -29,7 +29,7 @@ type Shown = {
 };
 
 /**
- * Cycle end date (Settings › Cycle). Picks the current cycle's end with the system date
+ * Cycle end date (Manage › Cycle). Picks the current cycle's end with the system date
  * picker, from yesterday (or the cycle's start, if later) with no upper limit, and previews
  * the result: this cycle with its new end and the next cycle repeating the new range. Ending
  * yesterday starts a new cycle today that repeats the range from before.

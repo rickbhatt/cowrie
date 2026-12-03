@@ -1,5 +1,5 @@
 /*
- * Copy for Settings and its sub-screens, as pure functions so
+ * Copy for Manage, Settings and their sub-screens, as pure functions so
  * every state is unit-tested.
  */
 import { money } from "@/components/home/labels";

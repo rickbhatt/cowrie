@@ -43,15 +43,15 @@ const TAB_ICONS: Record<string, TabIcon> = {
     active: { family: "Ionicons", name: "bar-chart" },
     inactive: ICONS.insights,
   },
-  settings: {
-    active: { family: "Ionicons", name: "settings" },
-    inactive: ICONS.settings,
+  manage: {
+    active: { family: "Ionicons", name: "grid" },
+    inactive: ICONS.manage,
   },
 };
 
 /**
  * The app's tab bar (NB board "Tab bar (centre Add)"): Home · Expenses · [+] · Insights ·
- * Settings on a card-coloured bar with a 2 px ink top edge. The centre "+" is raised so it
+ * Manage on a card-coloured bar with a 2 px ink top edge. The centre "+" is raised so it
  * overlaps that edge. Pass it as the tabs navigator's `tabBar`; the
  * first two routes go left of the "+", the rest right.
  */

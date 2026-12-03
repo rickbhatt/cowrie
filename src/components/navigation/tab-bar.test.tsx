@@ -30,7 +30,7 @@ const ROUTES = [
   { key: "index-k", name: "index", title: "Home" },
   { key: "expenses-k", name: "expenses", title: "Expenses" },
   { key: "insights-k", name: "insights", title: "Insights" },
-  { key: "settings-k", name: "settings", title: "Settings" },
+  { key: "manage-k", name: "manage", title: "Manage" },
 ];
 
 function setup(index = 0, defaultPrevented = false) {
@@ -70,7 +70,7 @@ describe("TabBar", () => {
       "Home",
       "Expenses",
       "Insights",
-      "Settings",
+      "Manage",
     ]);
     expect(screen.getByRole("tab", { name: "Expenses" })).toBeSelected();
     expect(screen.getByRole("tab", { name: "Home" })).not.toBeSelected();
@@ -106,7 +106,7 @@ describe("TabBar", () => {
   it("doesn't navigate when a listener prevents the press", async () => {
     const { props, navigateToTab } = setup(0, true);
     await renderBar(props);
-    await fireEvent.press(screen.getByRole("tab", { name: "Settings" }));
+    await fireEvent.press(screen.getByRole("tab", { name: "Manage" }));
     expect(navigateToTab).not.toHaveBeenCalled();
   });
 });

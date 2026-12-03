@@ -623,7 +623,7 @@ export function ExpenseSheet() {
           />
           <IconRow value={newIcon} color={newColor} onChange={setNewIcon} />
           <Text className="text-xs font-semibold text-muted-foreground">
-            Change its colour later in Settings › Manage categories.
+            Change its colour later in Manage › Categories.
           </Text>
         </View>
       );

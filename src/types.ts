@@ -1081,7 +1081,7 @@ export type HapticFeedback =
 
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────
 
-/** Whose budget the sheet sets: one cycle's (Home, Settings › This cycle) or the default. */
+/** Whose budget the sheet sets: one cycle's (Home, Manage › Income & budget) or the default. */
 export type BudgetTarget =
   { kind: "cycle"; overview: CycleOverview } | { kind: "default" };
 
