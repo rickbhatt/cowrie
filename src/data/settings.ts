@@ -111,3 +111,20 @@ export function effectiveThemePreference(
 ): ThemePreference {
   return darkModeEnabled ? preference : "light";
 }
+
+/** Whether the "Cycle closed" goals notification is on (it is unless turned off). */
+export function readCycleCloseNotice(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.cycleCloseNoticeOff) !== "1";
+}
+
+/** Turns the "Cycle closed" goals notification on or off (the switch on Goals). */
+export function setCycleCloseNotice(enabled: boolean): void {
+  write(["settings"], (tx) => {
+    if (enabled) mutations.deleteSetting(tx, SETTING_KEYS.cycleCloseNoticeOff);
+    else mutations.setSetting(tx, SETTING_KEYS.cycleCloseNoticeOff, "1");
+  });
+}
+
+export function useCycleCloseNotice(): boolean {
+  return useLiveQuery(["settings"], readCycleCloseNotice, []);
+}

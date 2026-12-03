@@ -1,14 +1,14 @@
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 
-import type { GoalReachedNotice } from "@/types";
+import type { GoalNotice } from "@/types";
 
 import "./notifications";
 
 /*
- * The "Goal reached" notification. Permission is asked for the first time a goal reaches
- * its target, not on first launch; without it, nothing is shown. Best effort: a failure
- * never reaches the UI.
+ * The goals notifications ("Goal reached", "Cycle closed"), on one channel. Permission is
+ * asked the first time one is due, not on first launch; without it, nothing is shown. Best
+ * effort: a failure never reaches the UI.
  */
 
 const CHANNEL_ID = "goals";
@@ -25,9 +25,7 @@ async function ensureChannel(): Promise<void> {
 }
 
 /** Shows the notice, asking for permission first if it hasn't been asked yet. */
-export async function notifyGoalReached(
-  notice: GoalReachedNotice,
-): Promise<void> {
+export async function notifyGoals(notice: GoalNotice): Promise<void> {
   try {
     // Android 13+ only shows the permission prompt once a channel exists.
     await ensureChannel();
@@ -45,6 +43,6 @@ export async function notifyGoalReached(
       trigger: { channelId: CHANNEL_ID },
     });
   } catch (error) {
-    console.warn("Couldn't show the goal notification", error);
+    console.warn("Couldn't show the goals notification", error);
   }
 }

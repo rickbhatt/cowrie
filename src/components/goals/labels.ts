@@ -13,7 +13,9 @@ import type {
   CalendarDate,
   CategoryColor,
   CategoryIcon,
-  GoalReachedNotice,
+  ClosedCycleGoal,
+  CycleCloseSummary,
+  GoalNotice,
   GoalStatus,
   GoalTab,
   GoalView,
@@ -243,7 +245,7 @@ function joinNames(names: readonly string[]): string {
  */
 export function goalReachedNotice(
   goals: readonly { id: string; name: string; targetPaise: Paise }[],
-): GoalReachedNotice {
+): GoalNotice {
   if (goals.length === 1) {
     const [goal] = goals;
     return {
@@ -258,6 +260,34 @@ export function goalReachedNotice(
     url: "/goals",
   };
 }
+
+/**
+ * The notification when a cycle closes: "₹8,200 saved toward 3 goals." opening Goals, or
+ * with one goal, "₹8,200 saved toward New phone." opening that goal.
+ */
+export function cycleClosedNotice(
+  summary: CycleCloseSummary<ClosedCycleGoal>,
+): GoalNotice {
+  const { goals } = summary;
+  const amount = goalAmount(summary.savedPaise);
+  const [only] = goals;
+  return goals.length === 1
+    ? {
+        title: "Cycle closed",
+        body: `${amount} saved toward ${only.name}.`,
+        url: `/goals/${only.id}`,
+      }
+    : {
+        title: "Cycle closed",
+        body: `${amount} saved toward ${goalsNoun(goals.length)}.`,
+        url: "/goals",
+      };
+}
+
+/** The Goals switch for that notification, and the line under it. */
+export const CYCLE_CLOSE_NOTICE_TITLE = "Cycle-end summary";
+export const CYCLE_CLOSE_NOTICE_SUBTITLE =
+  "A notification with what each cycle saved";
 
 /** The snackbar after deleting one: "Emergency fund deleted". */
 export function goalDeletedMessage(name: string): string {

@@ -415,6 +415,14 @@ export type FinishProjection =
 /** Against the target date: "On track" / "Behind". `unknown` when there's no pace yet. */
 export type GoalTrack = "reached" | "on-track" | "behind" | "unknown";
 
+/** What a cycle that just finished saved toward goals (`cycleCloseSummary`). */
+export type CycleCloseSummary<G> = {
+  /** Income − spent; always above 0. */
+  savedPaise: Paise;
+  /** The active goals it counts toward, in the order given; never empty. */
+  goals: G[];
+};
+
 // ── domain/money ──────────────────────────────────────────────────────────────────────────
 
 /**
@@ -484,10 +492,15 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 // ── db/models/settings.models ─────────────────────────────────────────────────────────────
 
 export type SettingKey =
-  (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS] | PinnedGoalKey;
+  | (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS]
+  | PinnedGoalKey
+  | CycleCloseToldKey;
 
 /** The goal pinned to Home in one ledger (`pinnedGoalKey`). */
 export type PinnedGoalKey = `pinned_goal_id:${string}`;
+
+/** The last finished cycle told about in one ledger (`cycleCloseToldKey`). */
+export type CycleCloseToldKey = `cycle_close_told:${string}`;
 
 export type Setting = typeof settings.$inferSelect;
 
@@ -926,6 +939,16 @@ export type GoalRunningCycle = {
   savedSoFarPaise: Paise;
 };
 
+// ── data/cycle-close ──────────────────────────────────────────────────────────────────────
+
+/** A goal as the "Cycle closed" notification sees it. */
+export type ClosedCycleGoal = {
+  id: string;
+  name: string;
+  countsFrom: CalendarDate;
+  achievedOn: CalendarDate | null;
+};
+
 // ── data/incomes ──────────────────────────────────────────────────────────────────────────
 
 export type IncomeQuery = DateRange & DeletedOption;
@@ -1176,8 +1199,8 @@ export type GoalMoneyKind = "add" | "take";
 /** The status under an active goal's bar: "On track", "~6 cycles · Apr 2027". */
 export type GoalStatus = { label: string; tone: BadgeTone };
 
-/** The goal-reached notification: its text, and the route a tap opens. */
-export type GoalReachedNotice = { title: string; body: string; url: string };
+/** A goals notification (goal reached, cycle closed): its text, and the route a tap opens. */
+export type GoalNotice = { title: string; body: string; url: string };
 
 // ── components/home/labels ────────────────────────────────────────────────────────────────
 

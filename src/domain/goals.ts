@@ -23,6 +23,7 @@
 import type {
   CalendarDate,
   CountedCycle,
+  CycleCloseSummary,
   CycleRange,
   FinishProjection,
   GoalCycle,
@@ -48,6 +49,23 @@ export const MAX_PROJECTED_CYCLES = 600;
 /** What a finished cycle saved toward goals: income − spent, never below 0. */
 export function cycleSavings(cycle: GoalCycle): Paise {
   return Math.max(0, cycle.incomePaise - cycle.spentPaise);
+}
+
+/**
+ * What a cycle that just finished saved toward goals, for the "Cycle closed" notification:
+ * its savings and the active goals (not achieved) it counts toward. Null when there's
+ * nothing to tell: no income, nothing saved (overspent), or no active goal it counts toward.
+ * Overrides aren't applied: a cycle that just finished has none yet.
+ */
+export function cycleCloseSummary<
+  G extends { countsFrom: CalendarDate; achievedOn: CalendarDate | null },
+>(cycle: GoalCycle, goals: readonly G[]): CycleCloseSummary<G> | null {
+  const savedPaise = cycleSavings(cycle);
+  if (savedPaise <= 0) return null;
+  const counting = goals.filter(
+    (goal) => goal.achievedOn === null && cycle.startDate >= goal.countsFrom,
+  );
+  return counting.length > 0 ? { savedPaise, goals: counting } : null;
 }
 
 /**

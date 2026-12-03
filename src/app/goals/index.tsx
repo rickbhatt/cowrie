@@ -16,6 +16,8 @@ import {
 } from "@/components/goals/goals-info";
 import { selectedCountLabel } from "@/components/expenses/labels";
 import {
+  CYCLE_CLOSE_NOTICE_SUBTITLE,
+  CYCLE_CLOSE_NOTICE_TITLE,
   deleteGoalsDescription,
   deleteGoalsTitle,
   goalsDeletedMessage,
@@ -40,14 +42,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Card } from "@/components/ui/card";
+import { ListRow } from "@/components/ui/list-row";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectionBar, SelectModeHeader } from "@/components/ui/select-mode";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import {
   deleteGoals,
   getGoalsInfoSeen,
   markGoalsInfoSeen,
   reorderGoals,
+  setCycleCloseNotice,
+  useCycleCloseNotice,
   useGoals,
   useToday,
 } from "@/data";
@@ -65,12 +72,15 @@ import type { GoalTab, GoalView } from "@/types";
  * A long-press on an achieved goal starts select mode: the header becomes ✕ · "2 selected" ·
  * Select all, a bar with Delete pins to the bottom, and Delete confirms before removing them.
  * Unselecting the last one, ✕, Android back or switching tabs leaves it.
+ *
+ * Under the active goals, a switch turns the "Cycle closed" notification on or off.
  */
 export default function GoalsScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const today = useToday();
   const goals = useGoals(today);
+  const cycleCloseNotice = useCycleCloseNotice();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<GoalTab>("active");
@@ -229,6 +239,30 @@ export default function GoalsScreen() {
           ) : (
             <GoalTabEmpty tab="achieved" />
           )}
+          {tab === "active" ? (
+            <Card variant="list" className="mt-2">
+              <ListRow
+                title={CYCLE_CLOSE_NOTICE_TITLE}
+                subtitle={CYCLE_CLOSE_NOTICE_SUBTITLE}
+                className="pl-4"
+                trailing={
+                  <Switch
+                    checked={cycleCloseNotice}
+                    onCheckedChange={(on) => {
+                      try {
+                        setCycleCloseNotice(on);
+                      } catch {
+                        showSnackbar({
+                          message: "Couldn't save that",
+                          tone: "error",
+                        });
+                      }
+                    }}
+                  />
+                }
+              />
+            </Card>
+          ) : null}
         </>
       )}
 

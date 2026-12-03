@@ -4,6 +4,7 @@ import {
   MAX_PROJECTED_CYCLES,
   PACE_CYCLES,
   countedCycles,
+  cycleCloseSummary,
   cycleSavings,
   defaultCountsFrom,
   goalProgress,
@@ -56,6 +57,49 @@ describe("cycleSavings", () => {
 
   it("is 0 with no income", () => {
     expect(cycleSavings(OCT)).toBe(0);
+  });
+});
+
+describe("cycleCloseSummary", () => {
+  const named = (name: string, overrides: Partial<GoalInput> = {}) => ({
+    ...goal(overrides),
+    name,
+  });
+
+  it("gives the savings and the active goals the cycle counts toward, in order", () => {
+    const phone = named("Phone");
+    const bike = named("Bike", { countsFrom: AUG.startDate });
+    expect(cycleCloseSummary(AUG, [phone, bike])).toEqual({
+      savedPaise: 30_000_00,
+      goals: [phone, bike],
+    });
+  });
+
+  it("leaves out achieved goals and goals that start counting later", () => {
+    const phone = named("Phone");
+    const done = named("Done", { achievedOn: "2026-09-20" });
+    const later = named("Later", { countsFrom: "2026-09-14" });
+    expect(cycleCloseSummary(AUG, [done, phone, later])?.goals).toEqual([
+      phone,
+    ]);
+  });
+
+  it("is null with no income", () => {
+    expect(cycleCloseSummary(OCT, [named("Phone")])).toBeNull();
+  });
+
+  it("is null when nothing was saved (overspent)", () => {
+    expect(cycleCloseSummary(SEP, [named("Phone")])).toBeNull();
+  });
+
+  it("is null when it counts toward no active goal", () => {
+    expect(cycleCloseSummary(AUG, [])).toBeNull();
+    expect(
+      cycleCloseSummary(AUG, [named("Done", { achievedOn: "2026-09-01" })]),
+    ).toBeNull();
+    expect(
+      cycleCloseSummary(AUG, [named("Later", { countsFrom: "2026-09-14" })]),
+    ).toBeNull();
   });
 });
 

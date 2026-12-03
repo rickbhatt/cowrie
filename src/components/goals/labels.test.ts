@@ -2,6 +2,7 @@ import { CATEGORY_COLOR_KEYS } from "@/theme";
 
 import {
   achievedGoalCaption,
+  cycleClosedNotice,
   DELETE_GOAL_DESCRIPTION,
   deleteGoalsDescription,
   deleteGoalsTitle,
@@ -195,6 +196,41 @@ describe("Settings row and messages", () => {
     );
     expect(goalsDeletedMessage(["Goa", "Phone"])).toBe("2 goals deleted");
     expect(goalsDeletedMessage(["Goa"])).toBe("Goa deleted");
+  });
+});
+
+describe("cycleClosedNotice", () => {
+  const goal = (id: string, name: string) => ({
+    id,
+    name,
+    countsFrom: "2026-11-14",
+    achievedOn: null,
+  });
+
+  it("names the one goal and opens it", () => {
+    expect(
+      cycleClosedNotice({
+        savedPaise: 8_200_00,
+        goals: [goal("p", "New phone")],
+      }),
+    ).toEqual({
+      title: "Cycle closed",
+      body: "₹8,200 saved toward New phone.",
+      url: "/goals/p",
+    });
+  });
+
+  it("counts several goals and opens Goals", () => {
+    expect(
+      cycleClosedNotice({
+        savedPaise: 1_25_000_00,
+        goals: [goal("p", "New phone"), goal("b", "Bike"), goal("c", "Car")],
+      }),
+    ).toEqual({
+      title: "Cycle closed",
+      body: "₹1,25,000 saved toward 3 goals.",
+      url: "/goals",
+    });
   });
 });
 

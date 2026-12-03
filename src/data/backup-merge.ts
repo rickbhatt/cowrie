@@ -1,5 +1,6 @@
 import { newId } from "@/db/id";
 import {
+  cycleCloseToldKey,
   DRIVE_SETTING_KEYS,
   pinnedGoalKey,
   SETTING_KEYS,
@@ -171,7 +172,11 @@ export function mergeLiveData(restored: Db, live: Db): void {
     for (const setting of queries.listSettings(live)) {
       const own = setting.key as SettingKey;
       const key =
-        own === pinnedGoalKey(mine.ledgerId) ? pinnedGoalKey(to) : own;
+        own === pinnedGoalKey(mine.ledgerId)
+          ? pinnedGoalKey(to)
+          : own === cycleCloseToldKey(mine.ledgerId)
+            ? cycleCloseToldKey(to)
+            : own;
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }

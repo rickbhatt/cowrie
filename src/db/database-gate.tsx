@@ -3,7 +3,10 @@ import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { goalReachedNotice } from "@/components/goals/labels";
+import {
+  cycleClosedNotice,
+  goalReachedNotice,
+} from "@/components/goals/labels";
 import { Text } from "@/components/ui/text";
 import {
   effectiveThemePreference,
@@ -16,6 +19,7 @@ import {
   setDatabase,
   takeRestoreNotice,
   useAutoBackup,
+  useCycleCloseKeeper,
   useCycleKeeper,
   useDarkModeEnabled,
   useGoalReachedKeeper,
@@ -23,12 +27,16 @@ import {
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
 import { backupNotifier } from "@/lib/backup-notifications";
-import { notifyGoalReached } from "@/lib/goal-notifications";
+import { notifyGoals } from "@/lib/goal-notifications";
 import { googleDriveCloud } from "@/lib/google-drive";
 import { useGoalFocusStore } from "@/stores/goal-focus.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
-import type { GoalView } from "@/types";
+import type {
+  ClosedCycleGoal,
+  CycleCloseSummary,
+  GoalView,
+} from "@/types";
 
 import { deviceBackupFiles } from "./backup-files";
 import { db, expoDb } from "./client";
@@ -89,18 +97,24 @@ function notifyReached(views: GoalView[]) {
   const goals = views
     .filter((view) => view.goal.id !== onScreen)
     .map(({ goal }) => goal);
-  if (goals.length > 0) void notifyGoalReached(goalReachedNotice(goals));
+  if (goals.length > 0) void notifyGoals(goalReachedNotice(goals));
+}
+
+/** A cycle that just closed: what it saved toward goals. */
+function notifyClosed(summary: CycleCloseSummary<ClosedCycleGoal>) {
+  void notifyGoals(cycleClosedNotice(summary));
 }
 
 /**
  * Rendered once the database is ready: keeps cycle rows current as days pass, runs the
- * daily Drive auto backup check, tells about goals that reach their target, and keeps the
- * theme on the saved choice.
+ * daily Drive auto backup check, tells about goals that reach their target and about what a
+ * cycle that closed saved toward goals, and keeps the theme on the saved choice.
  */
 function Ready({ children }: { children: ReactNode }) {
   useCycleKeeper();
   useAutoBackup();
   useGoalReachedKeeper(notifyReached);
+  useCycleCloseKeeper(notifyClosed);
   useThemeSync();
   return children;
 }
