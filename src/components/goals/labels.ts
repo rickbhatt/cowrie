@@ -272,3 +272,26 @@ export function deleteGoalTitle(name: string): string {
 /** The delete confirmation's body (canvas Goals · dialogs). */
 export const DELETE_GOAL_DESCRIPTION =
   "The goal, its edited amounts and the money you added to it are removed. Your expenses and income stay as they are.";
+
+function goalsNoun(count: number): string {
+  return `${count} ${count === 1 ? "goal" : "goals"}`;
+}
+
+/** The bulk delete confirmation's title: "Delete 2 goals?", "Delete 1 goal?". */
+export function deleteGoalsTitle(count: number): string {
+  return `Delete ${goalsNoun(count)}?`;
+}
+
+/** Under it: what goes with the goals, and that expenses and income stay. */
+export function deleteGoalsDescription(count: number): string {
+  return count === 1
+    ? DELETE_GOAL_DESCRIPTION
+    : "The goals, their edited amounts and the money you added to them are removed. Your expenses and income stay as they are.";
+}
+
+/** The snackbar after a bulk delete: "2 goals deleted", or the one goal's name. */
+export function goalsDeletedMessage(names: readonly string[]): string {
+  return names.length === 1
+    ? goalDeletedMessage(names[0])
+    : `${goalsNoun(names.length)} deleted`;
+}

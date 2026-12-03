@@ -92,6 +92,7 @@ export {
   addGoalEntry,
   clearGoalCycleAmount,
   deleteGoal,
+  deleteGoals,
   deleteGoalEntry,
   getGoal,
   getGoals,

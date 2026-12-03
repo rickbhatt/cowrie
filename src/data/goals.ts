@@ -356,6 +356,21 @@ export function deleteGoal(id: string): void {
 }
 
 /**
+ * Soft-deletes several goals with their entries, all or none (a NotFoundError for any id
+ * that isn't a live goal), and unpins any of them. The screen confirms first; no Undo.
+ */
+export function deleteGoals(ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  write(["goals", "goal_entries", "settings"], (tx) => {
+    for (const id of ids) {
+      liveGoal(tx, id);
+      mutations.softDeleteGoal(tx, id);
+      unpinIfPinned(tx, id);
+    }
+  });
+}
+
+/**
  * Saves a new order: `ids` from top to bottom. Live goals left out follow in their current
  * order.
  */

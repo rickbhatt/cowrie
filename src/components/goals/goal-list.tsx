@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
+  LinearTransition,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
@@ -16,10 +17,16 @@ import { HardPressable } from "@/components/ui/hard-pressable";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { SelectCheck } from "@/components/ui/select-mode";
 import { Text } from "@/components/ui/text";
 import { moveItem } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
-import { CLAMPED_SPRING, foldOut } from "@/lib/motion";
+import {
+  CLAMPED_SPRING,
+  COLLAPSE_MS,
+  collapseOut,
+  foldOut,
+} from "@/lib/motion";
 import { moveSlot, orderOfSlots, slotsOf } from "@/lib/sortable";
 import { cn } from "@/lib/utils";
 import { ICONS, useCategoryColor } from "@/theme";
@@ -44,6 +51,8 @@ const GOAL_CARD_GAP = 14;
 const SLOT = GOAL_CARD_HEIGHT + GOAL_CARD_GAP;
 /** How long a press must last before the card lifts to be dragged. */
 const LIFT_AFTER_MS = 350;
+/** Achieved rows (and their card) moving into place after a delete, with the fold. */
+const SETTLE = LinearTransition.duration(COLLAPSE_MS);
 
 const STATUS_TEXT = {
   success: "text-success",
@@ -324,40 +333,92 @@ export function SortableGoalCards({
   );
 }
 
-/** Achieved goals (canvas "Achieved" card): tile, name, what it reached and when, a pill. */
+/**
+ * Achieved goals (canvas "Achieved" card): tile, name, what it reached and when, a pill. A
+ * tap opens the goal. A long-press starts select mode (medium haptic): every row shows a
+ * check circle and a tap selects or unselects it. Deleted rows fold away.
+ */
 export function AchievedGoals({
   goals,
+  selected,
   onPress,
+  onToggle,
 }: {
   goals: readonly GoalView[];
+  /** Selected goal ids; empty when not in select mode. */
+  selected: ReadonlySet<string>;
   onPress: (view: GoalView) => void;
+  /** Select or unselect the goal (a long-press, or a tap in select mode). */
+  onToggle: (view: GoalView) => void;
 }) {
+  const selecting = selected.size > 0;
   return (
-    <View className="rounded-list border-[1.5px] border-ink bg-card py-1">
-      {goals.map((view, index) => (
-        <View key={view.goal.id}>
-          {index > 0 ? <ListDivider className="ml-16" /> : null}
-          <ListRow
-            title={view.goal.name}
-            subtitle={
-              view.achievedOn
-                ? achievedGoalCaption(view.progress.savedPaise, view.achievedOn)
-                : undefined
-            }
-            leading={
-              <CategoryTile
-                color={view.goal.color}
-                icon={view.goal.icon}
-                size="row"
-              />
-            }
-            trailing={<Badge tone="success">Achieved</Badge>}
-            onPress={() => onPress(view)}
-            className="min-h-[52px]"
-          />
-        </View>
-      ))}
-    </View>
+    // The card's 4 px top/bottom padding moves into the first and last rows, so a selected
+    // row's tint reaches the card's rounded edge (inner curve: 16 px minus the border). The
+    // card and the rows left behind ease into place, so deleted rows fold inside the card
+    // instead of being clipped as it shrinks.
+    <Animated.View
+      layout={SETTLE}
+      className="overflow-hidden rounded-list border-[1.5px] border-ink bg-card"
+    >
+      {goals.map((view, index) => {
+        const first = index === 0;
+        const last = index === goals.length - 1;
+        const isSelected = selected.has(view.goal.id);
+        const caption = view.achievedOn
+          ? achievedGoalCaption(view.progress.savedPaise, view.achievedOn)
+          : undefined;
+        return (
+          <Animated.View
+            key={view.goal.id}
+            exiting={collapseOut}
+            layout={SETTLE}
+            className="overflow-hidden"
+          >
+            {first ? null : (
+              <ListDivider className={selecting ? "ml-[100px]" : "ml-16"} />
+            )}
+            <ListRow
+              title={view.goal.name}
+              subtitle={caption}
+              leading={
+                <>
+                  {selecting ? <SelectCheck checked={isSelected} /> : null}
+                  <CategoryTile
+                    color={view.goal.color}
+                    icon={view.goal.icon}
+                    size="row"
+                  />
+                </>
+              }
+              trailing={<Badge tone="success">Achieved</Badge>}
+              accessibilityLabel={
+                selecting
+                  ? [
+                      isSelected ? "Selected" : "Not selected",
+                      view.goal.name,
+                      caption,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")
+                  : undefined
+              }
+              onPress={() => (selecting ? onToggle(view) : onPress(view))}
+              onLongPress={() => {
+                triggerHaptic(selecting ? "selection" : "medium");
+                onToggle(view);
+              }}
+              className={cn(
+                "min-h-[52px]",
+                first && "rounded-t-[14.5px] pt-3.5",
+                last && "rounded-b-[14.5px] pb-3.5",
+                isSelected && "bg-selected-row",
+              )}
+            />
+          </Animated.View>
+        );
+      })}
+    </Animated.View>
   );
 }
 

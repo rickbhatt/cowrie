@@ -80,6 +80,8 @@ export function SettingsPage({
   titleAccessory,
   back = true,
   scrollEnabled = true,
+  header,
+  footer,
 }: {
   title: string;
   /** Sits right after the title, centred with it (Goals' (i)). */
@@ -92,6 +94,10 @@ export function SettingsPage({
   back?: boolean;
   /** Off while a row is being dragged. */
   scrollEnabled?: boolean;
+  /** Takes the place of Back · title · action (Goals' select mode). */
+  header?: ReactNode;
+  /** Pinned under the scrolling column, to the screen's bottom edge (Goals' Delete bar). */
+  footer?: ReactNode;
 }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -106,23 +112,28 @@ export function SettingsPage({
         contentContainerClassName={cn("gap-2 px-screen", className)}
         contentContainerStyle={{
           paddingTop: top + 4,
-          paddingBottom: bottom + 32,
+          paddingBottom: (footer ? 0 : bottom) + 32,
         }}
         showsVerticalScrollIndicator={false}
         scrollEnabled={scrollEnabled}
       >
-        <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
-          {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
-          <View className="flex-row items-center gap-1">
-            <Text role="heading" className="text-[17px] font-extrabold">
-              {title}
-            </Text>
-            {titleAccessory}
+        {header ? (
+          <View className="mb-1.5">{header}</View>
+        ) : (
+          <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
+            {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
+            <View className="flex-row items-center gap-1">
+              <Text role="heading" className="text-[17px] font-extrabold">
+                {title}
+              </Text>
+              {titleAccessory}
+            </View>
+            {action ?? <View className="w-11" />}
           </View>
-          {action ?? <View className="w-11" />}
-        </View>
+        )}
         {children}
       </ScrollView>
+      {footer}
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
       <View
         className="absolute inset-x-0 top-0 bg-background"

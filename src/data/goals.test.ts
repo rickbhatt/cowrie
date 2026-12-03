@@ -12,6 +12,7 @@ import {
   addGoalEntry,
   clearGoalCycleAmount,
   deleteGoal,
+  deleteGoals,
   deleteGoalEntry,
   getGoal,
   getGoals,
@@ -199,6 +200,30 @@ describe("updateGoal and deleteGoal", () => {
     expect(() => addGoalEntry(id, { amountPaise: 100, date: TODAY })).toThrow(
       NotFoundError,
     );
+  });
+});
+
+describe("deleteGoals", () => {
+  it("soft-deletes several goals with their entries; others stay", async () => {
+    await setup();
+    const [a, b, c] = ["A", "B", "C"].map((name) =>
+      addGoal(fields({ name }), TODAY),
+    );
+    addGoalEntry(a, { amountPaise: 1_000_00, date: TODAY });
+    addGoalEntry(b, { amountPaise: 2_000_00, date: TODAY });
+    deleteGoals([a, b]);
+    expect(getGoals(TODAY).map((g) => g.goal.id)).toEqual([c]);
+    expect(listGoalEntries(getDatabase(), a)).toEqual([]);
+    expect(listGoalEntries(getDatabase(), b)).toEqual([]);
+    deleteGoals([]);
+    expect(getGoals(TODAY)).toHaveLength(1);
+  });
+
+  it("deletes none when any id isn't a live goal", async () => {
+    await setup();
+    const a = addGoal(fields(), TODAY);
+    expect(() => deleteGoals([a, "nope"])).toThrow(NotFoundError);
+    expect(getGoal(a, TODAY)).toBeDefined();
   });
 });
 

@@ -1,5 +1,7 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { BackHandler, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   AchievedGoals,
@@ -12,19 +14,44 @@ import {
   GoalsInfoButton,
   GoalsInfoDialog,
 } from "@/components/goals/goals-info";
-import { goalTabOptions } from "@/components/goals/labels";
+import { selectedCountLabel } from "@/components/expenses/labels";
+import {
+  deleteGoalsDescription,
+  deleteGoalsTitle,
+  goalsDeletedMessage,
+  goalTabOptions,
+} from "@/components/goals/labels";
+import {
+  TAB_BAR_PADDING_TOP,
+  tabBarBottomPadding,
+  tabBarHeight,
+} from "@/components/navigation/tab-bar-metrics";
 import {
   HeaderActionButton,
   SettingsPage,
 } from "@/components/settings/settings-parts";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectionBar, SelectModeHeader } from "@/components/ui/select-mode";
+import { Text } from "@/components/ui/text";
+import {
+  deleteGoals,
   getGoalsInfoSeen,
   markGoalsInfoSeen,
   reorderGoals,
   useGoals,
   useToday,
 } from "@/data";
+import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
 import type { GoalTab, GoalView } from "@/types";
 
@@ -34,18 +61,75 @@ import type { GoalTab, GoalView } from "@/types";
  * their progress, in the user's order (long-press to drag), or the achieved ones. + in the
  * header adds a goal; a tap on a goal opens it (`goals/[id]`), where it's edited. "How goals
  * work" opens by itself on the first visit (remembered in `settings`) and from the (i).
+ *
+ * A long-press on an achieved goal starts select mode: the header becomes ✕ · "2 selected" ·
+ * Select all, a bar with Delete pins to the bottom, and Delete confirms before removing them.
+ * Unselecting the last one, ✕, Android back or switching tabs leaves it.
  */
 export default function GoalsScreen() {
   const router = useRouter();
+  const { bottom } = useSafeAreaInsets();
   const today = useToday();
   const goals = useGoals(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<GoalTab>("active");
   const [infoOpen, setInfoOpen] = useState(() => !getGoalsInfoSeen());
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const active = goals.filter((view) => !view.achievedOn);
   const achieved = goals.filter((view) => view.achievedOn);
+  // Only achieved goals still listed count as selected.
+  const selectedGoals = achieved.filter((view) => picked.has(view.goal.id));
+  const selected = new Set(selectedGoals.map((view) => view.goal.id));
+  const count = selected.size;
+  const selecting = tab === "achieved" && count > 0;
+
+  const clearSelection = () => {
+    setPicked(new Set());
+    setConfirmingDelete(false);
+  };
+  const toggle = (view: GoalView) => {
+    const next = new Set(selected);
+    if (next.has(view.goal.id)) next.delete(view.goal.id);
+    else next.add(view.goal.id);
+    setPicked(next);
+  };
+  const changeTab = (next: GoalTab) => {
+    clearSelection();
+    setTab(next);
+  };
+
+  // Android back leaves select mode instead of leaving the screen.
+  useEffect(() => {
+    if (!selecting) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setPicked(new Set());
+      setConfirmingDelete(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [selecting]);
+
+  const removeSelected = () => {
+    setConfirmingDelete(false);
+    const ids = selectedGoals.map((view) => view.goal.id);
+    if (ids.length === 0) return;
+    try {
+      deleteGoals(ids);
+    } catch {
+      showSnackbar({ message: "Couldn't delete the goals", tone: "error" });
+      return;
+    }
+    setPicked(new Set());
+    triggerHaptic("medium");
+    showSnackbar({
+      message: goalsDeletedMessage(selectedGoals.map((view) => view.goal.name)),
+      tone: "success",
+      icon: "delete",
+    });
+  };
 
   const addGoal = () => setSheetOpen(true);
   const open = (view: GoalView) =>
@@ -75,6 +159,37 @@ export default function GoalsScreen() {
       className="gap-3.5"
       scrollEnabled={!dragging}
       titleAccessory={<GoalsInfoButton onPress={() => setInfoOpen(true)} />}
+      header={
+        selecting ? (
+          <SelectModeHeader
+            label={selectedCountLabel(count)}
+            allSelected={count >= achieved.length}
+            onCancel={clearSelection}
+            onSelectAll={() =>
+              setPicked(new Set(achieved.map((view) => view.goal.id)))
+            }
+          />
+        ) : undefined
+      }
+      footer={
+        selecting ? (
+          // The tab bar's look: a card-coloured bar with a 2 px ink top edge.
+          <View
+            className="flex-row border-t-2 border-tab-bar-border bg-tab-bar px-2"
+            style={{
+              height: tabBarHeight(bottom),
+              paddingTop: TAB_BAR_PADDING_TOP,
+              paddingBottom: tabBarBottomPadding(bottom),
+            }}
+          >
+            <SelectionBar
+              label={selectedCountLabel(count)}
+              deleteLabel={deleteGoalsTitle(count).replace("?", "")}
+              onDelete={() => setConfirmingDelete(true)}
+            />
+          </View>
+        ) : undefined
+      }
       action={
         <HeaderActionButton
           icon="add"
@@ -90,7 +205,7 @@ export default function GoalsScreen() {
           <SegmentedControl
             options={goalTabOptions(active.length, achieved.length)}
             value={tab}
-            onChange={setTab}
+            onChange={changeTab}
             accessibilityLabel="Goals shown"
           />
           {tab === "active" ? (
@@ -105,7 +220,12 @@ export default function GoalsScreen() {
               <GoalTabEmpty tab="active" />
             )
           ) : achieved.length > 0 ? (
-            <AchievedGoals goals={achieved} onPress={open} />
+            <AchievedGoals
+              goals={achieved}
+              selected={selected}
+              onPress={open}
+              onToggle={toggle}
+            />
           ) : (
             <GoalTabEmpty tab="achieved" />
           )}
@@ -118,6 +238,31 @@ export default function GoalsScreen() {
         onClose={() => setSheetOpen(false)}
       />
       <GoalsInfoDialog open={infoOpen} onClose={closeInfo} />
+      <AlertDialog
+        open={confirmingDelete && count > 0}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingDelete(false);
+        }}
+      >
+        {confirmingDelete && count > 0 ? (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{deleteGoalsTitle(count)}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {deleteGoalsDescription(count)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                <Text>Cancel</Text>
+              </AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onPress={removeSelected}>
+                <Text>Delete</Text>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </SettingsPage>
   );
 }

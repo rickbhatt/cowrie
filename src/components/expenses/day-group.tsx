@@ -1,11 +1,11 @@
 import { View } from "react-native";
-import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
-import { DynamicIcon } from "@/components/dynamic-icon";
 import { money } from "@/components/home/labels";
 import { Card } from "@/components/ui/card";
 import { CategoryTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
+import { SelectCheck } from "@/components/ui/select-mode";
 import { Text } from "@/components/ui/text";
 import { formatDayHeading } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
@@ -14,7 +14,6 @@ import { collapseOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { openExpenseDetail } from "@/stores/entry-sheet.store";
 import { useExpenseSelectionStore } from "@/stores/expense-selection.store";
-import { ICONS } from "@/theme";
 import type { CalendarDate, DayGroup, ExpenseWithCategory } from "@/types";
 
 import { expenseRowText } from "./labels";
@@ -113,29 +112,5 @@ export function ExpenseDayGroup({
         })}
       </Card>
     </View>
-  );
-}
-
-/** The round check left of a row in select mode: an empty ring, or filled with a tick. */
-function SelectCheck({ checked }: { checked: boolean }) {
-  return (
-    <Animated.View
-      entering={ZoomIn.duration(150)}
-      exiting={ZoomOut.duration(120)}
-      className={cn(
-        "size-6 items-center justify-center rounded-full",
-        checked
-          ? "border-[1.5px] border-brand bg-brand"
-          : "border-[1.5px] border-border-strong",
-      )}
-    >
-      {checked ? (
-        <DynamicIcon
-          {...ICONS.check}
-          size={14}
-          className="text-background"
-        />
-      ) : null}
-    </Animated.View>
   );
 }

@@ -2,6 +2,9 @@ import { CATEGORY_COLOR_KEYS } from "@/theme";
 
 import {
   achievedGoalCaption,
+  DELETE_GOAL_DESCRIPTION,
+  deleteGoalsDescription,
+  deleteGoalsTitle,
   deleteGoalTitle,
   GOAL_ICON_CHOICES,
   goalAchievedMessage,
@@ -11,6 +14,7 @@ import {
   goalDeletedMessage,
   goalPercent,
   goalReachedNotice,
+  goalsDeletedMessage,
   goalSectionLabel,
   goalTabOptions,
   goalStatus,
@@ -180,6 +184,17 @@ describe("Settings row and messages", () => {
     expect(goalAchievedMessage("New phone")).toBe(
       "New phone moved to Achieved",
     );
+  });
+
+  it("counts goals in the bulk delete dialog and snackbar", () => {
+    expect(deleteGoalsTitle(2)).toBe("Delete 2 goals?");
+    expect(deleteGoalsTitle(1)).toBe("Delete 1 goal?");
+    expect(deleteGoalsDescription(1)).toBe(DELETE_GOAL_DESCRIPTION);
+    expect(deleteGoalsDescription(3)).toBe(
+      "The goals, their edited amounts and the money you added to them are removed. Your expenses and income stay as they are.",
+    );
+    expect(goalsDeletedMessage(["Goa", "Phone"])).toBe("2 goals deleted");
+    expect(goalsDeletedMessage(["Goa"])).toBe("Goa deleted");
   });
 });
 
