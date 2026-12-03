@@ -2,7 +2,11 @@
  * Copy for the goal detail screen (canvas Goal detail) and its two sheets (canvas Goal ·
  * Cycle amount, Goal · Add money), as pure functions so every state is unit-tested.
  */
-import { formatDateRange, formatDayMonth, formatMonthYear } from "@/domain/dates";
+import {
+  formatDateRange,
+  formatDayMonth,
+  formatDayMonthYear,
+} from "@/domain/dates";
 import type {
   CalendarDate,
   GoalEntry,
@@ -15,12 +19,12 @@ import type {
 
 import { goalAmount } from "./labels";
 
-/** Under the goal's name: "Target ₹1,50,000 · by Jun 2027", "Target ₹80,000 · no date". */
+/** Under the goal's name: "Target ₹1,50,000 · by 27 Jun 2027", "Target ₹80,000 · no date". */
 export function goalDetailCaption(
   targetPaise: Paise,
   targetDate: CalendarDate | null,
 ): string {
-  const when = targetDate ? `by ${formatMonthYear(targetDate)}` : "no date";
+  const when = targetDate ? `by ${formatDayMonthYear(targetDate)}` : "no date";
   return `Target ${goalAmount(targetPaise)} · ${when}`;
 }
 
@@ -176,7 +180,7 @@ export function goalHistory(
       kind: "starting",
       key: "starting",
       title: "Starting amount",
-      meta: `Already saved on ${formatDayMonth(countsFrom)}`,
+      meta: `Already saved as of ${formatDayMonth(countsFrom)}`,
       amount: goalAmount(startingPaise),
       tone: "default",
     });

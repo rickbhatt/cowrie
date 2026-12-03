@@ -143,6 +143,15 @@ describe("Insights", () => {
     expect(mockPush).toHaveBeenCalledWith("/cycles");
   });
 
+  it("opens Goals from the summary", async () => {
+    await setup();
+    addIncome({ amountPaise: 4_000_000, date: "2026-10-25" });
+    await renderInsights();
+
+    await fireEvent.press(screen.getByRole("link", { name: "Goals" }));
+    expect(mockPush).toHaveBeenCalledWith("/goals");
+  });
+
   it("switches the donut to a share of income", async () => {
     await setup();
     addIncome({ amountPaise: 4_000_000, date: "2026-10-25" });
@@ -164,6 +173,8 @@ describe("Insights", () => {
     expect(screen.getByText("—%")).toBeOnTheScreen();
     const buttons = screen.getAllByText("Add income");
     expect(buttons).toHaveLength(2);
+    // Add income takes the Goals link's place: there are no savings to count yet.
+    expect(screen.queryByRole("link", { name: "Goals" })).toBeNull();
     await fireEvent.press(buttons[0]);
     expect(useEntrySheetStore.getState().open).toBe("income");
   });

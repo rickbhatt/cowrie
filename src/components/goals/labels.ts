@@ -3,7 +3,11 @@
  * state is unit-tested.
  */
 import { nextCategoryColor } from "@/domain/categories";
-import { formatDayMonth, formatMonthYear } from "@/domain/dates";
+import {
+  formatDayMonth,
+  formatDayMonthYear,
+  formatMonthYear,
+} from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import type {
   CalendarDate,
@@ -77,9 +81,9 @@ export function goalAmount(paise: Paise): string {
   return formatINR(paise, { decimals: "never" });
 }
 
-/** The card's caption: "By Jun 2027" or "No target date". */
+/** The card's caption: "By 30 Jun 2027" or "No target date". */
 export function goalTargetCaption(targetDate: CalendarDate | null): string {
-  return targetDate ? `By ${formatMonthYear(targetDate)}` : "No target date";
+  return targetDate ? `By ${formatDayMonthYear(targetDate)}` : "No target date";
 }
 
 /**

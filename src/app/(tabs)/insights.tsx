@@ -80,6 +80,7 @@ export default function Insights() {
         <InsightsSummary
           insights={insights}
           onAddIncome={() => openAddIncome()}
+          onGoalsPress={() => router.push("/goals")}
         />
 
         {insights.expenseCount > 0 ? (

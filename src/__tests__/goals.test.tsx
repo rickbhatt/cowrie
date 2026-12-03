@@ -16,9 +16,11 @@ import {
   addIncome,
   getGoal,
   getGoals,
+  getGoalsInfoSeen,
   getPinnedGoal,
   listCategories,
   markGoalAchieved,
+  markGoalsInfoSeen,
   pinGoal,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
@@ -111,6 +113,8 @@ async function setup() {
   data.raw.exec("UPDATE ledgers SET cycle_start_day = 25");
   coverCycles("2026-10-01");
   coverCycles(mockToday);
+  // "How goals work" has its own tests below.
+  markGoalsInfoSeen();
   return data;
 }
 
@@ -146,6 +150,34 @@ beforeEach(() => {
   mockPush.mockClear();
   mockBack.mockClear();
   useSnackbarStore.setState({ current: null });
+});
+
+describe("How goals work", () => {
+  it("opens on the first visit only, and again from the (i)", async () => {
+    await setupData();
+    expect(getGoalsInfoSeen()).toBe(false);
+    await renderScreen();
+
+    expect(screen.getByText("How goals work")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Every cycle's savings count toward all your goals. Changing or removing an amount in one goal doesn't touch the others.",
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Got it"));
+    expect(screen.queryByText("Got it")).toBeNull();
+    expect(getGoalsInfoSeen()).toBe(true);
+
+    // The (i) brings it back.
+    await fireEvent.press(screen.getByLabelText("How goals work"));
+    expect(screen.getByText("Got it")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Got it"));
+
+    // Seen: the next visit doesn't open it.
+    await screen.unmount();
+    await renderScreen();
+    expect(screen.queryByText("Got it")).toBeNull();
+  });
 });
 
 describe("Goals list", () => {
@@ -216,7 +248,7 @@ describe("Goals list", () => {
     expect(screen.getByText("₹30,000")).toBeOnTheScreen();
     // ₹50,000 left at ₹30,000 a cycle: the running cycle and one more.
     expect(screen.getByText("~2 cycles · Dec 2026")).toBeOnTheScreen();
-    expect(screen.getByText("By Jun 2027")).toBeOnTheScreen();
+    expect(screen.getByText("By 30 Jun 2027")).toBeOnTheScreen();
   });
 
   it("lists achieved goals in their own section", async () => {
@@ -364,7 +396,7 @@ describe("Goal detail", () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        "Starting amount, Already saved on 25 Sep, ₹10,000",
+        "Starting amount, Already saved as of 25 Sep, ₹10,000",
       ),
     ).toBeOnTheScreen();
 

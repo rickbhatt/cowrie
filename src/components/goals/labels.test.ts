@@ -65,7 +65,7 @@ describe("goal card copy", () => {
   });
 
   it("names the target month, or says there is none", () => {
-    expect(goalTargetCaption("2027-06-30")).toBe("By Jun 2027");
+    expect(goalTargetCaption("2027-06-30")).toBe("By 30 Jun 2027");
     expect(goalTargetCaption(null)).toBe("No target date");
   });
 

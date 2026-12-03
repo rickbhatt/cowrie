@@ -4,11 +4,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Home from "@/app/(tabs)/index";
 import {
   addExpense,
+  addGoal,
   addIncome,
   getCycleForDate,
   listCategories,
   listCycles,
   getDefaultBudget,
+  markGoalAchieved,
+  pinGoal,
   setCycleBudget,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
@@ -155,6 +158,69 @@ describe("Home", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/expenses");
     await fireEvent.press(screen.getByText("Insights"));
     expect(mockNavigate).toHaveBeenCalledWith("/insights");
+  });
+
+  it("shows the pinned goal's progress and opens it", async () => {
+    await setup();
+    // It counts from the running cycle, so only its starting amount is saved so far.
+    const id = addGoal(
+      {
+        name: "Emergency fund",
+        icon: "sack",
+        color: "teal",
+        targetPaise: 1_50_000_00,
+        startingPaise: 92_062_00,
+      },
+      TODAY,
+    );
+    addGoal(
+      {
+        name: "New phone",
+        icon: "phone",
+        color: "pink",
+        targetPaise: 80_000_00,
+      },
+      TODAY,
+    );
+    pinGoal(id);
+    await renderHome();
+
+    expect(screen.getByText("Emergency fund")).toBeOnTheScreen();
+    expect(screen.getByText("61%")).toBeOnTheScreen();
+    expect(screen.getByText("₹92,062 of ₹1,50,000")).toBeOnTheScreen();
+    expect(screen.queryByText("New phone")).toBeNull();
+
+    await fireEvent.press(
+      screen.getByLabelText("Emergency fund, 61%, ₹92,062 of ₹1,50,000"),
+    );
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/goals/[id]",
+      params: { id },
+    });
+  });
+
+  it("shows no goal card, and no prompt, without a pinned goal", async () => {
+    await setup();
+    const id = addGoal(
+      {
+        name: "Goa trip",
+        icon: "plane",
+        color: "cyan",
+        targetPaise: 40_000_00,
+      },
+      TODAY,
+    );
+    await renderHome();
+    expect(screen.queryByText("Goa trip")).toBeNull();
+    expect(screen.queryByText(/goal/i)).toBeNull();
+
+    pinGoal(id);
+    await act(async () => {});
+    expect(screen.getByText("Goa trip")).toBeOnTheScreen();
+
+    // Achieving it unpins it.
+    await act(async () => markGoalAchieved(id));
+    expect(screen.queryByText("Goa trip")).toBeNull();
   });
 
   it("opens the Income list from the Income card, with no header button", async () => {

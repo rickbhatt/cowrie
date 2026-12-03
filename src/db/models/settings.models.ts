@@ -35,6 +35,8 @@ export const SETTING_KEYS = {
   driveBackupStatus: "drive_backup_status",
   /** Why the latest backup failed, written for the user. */
   driveBackupError: "drive_backup_error",
+  /** "1" once the "How goals work" dialog has been dismissed; absent = not seen yet. */
+  goalsInfoSeen: "goals_info_seen",
   /** "1" when daily auto backup is off; absent = on. */
   autoBackupOff: "auto_backup_off",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */

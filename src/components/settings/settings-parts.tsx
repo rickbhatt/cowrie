@@ -77,10 +77,13 @@ export function SettingsPage({
   children,
   className,
   action,
+  titleAccessory,
   back = true,
   scrollEnabled = true,
 }: {
   title: string;
+  /** Sits right after the title, centred with it (Goals' (i)). */
+  titleAccessory?: ReactNode;
   children: ReactNode;
   className?: string;
   /** A 44 px button opposite Back. */
@@ -110,9 +113,12 @@ export function SettingsPage({
       >
         <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
           {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
-          <Text role="heading" className="text-[17px] font-extrabold">
-            {title}
-          </Text>
+          <View className="flex-row items-center gap-1">
+            <Text role="heading" className="text-[17px] font-extrabold">
+              {title}
+            </Text>
+            {titleAccessory}
+          </View>
           {action ?? <View className="w-11" />}
         </View>
         {children}

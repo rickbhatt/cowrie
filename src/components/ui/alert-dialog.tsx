@@ -10,6 +10,7 @@ import { HardPressable } from "@/components/ui/hard-pressable";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import type { HardShadowLevel } from "@/types";
 
 /*
  * react-native-reusables Alert Dialog (nativewind), styled from the tokens: a plain card (r18)
@@ -129,6 +130,7 @@ type ActionVariant = VariantProps<typeof buttonVariants>["variant"];
 function AlertDialogAction({
   className,
   variant = "default",
+  level = "bold",
   children,
   ...props
 }: Omit<
@@ -136,6 +138,8 @@ function AlertDialogAction({
   "asChild" | "children"
 > & {
   variant?: ActionVariant;
+  /** The shadow; "accent" for a lone primary button (Goals' Got it). */
+  level?: HardShadowLevel;
   children?: React.ReactNode;
 }) {
   return (
@@ -144,7 +148,7 @@ function AlertDialogAction({
     >
       <AlertDialogPrimitive.Action asChild {...props}>
         <HardPressable
-          level="bold"
+          level={level}
           className={cn(
             buttonVariants({ variant, size: "action" }),
             "flex-1",

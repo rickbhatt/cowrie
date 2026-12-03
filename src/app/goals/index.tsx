@@ -7,20 +7,31 @@ import {
   SortableGoalCards,
 } from "@/components/goals/goal-list";
 import { GoalSheet } from "@/components/goals/goal-sheet";
+import {
+  GoalsInfoButton,
+  GoalsInfoDialog,
+} from "@/components/goals/goals-info";
 import { goalSectionLabel } from "@/components/goals/labels";
 import {
   HeaderActionButton,
   SettingsPage,
 } from "@/components/settings/settings-parts";
 import { ListSectionLabel } from "@/components/ui/list-row";
-import { reorderGoals, useGoals, useToday } from "@/data";
+import {
+  getGoalsInfoSeen,
+  markGoalsInfoSeen,
+  reorderGoals,
+  useGoals,
+  useToday,
+} from "@/data";
 import { showSnackbar } from "@/stores/snackbar.store";
 import type { GoalView } from "@/types";
 
 /**
  * Goals (canvas Goals, Goals · Empty), opened from Settings: the active goals as cards with
  * their progress, in the user's order (long-press to drag), then the achieved ones. + in the
- * header adds a goal; a tap on a goal opens it (`goals/[id]`), where it's edited.
+ * header adds a goal; a tap on a goal opens it (`goals/[id]`), where it's edited. "How goals
+ * work" opens by itself on the first visit (remembered in `settings`) and from the (i).
  */
 export default function GoalsScreen() {
   const router = useRouter();
@@ -28,6 +39,7 @@ export default function GoalsScreen() {
   const goals = useGoals(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(() => !getGoalsInfoSeen());
 
   const active = goals.filter((view) => !view.achievedOn);
   const achieved = goals.filter((view) => view.achievedOn);
@@ -35,6 +47,15 @@ export default function GoalsScreen() {
   const addGoal = () => setSheetOpen(true);
   const open = (view: GoalView) =>
     router.push({ pathname: "/goals/[id]", params: { id: view.goal.id } });
+
+  const closeInfo = () => {
+    setInfoOpen(false);
+    try {
+      markGoalsInfoSeen();
+    } catch {
+      // Not saved: it shows again next visit, which is harmless.
+    }
+  };
 
   const reorder = (ids: string[]) => {
     try {
@@ -50,6 +71,7 @@ export default function GoalsScreen() {
       title="Goals"
       className="gap-3.5"
       scrollEnabled={!dragging}
+      titleAccessory={<GoalsInfoButton onPress={() => setInfoOpen(true)} />}
       action={
         <HeaderActionButton
           icon="add"
@@ -88,6 +110,7 @@ export default function GoalsScreen() {
         target={{ kind: "new" }}
         onClose={() => setSheetOpen(false)}
       />
+      <GoalsInfoDialog open={infoOpen} onClose={closeInfo} />
     </SettingsPage>
   );
 }

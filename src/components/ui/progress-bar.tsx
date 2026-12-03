@@ -42,6 +42,14 @@ const SIZES = {
     marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
     markerWidth: 2,
   },
+  /** Home's pinned goal: 10 tall, r5, a 1.5 px ink outline on the track, clipping a square fill. */
+  goalCompact: {
+    bar: "h-2.5 overflow-hidden rounded-[5px] border-[1.5px] border-ink bg-track",
+    border: 1.5,
+    fill: "",
+    marker: "-top-1 -bottom-1 w-0.5 rounded-sm",
+    markerWidth: 2,
+  },
   /** Goal detail: 14 tall, r6, a 2 px ink outline on the track, clipping a square fill. */
   goalHero: {
     bar: "h-3.5 overflow-hidden rounded-[6px] border-2 border-ink bg-track",

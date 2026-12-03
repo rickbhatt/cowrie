@@ -56,7 +56,7 @@ function deposit(
 describe("goal detail header", () => {
   it("captions the target, with or without a date", () => {
     expect(goalDetailCaption(1_50_000_00, "2027-06-27")).toBe(
-      "Target ₹1,50,000 · by Jun 2027",
+      "Target ₹1,50,000 · by 27 Jun 2027",
     );
     expect(goalDetailCaption(80_000_00, null)).toBe(
       "Target ₹80,000 · no date",
@@ -118,7 +118,7 @@ describe("goalHistory", () => {
   it("lists the starting amount, the running cycle, then cycles and money newest first", () => {
     const rows = goalHistory(view);
     expect(rows.map((r) => [r.kind, r.title, r.meta, r.amount, r.tone])).toEqual([
-      ["starting", "Starting amount", "Already saved on 30 May", "₹46,600", "default"],
+      ["starting", "Starting amount", "Already saved as of 30 May", "₹46,600", "default"],
       ["running", "30 Oct – 29 Nov", "Counts when the cycle ends", "₹5,712 so far", "muted"],
       // A cycle ending on a deposit's day sits above it.
       ["cycle", "30 Sep – 29 Oct", "No income", "₹0", "muted"],
