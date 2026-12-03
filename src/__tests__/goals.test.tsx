@@ -22,6 +22,7 @@ import {
   markGoalAchieved,
   markGoalsInfoSeen,
   pinGoal,
+  updateGoal,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
 import { useSnackbarStore } from "@/stores/snackbar.store";
@@ -293,7 +294,9 @@ describe("Goal sheet", () => {
 
     await fireEvent.press(screen.getByLabelText("Edit goal"));
     expect(screen.getByText("Edit goal")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Goal name").props.defaultValue).toBe("New phone");
+    expect(screen.getByLabelText("Goal name").props.defaultValue).toBe(
+      "New phone",
+    );
 
     await fireEvent.changeText(screen.getByLabelText("Goal name"), "Pixel");
     await fireEvent.press(screen.getByLabelText("Target date: Optional"));
@@ -406,6 +409,30 @@ describe("Goal detail", () => {
     await fireEvent.press(screen.getByLabelText("Show on Home"));
     expect(getPinnedGoal(mockToday)?.goal.id).toBe(id);
     expect(screen.getByText("Its progress shows on Home")).toBeOnTheScreen();
+  });
+
+  it("shows what to save per cycle by the target date, and the average", async () => {
+    const id = await phoneGoal();
+    // Three cycles end by 24 Jan (the running one included): ₹45,000 ÷ 3.
+    updateGoal(id, { targetDate: "2027-01-24" });
+    await renderGoal(id);
+    expect(screen.getByText("On track")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Save ₹15,000 per cycle to reach it by 24 Jan 2027."),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText("You've saved ₹25,000 a cycle on average."),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the pace and the average for a goal without a date", async () => {
+    const id = await phoneGoal();
+    await renderGoal(id);
+    expect(screen.getByText("~2 cycles · Dec 2026")).toBeOnTheScreen();
+    expect(screen.queryByText(/per cycle to reach it/)).toBeNull();
+    expect(
+      screen.getByText("You've saved ₹25,000 a cycle on average."),
+    ).toBeOnTheScreen();
   });
 
   it("hides Show on Home for an achieved goal", async () => {

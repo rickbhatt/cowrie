@@ -1129,6 +1129,12 @@ export type GoalHistoryRow =
 /** The amount line on the goal detail card: "₹57,938 to go", "₹3,400 over target". */
 export type GoalLeftLabel = { label: string; reached: boolean };
 
+/**
+ * The lines under the status on the goal detail card: what to save per cycle to reach the
+ * target date (dated goals only), and the average savings the projections use.
+ */
+export type GoalPlanLines = { plan: string | null; pace: string | null };
+
 /** The money sheet's two kinds: a deposit or a withdrawal. */
 export type GoalMoneyKind = "add" | "take";
 

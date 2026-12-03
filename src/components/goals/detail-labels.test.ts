@@ -7,6 +7,7 @@ import {
   goalDetailCaption,
   goalHistory,
   goalLeftLabel,
+  goalPlanLines,
   historyRowLabel,
   liveAmountLabel,
   maxWithdrawalPaise,
@@ -58,9 +59,7 @@ describe("goal detail header", () => {
     expect(goalDetailCaption(1_50_000_00, "2027-06-27")).toBe(
       "Target ₹1,50,000 · by 27 Jun 2027",
     );
-    expect(goalDetailCaption(80_000_00, null)).toBe(
-      "Target ₹80,000 · no date",
-    );
+    expect(goalDetailCaption(80_000_00, null)).toBe("Target ₹80,000 · no date");
   });
 
   it("says what's left, or how far past the target it is", () => {
@@ -98,9 +97,19 @@ describe("goalHistory", () => {
     goal,
     progress: {
       counted: [
-        { cycle: may, livePaise: 9_800_00, amountPaise: 9_800_00, overridden: false },
+        {
+          cycle: may,
+          livePaise: 9_800_00,
+          amountPaise: 9_800_00,
+          overridden: false,
+        },
         { cycle: jul, livePaise: 0, amountPaise: 0, overridden: false },
-        { cycle: aug, livePaise: 13_300_00, amountPaise: 11_300_00, overridden: true },
+        {
+          cycle: aug,
+          livePaise: 13_300_00,
+          amountPaise: 11_300_00,
+          overridden: true,
+        },
         { cycle: sep, livePaise: 0, amountPaise: 0, overridden: false },
       ],
     },
@@ -117,15 +126,35 @@ describe("goalHistory", () => {
 
   it("lists the starting amount, the running cycle, then cycles and money newest first", () => {
     const rows = goalHistory(view);
-    expect(rows.map((r) => [r.kind, r.title, r.meta, r.amount, r.tone])).toEqual([
-      ["starting", "Starting amount", "Already saved as of 30 May", "₹46,600", "default"],
-      ["running", "30 Oct – 29 Nov", "Counts when the cycle ends", "₹5,712 so far", "muted"],
+    expect(
+      rows.map((r) => [r.kind, r.title, r.meta, r.amount, r.tone]),
+    ).toEqual([
+      [
+        "starting",
+        "Starting amount",
+        "Already saved as of 30 May",
+        "₹46,600",
+        "default",
+      ],
+      [
+        "running",
+        "30 Oct – 29 Nov",
+        "Counts when the cycle ends",
+        "₹5,712 so far",
+        "muted",
+      ],
       // A cycle ending on a deposit's day sits above it.
       ["cycle", "30 Sep – 29 Oct", "No income", "₹0", "muted"],
       ["deposit", "Added money", "29 Oct", "+₹500", "default"],
       // One day: the newer entry first.
       ["deposit", "Took out", "12 Oct", "−₹2,000", "negative"],
-      ["deposit", "Diwali bonus", "12 Oct · Added money", "+₹10,000", "default"],
+      [
+        "deposit",
+        "Diwali bonus",
+        "12 Oct · Added money",
+        "+₹10,000",
+        "default",
+      ],
       ["cycle", "30 Aug – 29 Sep", "Cycle saved ₹13,300", "₹11,300", "default"],
       ["cycle", "30 Jul – 29 Aug", "Overspent by ₹1,200", "₹0", "muted"],
       ["cycle", "30 May – 29 Jun", "Cycle savings", "₹9,800", "default"],
@@ -139,7 +168,12 @@ describe("goalHistory", () => {
       running: null,
       deposits: [],
     });
-    expect(rows.map((r) => r.kind)).toEqual(["cycle", "cycle", "cycle", "cycle"]);
+    expect(rows.map((r) => r.kind)).toEqual([
+      "cycle",
+      "cycle",
+      "cycle",
+      "cycle",
+    ]);
   });
 
   it("marks an edited ₹0 as an edit, not muted, and a negative edit in red", () => {
@@ -150,7 +184,12 @@ describe("goalHistory", () => {
       progress: {
         counted: [
           { cycle: may, livePaise: 9_800_00, amountPaise: 0, overridden: true },
-          { cycle: aug, livePaise: 13_300_00, amountPaise: -1_000_00, overridden: true },
+          {
+            cycle: aug,
+            livePaise: 13_300_00,
+            amountPaise: -1_000_00,
+            overridden: true,
+          },
         ],
       } as GoalView["progress"],
     });
@@ -237,5 +276,65 @@ describe("money sheets", () => {
         "Emergency fund",
       ),
     ).toBe("₹2,000 taken out on 12 Oct will be removed from Emergency fund.");
+  });
+});
+
+describe("goal plan lines", () => {
+  const active = {
+    achievedOn: null,
+    progress: { reached: false },
+    goal: { targetDate: "2027-06-27" },
+    plan: { kind: "per-cycle", perCyclePaise: 7_243_00, cyclesLeft: 7 },
+    pace: { cycleCount: 6, averagePaise: 6_852_00 },
+  } as const;
+
+  it("says what to save per cycle by the target date, and the average", () => {
+    expect(goalPlanLines(active)).toEqual({
+      plan: "Save ₹7,243 per cycle to reach it by 27 Jun 2027.",
+      pace: "You've saved ₹6,852 a cycle on average.",
+    });
+  });
+
+  it("says this cycle when only the running one is left", () => {
+    expect(
+      goalPlanLines({
+        ...active,
+        plan: { kind: "per-cycle", perCyclePaise: 20_000_00, cyclesLeft: 1 },
+      }).plan,
+    ).toBe("Save ₹20,000 this cycle to reach it by 27 Jun 2027.");
+  });
+
+  it("explains when no cycle ends by the target date", () => {
+    expect(
+      goalPlanLines({ ...active, plan: { kind: "no-cycles-left" } }).plan,
+    ).toBe(
+      "No cycle ends by 27 Jun 2027. Move the date to keep saving toward it.",
+    );
+  });
+
+  it("shows only the average for a goal without a date", () => {
+    expect(
+      goalPlanLines({ ...active, goal: { targetDate: null }, plan: null }),
+    ).toEqual({ plan: null, pace: "You've saved ₹6,852 a cycle on average." });
+  });
+
+  it("is neutral with no history or no savings", () => {
+    expect(goalPlanLines({ ...active, pace: null }).pace).toBe(
+      "Your average shows once a cycle with income ends.",
+    );
+    expect(
+      goalPlanLines({ ...active, pace: { cycleCount: 3, averagePaise: 0 } })
+        .pace,
+    ).toBe("You haven't saved in your recent cycles.");
+  });
+
+  it("shows nothing once the target is reached or the goal is achieved", () => {
+    const none = { plan: null, pace: null };
+    expect(goalPlanLines({ ...active, progress: { reached: true } })).toEqual(
+      none,
+    );
+    expect(goalPlanLines({ ...active, achievedOn: "2026-11-30" })).toEqual(
+      none,
+    );
   });
 });

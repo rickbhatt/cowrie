@@ -13,8 +13,11 @@ import type {
   GoalHistoryRow,
   GoalLeftLabel,
   GoalMoneyKind,
+  GoalPlanLines,
   GoalView,
   Paise,
+  SavingsPace,
+  TargetPlan,
 } from "@/types";
 
 import { goalAmount } from "./labels";
@@ -39,6 +42,51 @@ export function goalLeftLabel(
   }
   if (over === 0) return { label: "Target reached", reached: true };
   return { label: `${goalAmount(-over)} to go`, reached: false };
+}
+
+/**
+ * Under the status badge of an active goal that hasn't reached its target (canvas Goal
+ * detail): "Save ₹7,243 per cycle to reach it by 27 Jun 2027." (dated goals only), then
+ * "You've saved ₹6,852 a cycle on average." With no finished cycle with income, or no
+ * savings yet, a neutral line instead (the domain never divides by zero).
+ */
+export function goalPlanLines(
+  view: Pick<GoalView, "achievedOn" | "plan" | "pace"> & {
+    goal: { targetDate: CalendarDate | null };
+    progress: { reached: boolean };
+  },
+): GoalPlanLines {
+  if (view.achievedOn || view.progress.reached)
+    return { plan: null, pace: null };
+  return {
+    plan: planLine(view.plan, view.goal.targetDate),
+    pace: paceLine(view.pace),
+  };
+}
+
+function planLine(
+  plan: TargetPlan | null,
+  targetDate: CalendarDate | null,
+): string | null {
+  if (!plan || !targetDate) return null;
+  const by = formatDayMonthYear(targetDate);
+  switch (plan.kind) {
+    case "per-cycle": {
+      const per = plan.cyclesLeft === 1 ? "this cycle" : "per cycle";
+      return `Save ${goalAmount(plan.perCyclePaise)} ${per} to reach it by ${by}.`;
+    }
+    case "no-cycles-left":
+      return `No cycle ends by ${by}. Move the date to keep saving toward it.`;
+    case "reached":
+    case "achieved":
+      return null;
+  }
+}
+
+function paceLine(pace: SavingsPace | null): string {
+  if (!pace) return "Your average shows once a cycle with income ends.";
+  if (pace.averagePaise <= 0) return "You haven't saved in your recent cycles.";
+  return `You've saved ${goalAmount(pace.averagePaise)} a cycle on average.`;
 }
 
 /** The line under "Show on Home". */

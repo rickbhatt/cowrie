@@ -18,6 +18,7 @@ import {
   GOAL_HISTORY_HINT,
   goalDetailCaption,
   goalLeftLabel,
+  goalPlanLines,
   historyRowLabel,
   pinCaption,
 } from "./detail-labels";
@@ -58,7 +59,8 @@ export function GoalHeading({ view }: { view: GoalView }) {
 
 /**
  * Saved, the percent, a bar in the goal's hue, "of ₹1,50,000" and what's left (or how far
- * past the target it is), then the status (On track, Behind, "~6 cycles · Apr 2027").
+ * past the target it is), then the status (On track, Behind, "~6 cycles · Apr 2027"), what
+ * to save per cycle to reach the target date, and the average savings.
  */
 export function GoalProgressCard({ view }: { view: GoalView }) {
   const { goal, progress } = view;
@@ -67,6 +69,7 @@ export function GoalProgressCard({ view }: { view: GoalView }) {
   const saved = goalAmount(progress.savedPaise);
   const left = goalLeftLabel(progress.savedPaise, progress.targetPaise);
   const status = view.achievedOn ? null : goalStatus(view);
+  const lines = goalPlanLines(view);
   return (
     <Card variant="elevated" className="gap-3.5">
       <View
@@ -113,9 +116,21 @@ export function GoalProgressCard({ view }: { view: GoalView }) {
       {status ? (
         <>
           <View className="h-px bg-hairline" />
-          <Badge tone={status.tone} className="self-start">
-            {status.label}
-          </Badge>
+          <View className="gap-2">
+            <Badge tone={status.tone} className="self-start">
+              {status.label}
+            </Badge>
+            {lines.plan ? (
+              <Text className="text-[15px] leading-[21px] font-bold">
+                {lines.plan}
+              </Text>
+            ) : null}
+            {lines.pace ? (
+              <Text className="text-[13px] font-semibold text-muted-foreground">
+                {lines.pace}
+              </Text>
+            ) : null}
+          </View>
         </>
       ) : null}
     </Card>
@@ -231,7 +246,11 @@ function HistoryRow({
   const classes = "min-h-14 flex-row items-center gap-3 px-4 py-2.5";
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={historyRowLabel(row)} className={classes}>
+      <View
+        accessible
+        accessibilityLabel={historyRowLabel(row)}
+        className={classes}
+      >
         {content}
       </View>
     );
