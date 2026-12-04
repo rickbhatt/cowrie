@@ -1,11 +1,6 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ScrollView,
   View,
@@ -38,11 +33,26 @@ import {
 const COUNT = WELCOME_SLIDES.length;
 
 /**
+ * Each slide's preview panel, in slide order: the canvas's brand-soft panel with its piece of
+ * a real screen, exported at 4× (light theme; the app may ship light-only).
+ */
+const PANELS: readonly number[] = [
+  require("@/assets/images/welcome/slide-1.png"),
+  require("@/assets/images/welcome/slide-2.png"),
+  require("@/assets/images/welcome/slide-3.png"),
+  require("@/assets/images/welcome/slide-4.png"),
+  require("@/assets/images/welcome/slide-5.png"),
+];
+
+/** The panel's shape on the canvas (342 × 372); it scales with the page's width. */
+const PANEL_ASPECT = 342 / 372;
+
+/**
  * First launch, before the first-cycle picker: five slides showing what the app does. Swipe
  * between them or tap Next; Skip (slides 1–4) and Get started (the last) open the first-cycle
  * screen. Only reachable while no cycle exists, so it never shows again once one does.
  *
- * Layout follows the canvas Welcome boards: Skip top-right, a brand-soft preview panel, the
+ * Layout follows the canvas Welcome boards: Skip top-right, the preview panel (an image), the
  * title and body, then the dots and the main button pinned at the bottom. The panel and copy
  * page with the swipe; Skip, the dots and the button stay put.
  */
@@ -132,6 +142,7 @@ export function WelcomeScreen() {
             width={pageWidth}
             title={slide.title}
             body={slide.body}
+            panel={PANELS[i]}
             shown={shown.has(i)}
             current={i === index}
           />
@@ -153,22 +164,22 @@ const PREVIEW_RISE = 16;
 const PREVIEW_ENTER_MS = 320;
 
 /**
- * One page: the brand-soft preview panel, then the title and body. The preview fades in and
- * rises the first time its slide settles.
+ * One page: the preview panel, then the title and body. The panel fades in and rises the
+ * first time its slide settles.
  */
 function WelcomeSlide({
   width,
   title,
   body,
-  preview,
+  panel,
   shown,
   current,
 }: {
   width: number;
   title: string;
   body: string;
-  /** The slide's piece of a real screen; the panel is empty without one. */
-  preview?: ReactNode;
+  /** The panel image (`require`d asset). */
+  panel: number;
   shown: boolean;
   current: boolean;
 }) {
@@ -196,13 +207,18 @@ function WelcomeSlide({
       importantForAccessibility={current ? "auto" : "no-hide-descendants"}
       accessibilityElementsHidden={!current}
     >
-      <View className="mt-2 h-[372px] justify-center gap-3.5 overflow-hidden rounded-sheet border-[1.5px] border-ink bg-brand-soft p-5">
-        {preview ? (
-          <Animated.View className="gap-3.5" style={enter}>
-            {preview}
-          </Animated.View>
-        ) : null}
-      </View>
+      <Animated.View
+        className="mt-2"
+        style={[{ aspectRatio: PANEL_ASPECT }, enter]}
+      >
+        {/* Decoration: the title and body say what it shows. */}
+        <Image
+          source={panel}
+          style={{ flex: 1 }}
+          contentFit="contain"
+          accessible={false}
+        />
+      </Animated.View>
       <View className="mt-7 gap-2.5">
         <Text
           role="heading"
