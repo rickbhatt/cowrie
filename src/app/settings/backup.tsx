@@ -39,11 +39,13 @@ import {
   useDriveBackup,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
+import { reportError } from "@/lib/sentry";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeColors } from "@/theme";
 import type { GoogleAccount } from "@/types";
 
 function showError(error: unknown, fallback: string) {
+  if (!(error instanceof BackupError)) reportError(fallback, error);
   triggerHaptic("error");
   showSnackbar({
     message: error instanceof BackupError ? error.message : fallback,

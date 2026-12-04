@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 
+import { reportError } from "@/lib/sentry";
 import type { ClosedCycleGoal, CycleCloseSummary } from "@/types";
 
 import { takeCycleClose, usePendingCycleClose } from "./cycle-close";
@@ -23,7 +24,7 @@ export function useCycleCloseKeeper(
       summary = takeCycleClose(today);
     } catch (error) {
       // Not marked, so it's tried again on the next change; don't tell meanwhile.
-      console.error("Couldn't check the cycle that closed", error);
+      reportError("Couldn't check the cycle that closed", error);
       return;
     }
     if (summary) onClosed(summary);

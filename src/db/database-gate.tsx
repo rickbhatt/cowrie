@@ -12,11 +12,13 @@ import {
   effectiveThemePreference,
   ensureCycles,
   getDarkModeEnabled,
+  getDeclinedUpdateVersion,
   getThemePreference,
   markInterruptedBackup,
   setBackupCloud,
   setBackupFiles,
   setDatabase,
+  setDeclinedUpdateVersion,
   takeRestoreNotice,
   useAutoBackup,
   useCycleCloseKeeper,
@@ -24,19 +26,18 @@ import {
   useDarkModeEnabled,
   useGoalReachedKeeper,
   useThemePreference,
+  useToday,
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
 import { backupNotifier } from "@/lib/backup-notifications";
 import { notifyGoals } from "@/lib/goal-notifications";
+import { reportError } from "@/lib/sentry";
 import { googleDriveCloud } from "@/lib/google-drive";
+import { useStoreUpdates } from "@/lib/store-updates";
 import { useGoalFocusStore } from "@/stores/goal-focus.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
-import type {
-  ClosedCycleGoal,
-  CycleCloseSummary,
-  GoalView,
-} from "@/types";
+import type { ClosedCycleGoal, CycleCloseSummary, GoalView } from "@/types";
 
 import { deviceBackupFiles } from "./backup-files";
 import { db, expoDb } from "./client";
@@ -105,12 +106,21 @@ function notifyClosed(summary: CycleCloseSummary<ClosedCycleGoal>) {
   void notifyGoals(cycleClosedNotice(summary));
 }
 
+/** The update version the user turned down in Play's update sheet (see `useStoreUpdates`). */
+const declinedUpdate = {
+  get: getDeclinedUpdateVersion,
+  set: setDeclinedUpdateVersion,
+};
+
 /**
  * Rendered once the database is ready: keeps cycle rows current as days pass, runs the
  * daily Drive auto backup check, tells about goals that reach their target and about what a
- * cycle that closed saved toward goals, and keeps the theme on the saved choice.
+ * cycle that closed saved toward goals, keeps the theme on the saved choice, and offers
+ * Play's update sheet when a newer version is out.
  */
 function Ready({ children }: { children: ReactNode }) {
+  const today = useToday();
+  useStoreUpdates(today, declinedUpdate);
   useCycleKeeper();
   useAutoBackup();
   useGoalReachedKeeper(notifyReached);
@@ -125,11 +135,13 @@ function useDatabase(): DatabaseState {
   useEffect(() => {
     prepareDatabase().then(
       () => setState({ status: "ready" }),
-      (error: unknown) =>
+      (error: unknown) => {
+        reportError("Couldn't open the database", error);
         setState({
           status: "error",
           error: error instanceof Error ? error : new Error(String(error)),
-        }),
+        });
+      },
     );
   }, []);
 

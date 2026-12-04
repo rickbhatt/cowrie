@@ -136,11 +136,13 @@ export {
 export {
   effectiveThemePreference,
   getDarkModeEnabled,
+  getDeclinedUpdateVersion,
   getDefaultBudget,
   getGoalsInfoSeen,
   getThemePreference,
   markGoalsInfoSeen,
   setCycleCloseNotice,
+  setDeclinedUpdateVersion,
   setDefaultBudget,
   setThemePreference,
   useCycleCloseNotice,

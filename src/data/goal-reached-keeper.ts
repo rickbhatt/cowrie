@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 
+import { reportError } from "@/lib/sentry";
 import type { GoalView } from "@/types";
 
 import { markGoalsTargetReached, useNewlyReachedGoals } from "./goals";
@@ -22,7 +23,7 @@ export function useGoalReachedKeeper(
       markGoalsTargetReached(reached.map((view) => view.goal.id));
     } catch (error) {
       // Not marked, so it's tried again on the next change; don't tell meanwhile.
-      console.error("Couldn't mark goals as reached", error);
+      reportError("Couldn't mark goals as reached", error);
       return;
     }
     onReached(reached);

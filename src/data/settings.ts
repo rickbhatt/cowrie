@@ -128,3 +128,18 @@ export function setCycleCloseNotice(enabled: boolean): void {
 export function useCycleCloseNotice(): boolean {
   return useLiveQuery(["settings"], readCycleCloseNotice, []);
 }
+
+/** The Play Store version code whose update the user turned down, or null. */
+export function getDeclinedUpdateVersion(): string | null {
+  return (
+    queries.getSetting(getDatabase(), SETTING_KEYS.declinedUpdateVersion) ??
+    null
+  );
+}
+
+/** Remembers that the update to `version` was turned down, so it isn't offered again. */
+export function setDeclinedUpdateVersion(version: string): void {
+  write(["settings"], (tx) => {
+    mutations.setSetting(tx, SETTING_KEYS.declinedUpdateVersion, version);
+  });
+}

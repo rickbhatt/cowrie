@@ -32,6 +32,7 @@ import {
   skipDriveBackup,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
+import { reportError } from "@/lib/sentry";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS, useThemeColors } from "@/theme";
 import type { RestoreParams } from "@/types";
@@ -68,6 +69,9 @@ export default function RestoreBackup() {
     try {
       prepared = await prepareDriveRestore(file);
     } catch (error) {
+      if (!(error instanceof BackupError)) {
+        reportError("Couldn't prepare the restore", error);
+      }
       triggerHaptic("error");
       showSnackbar({
         message:
@@ -82,7 +86,8 @@ export default function RestoreBackup() {
     try {
       applyRestore(prepared);
       restart();
-    } catch {
+    } catch (error) {
+      reportError("Couldn't apply the restore", error);
       // The old file is back; the restart opens it unchanged.
       showSnackbar({
         message: "Couldn’t restore the backup. The app will restart.",

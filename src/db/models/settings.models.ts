@@ -46,6 +46,11 @@ export const SETTING_KEYS = {
   cycleCloseNoticeOff: "cycle_close_notice_off",
   /** "1" when daily auto backup is off; absent = on. */
   autoBackupOff: "auto_backup_off",
+  /**
+   * The Play Store version code whose update the user turned down; that version isn't
+   * offered again (a newer one is). Absent = none turned down.
+   */
+  declinedUpdateVersion: "declined_update_version",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
   devSampleExpenseIds: "dev_sample_expense_ids",
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */

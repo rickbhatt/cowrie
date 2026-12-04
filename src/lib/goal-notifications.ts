@@ -4,6 +4,7 @@ import { AndroidImportance } from "expo-notifications";
 import type { GoalNotice } from "@/types";
 
 import "./notifications";
+import { reportError } from "./sentry";
 
 /*
  * The goals notifications ("Goal reached", "Cycle closed"), on one channel. Permission is
@@ -43,6 +44,6 @@ export async function notifyGoals(notice: GoalNotice): Promise<void> {
       trigger: { channelId: CHANNEL_ID },
     });
   } catch (error) {
-    console.warn("Couldn't show the goals notification", error);
+    reportError("Couldn't show the goals notification", error, "warning");
   }
 }

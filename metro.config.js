@@ -1,7 +1,11 @@
-const { getDefaultConfig } = require("expo/metro-config");
+const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withNativewind } = require("nativewind/metro");
 
-const config = getDefaultConfig(__dirname);
+// Expo's default config plus Sentry's debug ids, so release source maps match their bundles.
+// Expo Router's ErrorBoundary exports get wrapped so a route's render errors are reported.
+const config = getSentryExpoConfig(__dirname, {
+  autoWrapExpoRouterErrorBoundary: true,
+});
 
 // drizzle-kit migrations (.sql) are bundled as source; babel inlines them.
 config.resolver.sourceExts.push("sql");
