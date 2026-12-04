@@ -19,9 +19,14 @@ import { SnackbarHost } from "@/components/ui/snackbar";
 import { useNeedsFirstCycle } from "@/data";
 import { DatabaseGate } from "@/db/database-gate";
 import { useNotificationRouting } from "@/lib/notifications";
+import { initSentry, wrapRoot } from "@/lib/sentry";
 import { ThemeProvider, useThemeColors } from "@/theme";
 
-export default function RootLayout() {
+initSentry();
+
+export default wrapRoot(RootLayout);
+
+function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>

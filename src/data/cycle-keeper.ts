@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { reportError } from "@/lib/sentry";
+
 import { ensureCycles } from "./cycles";
 import { useToday } from "./today";
 
@@ -16,7 +18,7 @@ export function useCycleKeeper(): void {
       ensureCycles(today);
     } catch (error) {
       // A failure here shouldn't take the app down; the next foreground retries.
-      console.error("Couldn't create the cycles due", error);
+      reportError("Couldn't create the cycles due", error);
     }
   }, [today]);
 }

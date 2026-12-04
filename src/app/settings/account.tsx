@@ -27,6 +27,7 @@ import {
   getGoogleAccount,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
+import { reportError } from "@/lib/sentry";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS, useThemeColors } from "@/theme";
 import type { GoogleAccount } from "@/types";
@@ -55,6 +56,9 @@ export default function AccountSettings() {
   }, []);
 
   const fail = (error: unknown) => {
+    if (!(error instanceof BackupError)) {
+      reportError("Google account action failed", error);
+    }
     triggerHaptic("error");
     showSnackbar({
       message:

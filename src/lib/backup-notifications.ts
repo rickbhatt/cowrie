@@ -5,6 +5,7 @@ import { formatClockTime } from "@/domain/dates";
 import type { BackupNotifier } from "@/types";
 
 import "./notifications";
+import { reportError } from "./sentry";
 
 /*
  * System notifications for Drive backups (ported from PassCrate): "Backing up…" while it
@@ -35,7 +36,7 @@ async function setup(): Promise<void> {
     const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
     if (!granted && canAskAgain) await Notifications.requestPermissionsAsync();
   } catch (error) {
-    console.warn("Notification setup failed", error);
+    reportError("Notification setup failed", error, "warning");
   }
 }
 
@@ -53,7 +54,7 @@ async function present(
       trigger: { channelId: CHANNEL_ID },
     });
   } catch (error) {
-    console.warn("Couldn't show a notification", error);
+    reportError("Couldn't show a notification", error, "warning");
   }
 }
 

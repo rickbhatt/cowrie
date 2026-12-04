@@ -31,6 +31,7 @@ import {
 import { toCalendarDate } from "@/domain/dates";
 import { backupNotifier } from "@/lib/backup-notifications";
 import { notifyGoals } from "@/lib/goal-notifications";
+import { reportError } from "@/lib/sentry";
 import { googleDriveCloud } from "@/lib/google-drive";
 import { useStoreUpdates } from "@/lib/store-updates";
 import { useGoalFocusStore } from "@/stores/goal-focus.store";
@@ -134,11 +135,13 @@ function useDatabase(): DatabaseState {
   useEffect(() => {
     prepareDatabase().then(
       () => setState({ status: "ready" }),
-      (error: unknown) =>
+      (error: unknown) => {
+        reportError("Couldn't open the database", error);
         setState({
           status: "error",
           error: error instanceof Error ? error : new Error(String(error)),
-        }),
+        });
+      },
     );
   }, []);
 

@@ -37,7 +37,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "1.9.0";
+const PREVIEW_VERSION = "1.10.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -54,6 +54,20 @@ const MANROPE_WEIGHTS = [
   ["ExtraBold", 800],
 ] as const;
 const manropePath = (face: string) => `./assets/fonts/Manrope-${face}.ttf`;
+
+// Sentry (crash and error reports). Only preview and production builds report (see
+// src/lib/sentry.ts). Source maps upload from release builds when SENTRY_AUTH_TOKEN is set
+// (an EAS secret); org and project come from SENTRY_ORG / SENTRY_PROJECT. Without the token
+// (or in dev builds) the upload step is skipped, so builds don't fail on it.
+const sentryPlugin: [string, Record<string, unknown>] = [
+  "@sentry/react-native/expo",
+  {
+    url: "https://sentry.io/",
+    ...(process.env.SENTRY_ORG && { organization: process.env.SENTRY_ORG }),
+    ...(process.env.SENTRY_PROJECT && { project: process.env.SENTRY_PROJECT }),
+    disableAutoUpload: variant === "dev" || !process.env.SENTRY_AUTH_TOKEN,
+  },
+];
 
 const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   // Anything still in app.json arrives here. Keep the spread so a leftover
@@ -140,6 +154,7 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
         showMenuAtLaunch: false,
       },
     ],
+    sentryPlugin,
   ],
   experiments: {
     typedRoutes: true,
@@ -148,6 +163,8 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     eas: { projectId: EAS_PROJECT_ID },
+    // Read at runtime: Sentry reports only from preview and production.
+    appVariant: variant ?? "production",
   },
   owner: "ritankar",
   // EAS Update. With "appVersion" an update only reaches builds with the same `version`,

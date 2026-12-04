@@ -6,6 +6,7 @@ import * as settingMutations from "@/db/mutations/settings.mutations";
 import { hasEntries } from "@/db/queries/backup.queries";
 import { getSetting } from "@/db/queries/settings.queries";
 import { toCalendarDate } from "@/domain/dates";
+import { reportError } from "@/lib/sentry";
 import type {
   BackupRunResult,
   DriveBackupState,
@@ -116,15 +117,20 @@ const uploadedValues = (file: DriveFile) => ({
 
 /**
  * What to tell the user about a failure: a BackupError's own message, else "offline" or
- * `fallback`. Raw errors (HTTP bodies, SDK codes) are logged, never shown.
+ * `fallback`. Raw errors (HTTP bodies, SDK codes) are logged, never shown, and reported
+ * unless the phone is just offline.
  */
 async function toMessage(error: unknown, fallback: string): Promise<string> {
   if (error instanceof BackupError) return error.message;
-  console.warn("Drive backup:", error);
   const online = await getBackupCloud()
     .isOnline()
     .catch(() => false);
-  return online ? fallback : OFFLINE;
+  if (!online) {
+    console.warn("Drive backup (offline):", error);
+    return OFFLINE;
+  }
+  reportError("Drive backup", error);
+  return fallback;
 }
 
 /** Rethrows any failure as a BackupError the screen can show as is. */
@@ -342,7 +348,7 @@ export function useAutoBackup(): void {
   useEffect(() => {
     const check = () =>
       void autoBackupIfDue().catch((error: unknown) =>
-        console.warn("Auto backup check failed", error),
+        reportError("Auto backup check failed", error, "warning"),
       );
     const timer = setTimeout(check, AUTO_BACKUP_DELAY_MS);
     const subscription = AppState.addEventListener("change", (state) => {

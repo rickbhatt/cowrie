@@ -4,7 +4,7 @@ module.exports = {
   preset: "jest-expo",
   // Packages that ship untranspiled ESM/TSX and must go through babel.
   transformIgnorePatterns: [
-    "node_modules/(?!(.bun|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|nativewind|react-native-css|pressto|@rn-primitives/.*|drizzle-orm|standard-navigation))",
+    "node_modules/(?!(.bun|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|nativewind|react-native-css|pressto|@rn-primitives/.*|drizzle-orm|standard-navigation|@sentry/.*))",
   ],
   // Reanimated 4 / worklets: resolve their web builds under Jest (no native runtime).
   resolver: "react-native-reanimated/jest/resolver",
