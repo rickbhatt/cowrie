@@ -445,6 +445,30 @@ export type FormatINROptions = {
   symbol?: boolean;
 };
 
+// ── components/help ───────────────────────────────────────────────────────────────────────
+
+/** A screen that has help. */
+export type HelpScreenId =
+  | "home"
+  | "expenses"
+  | "insights"
+  | "manage"
+  | "settings"
+  | "income"
+  | "category"
+  | "cycles"
+  | "goals"
+  | "goal"
+  | "cycleSettings"
+  | "incomeBudget"
+  | "categories"
+  | "backup";
+
+/** One thing to know or do on a screen. */
+export type HelpTopic = { title: string; body: string };
+
+export type HelpScreen = { title: string; topics: readonly HelpTopic[] };
+
 // ── db/models/categories.models ───────────────────────────────────────────────────────────
 
 export type Category = typeof categories.$inferSelect;
@@ -492,8 +516,7 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 // ── db/models/settings.models ─────────────────────────────────────────────────────────────
 
 export type SettingKey =
-  | (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS]
-  | CycleCloseToldKey;
+  (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS] | CycleCloseToldKey;
 
 /** The last finished cycle told about in one ledger (`cycleCloseToldKey`). */
 export type CycleCloseToldKey = `cycle_close_told:${string}`;
