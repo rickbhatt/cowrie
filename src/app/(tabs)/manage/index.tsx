@@ -24,6 +24,7 @@ import {
   addSampleHistory,
   removeSampleExpenses,
   removeSampleHistory,
+  resetSeenAnnouncements,
   useCategories,
   useCycleIncomes,
   useGoals,
@@ -126,7 +127,7 @@ export default function Manage() {
 
 /**
  * Dev only: sample data (expenses, or earlier cycles with income and spending for the cycle
- * history) that can be taken out again.
+ * history) that can be taken out again, and a reset of the announcements seen.
  */
 function DevTools() {
   const today = useToday();
@@ -193,6 +194,19 @@ function DevTools() {
           {`Remove ${historyCount} sample cycles`}
         </Button>
       ) : null}
+      <Button
+        variant="tonal"
+        size="action"
+        onPress={() => {
+          resetSeenAnnouncements();
+          showSnackbar({
+            message: "Announcements reset: open Home to see them",
+            tone: "success",
+          });
+        }}
+      >
+        Reset announcements
+      </Button>
     </View>
   );
 }

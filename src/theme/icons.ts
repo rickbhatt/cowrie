@@ -38,6 +38,7 @@ export const ICONS = {
   expenses: { family: "Ionicons", name: "receipt-outline" },
   /** Manage › Goals. */
   goals: { family: "Ionicons", name: "flag-outline" },
+  help: { family: "Ionicons", name: "help-circle-outline" },
   history: { family: "Ionicons", name: "time-outline" },
   home: { family: "Ionicons", name: "home-outline" },
   income: { family: "Ionicons", name: "wallet-outline" },
@@ -50,6 +51,7 @@ export const ICONS = {
   /** The Manage tab: four rounded squares. */
   manage: { family: "Ionicons", name: "grid-outline" },
   note: { family: "Ionicons", name: "pencil-outline" },
+  notifications: { family: "Ionicons", name: "notifications-outline" },
   /** A goal pinned to Home. */
   pin: { family: "Ionicons", name: "pin" },
   receipt: { family: "Ionicons", name: "receipt-outline" },
@@ -59,5 +61,7 @@ export const ICONS = {
   restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },
   settings: { family: "Ionicons", name: "settings-outline" },
+  /** Settings → Shake for help. */
+  shake: { family: "MaterialCommunityIcons", name: "vibrate" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;

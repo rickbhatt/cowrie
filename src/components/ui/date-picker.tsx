@@ -2,6 +2,7 @@ import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Platform } from "react-native";
 
 import { fromCalendarDate, toCalendarDate } from "@/domain/dates";
+import { useOverlayHold } from "@/lib/overlays";
 import { useColorScheme, useThemeColors } from "@/theme";
 import type { CalendarDate } from "@/types";
 
@@ -32,6 +33,8 @@ export function DatePicker({
 }) {
   const colors = useThemeColors();
   const scheme = useColorScheme();
+  // The Android dialog is up while this is mounted; the iOS calendar sits in the screen.
+  useOverlayHold(DATE_PICKER_IS_DIALOG);
   return (
     <DateTimePicker
       value={fromCalendarDate(value)}

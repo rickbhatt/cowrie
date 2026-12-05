@@ -11,6 +11,10 @@ const BASE_NAME = "Cowrie";
 
 const EAS_PROJECT_ID = "96bf9783-8f8c-467d-b1ce-f5b581c661b6";
 
+// Theme lilac (COLORS.light.lilac), behind the tan shell on the app icon and the splash screen,
+// in both system schemes.
+const LILAC = "#DDD3FF";
+
 const getUniqueIdentifier = () => {
   switch (variant) {
     case "dev":
@@ -37,7 +41,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "2.0.0";
+const PREVIEW_VERSION = "2.1.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -81,12 +85,12 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/images/cowrie-adaptive-icon.png",
   scheme: "cowrie",
-  userInterfaceStyle: "automatic",
+  // Light-only while the `dark_mode` flag is off: native windows must be light before JS
+  // runs, or a phone in dark mode flashes dark on start. Back to "automatic" when dark ships.
+  userInterfaceStyle: "light",
   android: {
     adaptiveIcon: {
-      // Theme brand-soft (COLORS.light.brandSoft): the full brand indigo is too dark behind
-      // the tan shell.
-      backgroundColor: "#EEEBFF",
+      backgroundColor: LILAC,
       foregroundImage: "./assets/images/cowrie-adaptive-icon.png",
       monochromeImage: "./assets/images/cowrie-icon-monochrome.png",
     },
@@ -103,18 +107,20 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     // Sign-in for Drive backups (Android needs no options; iOS is off).
     "@react-native-google-signin/google-signin",
     // Local notifications only (backup progress); no push.
-    // Status-bar icon: the cowrie as a white silhouette (Android tints it); accent is the
-    // theme brand-soft (COLORS.light.brandSoft), matching the adaptive icon background.
+    // Status-bar icon: the cowrie as a white silhouette (Android tints it); the accent matches
+    // the adaptive icon background.
     [
       "expo-notifications",
       {
         icon: "./assets/images/cowrie-notification-icon.png",
-        color: "#EEEBFF",
+        color: LILAC,
       },
     ],
     // Transparent system navigation bar (no contrast scrim behind 3-button nav), so the
     // tab bar's colour shows through; ThemeProvider sets the button colour per theme.
     ["expo-navigation-bar", { enforceContrast: false }],
+    // Shake for help reads only the accelerometer, which needs no motion permission on iOS.
+    ["expo-sensors", { motionPermission: false }],
     [
       "expo-font",
       {
@@ -134,11 +140,10 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        // The app's background (COLORS.*.background), so launch blends into the first screen.
-        backgroundColor: "#FAF6EE",
+        // No `dark` variant: the same colour in both schemes.
+        backgroundColor: LILAC,
         image: "./assets/images/cowrie-splash-icon.png",
         imageWidth: 200,
-        dark: { backgroundColor: "#121110" },
       },
     ],
     [

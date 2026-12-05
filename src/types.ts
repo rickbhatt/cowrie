@@ -445,6 +445,43 @@ export type FormatINROptions = {
   symbol?: boolean;
 };
 
+// ── components/announcements ──────────────────────────────────────────────────────────────
+
+/** A feature announcement: what the "Got it" sheet on Home tells the user about. */
+export type Announcement = {
+  /** Stable for good: the seen list stores it. */
+  id: string;
+  title: string;
+  /** Short lines, one per point. */
+  points: readonly string[];
+  /** Shown after a fresh install too; otherwise only to people who had the app before. */
+  forNewUsers: boolean;
+};
+
+// ── components/help ───────────────────────────────────────────────────────────────────────
+
+/** A screen that has help. */
+export type HelpScreenId =
+  | "home"
+  | "expenses"
+  | "insights"
+  | "manage"
+  | "settings"
+  | "income"
+  | "category"
+  | "cycles"
+  | "goals"
+  | "goal"
+  | "cycleSettings"
+  | "incomeBudget"
+  | "categories"
+  | "backup";
+
+/** One thing to know or do on a screen. */
+export type HelpTopic = { title: string; body: string };
+
+export type HelpScreen = { title: string; topics: readonly HelpTopic[] };
+
 // ── db/models/categories.models ───────────────────────────────────────────────────────────
 
 export type Category = typeof categories.$inferSelect;
@@ -492,8 +529,7 @@ export type NewLedgerMember = typeof ledgerMembers.$inferInsert;
 // ── db/models/settings.models ─────────────────────────────────────────────────────────────
 
 export type SettingKey =
-  | (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS]
-  | CycleCloseToldKey;
+  (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS] | CycleCloseToldKey;
 
 /** The last finished cycle told about in one ledger (`cycleCloseToldKey`). */
 export type CycleCloseToldKey = `cycle_close_told:${string}`;
@@ -1078,6 +1114,24 @@ export type ConfettiPiece = {
 
 export type HapticFeedback =
   "light" | "medium" | "heavy" | "selection" | "error" | "success";
+
+// ── lib/shake ─────────────────────────────────────────────────────────────────────────────
+
+/** One accelerometer reading: each axis in g (gravity included), `timeMs` in milliseconds. */
+export type MotionSample = { x: number; y: number; z: number; timeMs: number };
+
+export type ShakeOptions = {
+  /** How far (in g) the force must move away from resting (1 g) for a reading to be moving. */
+  movingForce: number;
+  /** The readings looked at: those from the last this long. */
+  windowMs: number;
+  /** Too few readings to judge until they cover this long. */
+  minSpanMs: number;
+  /** The share (0–1) of those readings that must be moving to make a shake. */
+  movingShare: number;
+  /** After a shake, nothing counts for this long. */
+  cooldownMs: number;
+};
 
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────
 

@@ -21,7 +21,9 @@ import {
   updateCategory,
   getCycleForDate,
 } from "@/data";
+import { readCycleCloseNotice, readShakeForHelp } from "@/data/settings";
 import { coverCycles, setupData } from "@/data/test-utils";
+import { useHelpStore } from "@/stores/help.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import { useSnackbarStore } from "@/stores/snackbar.store";
 
@@ -193,6 +195,15 @@ describe("Settings", () => {
     expect(screen.queryByText("Cycle")).toBeNull();
   });
 
+  it("groups the rows into Preferences, Account & backup and Support", async () => {
+    await setup();
+    await renderScreen(Settings);
+
+    for (const name of ["Preferences", "Account & backup", "Support"]) {
+      expect(screen.getByRole("heading", { name })).toBeOnTheScreen();
+    }
+  });
+
   it("opens each row's screen and goes back to Manage", async () => {
     enableDarkMode(await setup());
     await renderScreen(Settings);
@@ -207,6 +218,45 @@ describe("Settings", () => {
     }
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("turns the cycle-end summary notification off and on", async () => {
+    const { db } = await setup();
+    await renderScreen(Settings);
+    const toggle = () =>
+      screen.getByRole("switch", { name: "Cycle-end summary" });
+
+    expect(toggle()).toBeChecked();
+    await fireEvent.press(toggle());
+    expect(toggle()).not.toBeChecked();
+    expect(readCycleCloseNotice(db)).toBe(false);
+    await fireEvent.press(toggle());
+    expect(readCycleCloseNotice(db)).toBe(true);
+  });
+
+  it("turns Shake for help off and on", async () => {
+    const { db } = await setup();
+    await renderScreen(Settings);
+    const toggle = () => screen.getByRole("switch", { name: "Shake for help" });
+
+    expect(toggle()).toBeChecked();
+    await fireEvent.press(toggle());
+    expect(toggle()).not.toBeChecked();
+    expect(readShakeForHelp(db)).toBe(false);
+    await fireEvent.press(toggle());
+    expect(readShakeForHelp(db)).toBe(true);
+  });
+
+  it("opens the help sheet's list from Help & tips", async () => {
+    await setup();
+    await renderScreen(Settings);
+
+    await fireEvent.press(screen.getByText("Help & tips"));
+    expect(useHelpStore.getState()).toMatchObject({
+      open: true,
+      screen: null,
+      fromList: true,
+    });
   });
 
   it("hides Appearance while the dark_mode flag is off", async () => {

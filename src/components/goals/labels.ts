@@ -311,8 +311,7 @@ export function cycleClosedNotice(
 
 /** The Goals switch for that notification, and the line under it. */
 export const CYCLE_CLOSE_NOTICE_TITLE = "Cycle-end summary";
-export const CYCLE_CLOSE_NOTICE_SUBTITLE =
-  "A notification with what each cycle saved";
+export const CYCLE_CLOSE_NOTICE_SUBTITLE = "What each cycle saved to goals";
 
 /** The snackbar after deleting one: "Emergency fund deleted". */
 export function goalDeletedMessage(name: string): string {

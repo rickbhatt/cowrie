@@ -44,6 +44,13 @@ export const SETTING_KEYS = {
   pinnedGoalId: "pinned_goal_id",
   /** "1" when the "Cycle closed" goals notification is off; absent = on. */
   cycleCloseNoticeOff: "cycle_close_notice_off",
+  /**
+   * Ids of the feature announcements this phone has seen (closed with "Got it"), JSON;
+   * absent = none seen.
+   */
+  announcementsSeen: "announcements_seen",
+  /** "1" when Shake for help is off; absent = on. */
+  shakeForHelpOff: "shake_for_help_off",
   /** "1" when daily auto backup is off; absent = on. */
   autoBackupOff: "auto_backup_off",
   /**

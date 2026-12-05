@@ -1,8 +1,11 @@
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
+import { ANNOUNCEMENTS } from "@/components/announcements/content";
+import { idsSeenOnInstall } from "@/components/announcements/due";
 import {
   cycleClosedNotice,
   goalReachedNotice,
@@ -14,6 +17,7 @@ import {
   getDarkModeEnabled,
   getDeclinedUpdateVersion,
   getThemePreference,
+  markAnnouncementsSeen,
   markInterruptedBackup,
   setBackupCloud,
   setBackupFiles,
@@ -49,18 +53,31 @@ type DatabaseState =
   | { status: "ready" }
   | { status: "error"; error: Error };
 
+// The splash screen stays up until there's something to show (see `hideSplash`) and then
+// fades out. Both calls belong at module scope: Expo Router hides it on the first frame,
+// which is still blank here.
+void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 400, fade: true });
+
+/** Called once the first screen (or the error) is laid out, so the fade reveals it. */
+function hideSplash() {
+  SplashScreen.hide();
+}
+
 /**
  * Applies pending migrations and the idempotent first-launch seed, hands the database to
  * the data layer, and creates the cycles due today, so screens have a current cycle on
  * their first render (on a fresh install there's none until the user picks the first cycle).
  * The saved theme is applied before the app first renders. After a restore (which restarts
- * the app) it says "Backup restored".
+ * the app) it says "Backup restored". A fresh install counts the announcements that aren't
+ * for new users as seen, so Home only tells a new user what helps them start.
  */
 async function prepareDatabase() {
   await migrate(db, migrations);
-  seedDatabase(db);
+  const { seeded } = seedDatabase(db);
   seedFlags(db);
   setDatabase(db);
+  if (seeded) markAnnouncementsSeen(idsSeenOnInstall(ANNOUNCEMENTS));
   setBackupFiles(deviceBackupFiles);
   setBackupCloud(googleDriveCloud, backupNotifier);
   markInterruptedBackup();
@@ -159,7 +176,10 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
 
   if (state.status === "error") {
     return (
-      <View className="flex-1 items-center justify-center gap-2 bg-background px-6">
+      <View
+        onLayout={hideSplash}
+        className="flex-1 items-center justify-center gap-2 bg-background px-6"
+      >
         <Text variant="h4">Couldn’t open your data</Text>
         <Text variant="muted">{state.error.message}</Text>
       </View>
@@ -170,5 +190,9 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
     return <View className="flex-1 bg-background" />;
   }
 
-  return <Ready>{children}</Ready>;
+  return (
+    <View className="flex-1" onLayout={hideSplash}>
+      <Ready>{children}</Ready>
+    </View>
+  );
 }

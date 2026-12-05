@@ -9,6 +9,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HelpSheet } from "@/components/help/help-sheet";
+import { ShakeForHelp } from "@/components/help/shake-for-help";
 import {
   TAB_BAR_OVERHANG,
   useTabBarHeight,
@@ -37,6 +39,8 @@ function RootLayout() {
             <BottomSheetModalProvider>
               <DatabaseGate>
                 <AppStack />
+                <HelpSheet />
+                <ShakeForHelp />
               </DatabaseGate>
               <ConfettiHost />
               <AppSnackbarHost />

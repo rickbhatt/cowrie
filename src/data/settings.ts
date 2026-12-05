@@ -129,6 +129,69 @@ export function useCycleCloseNotice(): boolean {
   return useLiveQuery(["settings"], readCycleCloseNotice, []);
 }
 
+/** Whether shaking the phone opens the screen's help (it does unless turned off). */
+export function readShakeForHelp(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.shakeForHelpOff) !== "1";
+}
+
+/** Turns Shake for help on or off (the switch in Settings). */
+export function setShakeForHelp(enabled: boolean): void {
+  write(["settings"], (tx) => {
+    if (enabled) mutations.deleteSetting(tx, SETTING_KEYS.shakeForHelpOff);
+    else mutations.setSetting(tx, SETTING_KEYS.shakeForHelpOff, "1");
+  });
+}
+
+export function useShakeForHelp(): boolean {
+  return useLiveQuery(["settings"], readShakeForHelp, []);
+}
+
+const NO_IDS: readonly string[] = [];
+
+/** The ids of the feature announcements already seen. */
+export function readSeenAnnouncements(db: Executor): readonly string[] {
+  const raw = queries.getSetting(db, SETTING_KEYS.announcementsSeen);
+  if (raw === undefined) return NO_IDS;
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === "string")
+      : NO_IDS;
+  } catch {
+    return NO_IDS;
+  }
+}
+
+export function getSeenAnnouncements(): readonly string[] {
+  return readSeenAnnouncements(getDatabase());
+}
+
+/** Adds `ids` to the announcements seen ("Got it"); ones already there stay once. */
+export function markAnnouncementsSeen(ids: readonly string[]): void {
+  write(["settings"], (tx) => {
+    const seen = new Set([...readSeenAnnouncements(tx), ...ids]);
+    mutations.setSetting(
+      tx,
+      SETTING_KEYS.announcementsSeen,
+      JSON.stringify([...seen]),
+    );
+  });
+}
+
+/**
+ * Dev only: forgets every announcement seen, so Home shows them all again (as after an
+ * update, the ones not for new users included).
+ */
+export function resetSeenAnnouncements(): void {
+  write(["settings"], (tx) => {
+    mutations.deleteSetting(tx, SETTING_KEYS.announcementsSeen);
+  });
+}
+
+export function useSeenAnnouncements(): readonly string[] {
+  return useLiveQuery(["settings"], readSeenAnnouncements, []);
+}
+
 /** The Play Store version code whose update the user turned down, or null. */
 export function getDeclinedUpdateVersion(): string | null {
   return (

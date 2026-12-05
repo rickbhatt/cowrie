@@ -28,6 +28,7 @@ import { DynamicIcon } from "@/components/dynamic-icon";
 import { SheetStateContext } from "@/components/ui/sheet-state";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
+import { useOverlayHold } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
 import type { AppIcon } from "@/types";
@@ -261,6 +262,9 @@ function SheetBackHandler({
   return null;
 }
 
+/** Back on a sheet that isn't dismissible: swallowed, so the screen behind stays put. */
+function ignoreBack() {}
+
 /**
  * The app's bottom sheet (canvas Add expense / Add income / Set budget): a card-coloured sheet
  * with r28 top corners, a 40 × 5 grabber, a title row with a close button, then `children`,
@@ -289,6 +293,8 @@ export function Sheet({
   onBack,
   backLabel = "Back",
   headerActions,
+  scrollKey,
+  dismissible = true,
   className,
 }: {
   ref: RefObject<BottomSheetModal | null>;
@@ -320,6 +326,13 @@ export function Sheet({
   /** The sheet is gone. */
   onDismiss?: () => void;
   closeLabel?: string;
+  /** Change it when `children` become another step, so that step starts scrolled to the top. */
+  scrollKey?: string;
+  /**
+   * False: only the sheet's own actions close it. No close button, and a swipe down, a tap on
+   * the backdrop or Back leave it up (Back doesn't reach the screen behind either).
+   */
+  dismissible?: boolean;
   className?: string;
 }) {
   const colors = useThemeColors();
@@ -342,6 +355,7 @@ export function Sheet({
   const closing = closingProp ?? animatingOut;
   /** How far it has opened, for inputs that focus once it's up (see `TextInput`). */
   const [shown, setShown] = useState<"no" | "opening" | "open">("no");
+  useOverlayHold(shown !== "no");
   // A new presentation each time the sheet stops closing: opened again while it was still
   // sliding away (its content stays mounted), or opened afresh.
   const [presentation, setPresentation] = useState(0);
@@ -377,16 +391,19 @@ export function Sheet({
       <Backdrop
         {...props}
         passThrough={closing}
-        onPress={() => closeRef.current()}
+        onPress={() => {
+          if (dismissible) closeRef.current();
+        }}
       />
     ),
-    [closing],
+    [closing, dismissible],
   );
 
   return (
     <BottomSheetModal
       ref={ref}
       enableDynamicSizing
+      enablePanDownToClose={dismissible}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
       // KeyboardProvider keeps the window from resizing, so the sheet lifts itself.
@@ -466,22 +483,28 @@ export function Sheet({
                 ) : null}
               </View>
               {headerActions}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={closeLabel}
-                hitSlop={4}
-                onPress={() => {
-                  triggerHaptic("light");
-                  close();
-                }}
-                className="size-9 items-center justify-center rounded-chip border-[1.5px] border-ink bg-raised active:opacity-60"
-              >
-                <DynamicIcon {...ICONS.close} size={18} />
-              </Pressable>
+              {dismissible ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={closeLabel}
+                  hitSlop={4}
+                  onPress={() => {
+                    triggerHaptic("light");
+                    close();
+                  }}
+                  className="size-9 items-center justify-center rounded-chip border-[1.5px] border-ink bg-raised active:opacity-60"
+                >
+                  <DynamicIcon {...ICONS.close} size={18} />
+                </Pressable>
+              ) : null}
             </View>
             {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
-            <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
+            <SheetBackHandler
+              enabled={!closing}
+              onBack={onBack ?? (dismissible ? close : ignoreBack)}
+            />
             <ScrollView
+              key={scrollKey}
               scrollEnabled={bodyScrolls}
               // A tap anywhere in the sheet keeps the keyboard up. With "handled" a tap on a
               // pressto chip (a native button, not a JS responder) or on blank space blurred the

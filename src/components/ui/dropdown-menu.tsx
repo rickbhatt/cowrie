@@ -13,6 +13,7 @@ import { FullWindowOverlay as RNFullWindowOverlay } from "react-native-screens";
 
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { Text, TextClassContext } from "@/components/ui/text";
+import { OverlayHold } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import { menuShadow, useColorScheme } from "@/theme";
 
@@ -78,6 +79,7 @@ function DropdownMenuContent({
 
   return (
     <DropdownMenuPrimitive.Portal hostName={portalHost}>
+      <OverlayHold />
       <FullWindowOverlay>
         <DropdownMenuPrimitive.Overlay
           style={Platform.select({
