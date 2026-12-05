@@ -90,6 +90,17 @@ restore) · expo-sensors (shake for help) · expo-in-app-updates (Google Play in
 `assets/fonts`, embedded by the expo-font config plugin) · NativeWind v5, react-native-reusables, pressto · Jest (jest-expo)
 + @testing-library/react-native.
 
+Shared ledgers and Cowrie Plus (decided 2026-12-05):
+
+- **Backend:** Supabase (`@supabase/supabase-js`): Postgres + RLS, Auth, Realtime, Edge
+  Functions. Free plan, reached only through our own domain (a proxy such as a Cloudflare
+  Worker), never `*.supabase.co` directly. Only shared ledgers sync; the Personal ledger and
+  goals stay on the device (+ Drive backup). Realtime is only a "pull now" signal.
+- **Payments:** Google Play Billing through RevenueCat (`react-native-purchases`, no
+  `react-native-purchases-ui`: the paywall is our own UI). App user id = Supabase user id.
+  The backend enforces Plus from an `entitlements` table filled by a RevenueCat webhook.
+  No Razorpay or other payment providers.
+
 Don't add packages outside this list without asking. Install with `bunx expo install`.
 
 ## Folder layout
