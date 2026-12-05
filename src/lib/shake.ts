@@ -1,53 +1,70 @@
 import type { MotionSample, ShakeOptions } from "@/types";
 
 /**
- * A firm half-second of shaking, not hard jolts: most readings in the last half second at
- * least a third of a g away from resting. Walking, a tap or putting the phone down move it
- * for a moment, not for most of half a second.
+ * A deliberate shake, not handling: at least 0.6 s of swings that each change the reading by
+ * 0.9 g or more. Measured on a Moto Edge 40 Neo: a phone at rest changes by about 0.02 g a
+ * reading, picking it up or turning it over by up to about 0.8 g, a gentle shake by about
+ * 1 g on average and a hard one by about 7 g. Short flicks (about half a second) stay below
+ * the span, which also keeps clear of the phone's own chop and twist gestures.
  */
 export const SHAKE_DEFAULTS: ShakeOptions = {
-  movingForce: 0.33,
-  windowMs: 500,
-  minSpanMs: 250,
-  movingShare: 0.75,
-  cooldownMs: 1500,
+  swingForce: 0.9,
+  minSwings: 6,
+  minSpanMs: 600,
+  maxPauseMs: 250,
+  minStepMs: 50,
 };
 
 /**
  * Turns a stream of accelerometer readings into shakes: `push` returns true for the reading
- * that completes one. A reading is moving when its force differs from resting (1 g) by at
- * least `movingForce`. A shake is at least `movingShare` of the readings in the last
- * `windowMs` moving, once those readings cover `minSpanMs`.
+ * that completes one.
  *
- * It looks at the share of moving readings, not at single peaks, so a missed reading doesn't
- * lose the shake: peaks last about as long as the gap between readings, and counting them
- * depended on where the readings fell.
+ * It looks at how much the reading changes from one to the next, not at the force itself.
+ * Gravity hardly changes between readings, so a shake counts the same whichever way the phone
+ * is held or swung; the force alone barely moves for a swing across gravity. A reading is a
+ * swing when it differs from the one before by at least `swingForce`. A shake is a run of at
+ * least `minSwings` swings covering `minSpanMs`, without a pause longer than `maxPauseMs`.
+ * Readings closer than `minStepMs` to the last one used are skipped, so a faster sensor
+ * doesn't shrink the change between readings.
  */
 export function createShakeDetector(options: Partial<ShakeOptions> = {}) {
-  const { movingForce, windowMs, minSpanMs, movingShare, cooldownMs } = {
+  const { swingForce, minSwings, minSpanMs, maxPauseMs, minStepMs } = {
     ...SHAKE_DEFAULTS,
     ...options,
   };
-  let readings: { timeMs: number; moving: boolean }[] = [];
-  let quietUntil = -Infinity;
+  let last: MotionSample | null = null;
+  let swings: number[] = [];
 
   return {
-    push({ x, y, z, timeMs }: MotionSample): boolean {
-      if (timeMs < quietUntil) return false;
-      const force = Math.sqrt(x * x + y * y + z * z);
-      const moving = Math.abs(force - 1) >= movingForce;
-      readings = readings.filter((r) => timeMs - r.timeMs <= windowMs);
-      readings.push({ timeMs, moving });
-      if (timeMs - readings[0].timeMs < minSpanMs) return false;
-      const movingCount = readings.filter((r) => r.moving).length;
-      if (movingCount < movingShare * readings.length) return false;
-      readings = [];
-      quietUntil = timeMs + cooldownMs;
+    push(sample: MotionSample): boolean {
+      const previous = last;
+      if (previous && sample.timeMs - previous.timeMs < minStepMs) return false;
+      last = sample;
+      if (!previous || sample.timeMs - previous.timeMs > maxPauseMs) {
+        swings = [];
+        return false;
+      }
+      const change = Math.hypot(
+        sample.x - previous.x,
+        sample.y - previous.y,
+        sample.z - previous.z,
+      );
+      const lastSwing = swings[swings.length - 1];
+      if (lastSwing !== undefined && sample.timeMs - lastSwing > maxPauseMs) {
+        swings = [];
+      }
+      if (change < swingForce) return false;
+      swings.push(sample.timeMs);
+      if (swings.length < minSwings || sample.timeMs - swings[0] < minSpanMs) {
+        return false;
+      }
+      swings = [];
       return true;
     },
     /** Forgets readings seen so far (the listener paused, so they're stale). */
     reset() {
-      readings = [];
+      last = null;
+      swings = [];
     },
   };
 }

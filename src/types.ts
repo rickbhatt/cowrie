@@ -1121,16 +1121,16 @@ export type HapticFeedback =
 export type MotionSample = { x: number; y: number; z: number; timeMs: number };
 
 export type ShakeOptions = {
-  /** How far (in g) the force must move away from resting (1 g) for a reading to be moving. */
-  movingForce: number;
-  /** The readings looked at: those from the last this long. */
-  windowMs: number;
-  /** Too few readings to judge until they cover this long. */
+  /** How much (in g) a reading must differ from the one before to be a swing. */
+  swingForce: number;
+  /** The fewest swings that make a shake. */
+  minSwings: number;
+  /** The swings of a shake must cover at least this long, first to last. */
   minSpanMs: number;
-  /** The share (0–1) of those readings that must be moving to make a shake. */
-  movingShare: number;
-  /** After a shake, nothing counts for this long. */
-  cooldownMs: number;
+  /** A gap longer than this between swings (or readings) starts the run again. */
+  maxPauseMs: number;
+  /** Readings closer than this to the last one used are skipped. */
+  minStepMs: number;
 };
 
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────

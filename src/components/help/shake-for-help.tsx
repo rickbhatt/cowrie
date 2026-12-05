@@ -14,8 +14,9 @@ import { helpScreenFor } from "./routes";
 
 /**
  * Pass on every reading the sensor gives. expo-sensors registers at Android's normal rate
- * (without the high-sampling-rate permission), a reading about every 80 ms on a Moto Edge 40
- * Neo; this interval only drops readings, it can't add any. The detector is tested at that rate.
+ * (without the high-sampling-rate permission), a reading about every 65 ms on a Moto Edge 40
+ * Neo while it moves; this interval only drops readings, it can't add any. The detector is
+ * tested at that rate and skips readings that come faster.
  */
 const SAMPLE_INTERVAL_MS = 20;
 

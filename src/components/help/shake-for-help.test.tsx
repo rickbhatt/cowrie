@@ -53,15 +53,15 @@ Object.defineProperty(AppState, "currentState", {
 });
 
 let clock = 0;
-/** Three hard jolts a fifth of a second apart: a shake. */
+/** A second of firm side-to-side swings, a reading every 65 ms: a shake. */
 async function shake() {
   await act(() => {
-    for (let i = 0; i < 3; i++) {
-      clock += 200;
-      mockListener?.({ x: 3, y: 0, z: 0, timestamp: clock / 1000 });
+    for (let i = 0; i < 16; i++) {
+      clock += 65;
+      mockListener?.({ x: i % 2 ? -1.5 : 1.5, y: 1, z: 0, timestamp: clock / 1000 });
     }
   });
-  clock += 5000; // past the cooldown
+  clock += 5000; // a pause, so the next shake starts a fresh run
 }
 
 async function renderListener() {
