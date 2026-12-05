@@ -41,7 +41,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "2.0.0";
+const PREVIEW_VERSION = "2.1.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
