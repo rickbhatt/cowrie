@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
+import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,7 +20,7 @@ import {
   SettingsSwitchRow,
 } from "@/components/settings/settings-parts";
 import { Card } from "@/components/ui/card";
-import { ListDivider } from "@/components/ui/list-row";
+import { ListDivider, ListSectionLabel } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import {
   setCycleCloseNotice,
@@ -35,9 +36,10 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
 
 /**
  * Settings, pushed from the gear on Manage (the tab bar stays, Manage active): app
- * preferences rather than money setup. The "Cycle-end summary" notification switch, Backup &
- * restore, Help & tips (opens the help sheet) and About, plus Appearance while the dark_mode
- * flag is on.
+ * preferences rather than money setup, in three sections. Preferences: the "Cycle-end summary"
+ * notification switch, plus Appearance while the dark_mode flag is on. Account & backup: Backup
+ * & restore (the Google account row joins it with sign-in). Support: Help & tips (opens the
+ * help sheet) and About.
  */
 export default function Settings() {
   const router = useRouter();
@@ -81,58 +83,80 @@ export default function Settings() {
           </Text>
         </View>
 
-        <Card variant="list">
-          {/* Light-only while the dark_mode flag is off, so there's nothing to choose. */}
-          {darkModeEnabled ? (
-            <>
-              <SettingsLinkRow
-                icon="appearance"
-                hue="violet"
-                title="Appearance"
-                subtitle={THEME_LABELS[theme]}
-                onPress={() => router.navigate("/settings/appearance")}
-              />
-              <ListDivider className="ml-[60px]" />
-            </>
-          ) : null}
-          <SettingsSwitchRow
-            icon="notifications"
-            hue="pink"
-            title={CYCLE_CLOSE_NOTICE_TITLE}
-            subtitle={CYCLE_CLOSE_NOTICE_SUBTITLE}
-            checked={cycleCloseNotice}
-            onCheckedChange={toggleCycleCloseNotice}
-          />
-          <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="backup"
-            hue="amber"
-            title="Backup & restore"
-            subtitle={backupRowCaption(backup, new Date())}
-            onPress={() => router.navigate("/settings/backup")}
-          />
-          <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="help"
-            hue="teal"
-            title="Help & tips"
-            onPress={showHelpList}
-          />
-          <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="about"
-            hue="indigo"
-            title="About"
-            value={VERSION}
-            onPress={() => router.navigate("/settings/about")}
-          />
-        </Card>
+        <View className="gap-6">
+          <SettingsSection title="Preferences">
+            {/* Light-only while the dark_mode flag is off, so there's nothing to choose. */}
+            {darkModeEnabled ? (
+              <>
+                <SettingsLinkRow
+                  icon="appearance"
+                  hue="violet"
+                  title="Appearance"
+                  subtitle={THEME_LABELS[theme]}
+                  onPress={() => router.navigate("/settings/appearance")}
+                />
+                <ListDivider className="ml-[60px]" />
+              </>
+            ) : null}
+            <SettingsSwitchRow
+              icon="notifications"
+              hue="pink"
+              title={CYCLE_CLOSE_NOTICE_TITLE}
+              subtitle={CYCLE_CLOSE_NOTICE_SUBTITLE}
+              checked={cycleCloseNotice}
+              onCheckedChange={toggleCycleCloseNotice}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="Account & backup">
+            <SettingsLinkRow
+              icon="backup"
+              hue="amber"
+              title="Backup & restore"
+              subtitle={backupRowCaption(backup, new Date())}
+              onPress={() => router.navigate("/settings/backup")}
+            />
+          </SettingsSection>
+
+          <SettingsSection title="Support">
+            <SettingsLinkRow
+              icon="help"
+              hue="teal"
+              title="Help & tips"
+              onPress={showHelpList}
+            />
+            <ListDivider className="ml-[60px]" />
+            <SettingsLinkRow
+              icon="about"
+              hue="indigo"
+              title="About"
+              value={VERSION}
+              onPress={() => router.navigate("/settings/about")}
+            />
+          </SettingsSection>
+        </View>
       </ScrollView>
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
       <View
         className="absolute inset-x-0 top-0 bg-background"
         style={{ height: top }}
       />
+    </View>
+  );
+}
+
+/** A labelled group of Settings rows: the uppercase label over one list card. */
+function SettingsSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <View className="gap-2">
+      <ListSectionLabel>{title}</ListSectionLabel>
+      <Card variant="list">{children}</Card>
     </View>
   );
 }

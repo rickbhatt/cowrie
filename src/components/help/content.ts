@@ -149,7 +149,7 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
     ],
   },
   category: {
-    title: "Category",
+    title: "A category",
     topics: [
       {
         title: "This category",
@@ -200,7 +200,7 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
     ],
   },
   goal: {
-    title: "Goal",
+    title: "A goal",
     topics: [
       {
         title: "Add money or take out",

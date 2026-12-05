@@ -195,6 +195,15 @@ describe("Settings", () => {
     expect(screen.queryByText("Cycle")).toBeNull();
   });
 
+  it("groups the rows into Preferences, Account & backup and Support", async () => {
+    await setup();
+    await renderScreen(Settings);
+
+    for (const name of ["Preferences", "Account & backup", "Support"]) {
+      expect(screen.getByRole("heading", { name })).toBeOnTheScreen();
+    }
+  });
+
   it("opens each row's screen and goes back to Manage", async () => {
     enableDarkMode(await setup());
     await renderScreen(Settings);
