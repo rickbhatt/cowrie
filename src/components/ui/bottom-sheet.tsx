@@ -289,6 +289,7 @@ export function Sheet({
   onBack,
   backLabel = "Back",
   headerActions,
+  scrollKey,
   className,
 }: {
   ref: RefObject<BottomSheetModal | null>;
@@ -320,6 +321,8 @@ export function Sheet({
   /** The sheet is gone. */
   onDismiss?: () => void;
   closeLabel?: string;
+  /** Change it when `children` become another step, so that step starts scrolled to the top. */
+  scrollKey?: string;
   className?: string;
 }) {
   const colors = useThemeColors();
@@ -482,6 +485,7 @@ export function Sheet({
             {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
             <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
             <ScrollView
+              key={scrollKey}
               scrollEnabled={bodyScrolls}
               // A tap anywhere in the sheet keeps the keyboard up. With "handled" a tap on a
               // pressto chip (a native button, not a JS responder) or on blank space blurred the

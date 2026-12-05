@@ -12,6 +12,7 @@ import {
 import { HardPressable } from "@/components/ui/hard-pressable";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ListRow } from "@/components/ui/list-row";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -59,6 +60,47 @@ export function SettingsLinkRow({
           tileColor={solid}
           iconColor={glyph}
           className="border-[1.5px] border-ink"
+        />
+      }
+    />
+  );
+}
+
+/** A Settings list row like `SettingsLinkRow`, with a switch instead of a screen to open. */
+export function SettingsSwitchRow({
+  icon,
+  hue,
+  title,
+  subtitle,
+  checked,
+  onCheckedChange,
+}: {
+  icon: AppIcon;
+  hue: CategoryColor;
+  title: string;
+  subtitle?: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const { solid, glyph } = useCategoryColor(hue);
+  return (
+    <ListRow
+      title={title}
+      subtitle={subtitle}
+      leading={
+        <IconTile
+          glyph={ICONS[icon]}
+          size="row"
+          tileColor={solid}
+          iconColor={glyph}
+          className="border-[1.5px] border-ink"
+        />
+      }
+      trailing={
+        <Switch
+          accessibilityLabel={title}
+          checked={checked}
+          onCheckedChange={onCheckedChange}
         />
       }
     />

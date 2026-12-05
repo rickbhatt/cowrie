@@ -3,6 +3,10 @@ import { useRouter, type Href } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  CYCLE_CLOSE_NOTICE_SUBTITLE,
+  CYCLE_CLOSE_NOTICE_TITLE,
+} from "@/components/goals/labels";
 import { BackButton } from "@/components/income/income-list";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import {
@@ -10,22 +14,30 @@ import {
   THEME_LABELS,
   versionLabel,
 } from "@/components/settings/labels";
-import { SettingsLinkRow } from "@/components/settings/settings-parts";
+import {
+  SettingsLinkRow,
+  SettingsSwitchRow,
+} from "@/components/settings/settings-parts";
 import { Card } from "@/components/ui/card";
 import { ListDivider } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import {
+  setCycleCloseNotice,
+  useCycleCloseNotice,
   useDarkModeEnabled,
   useDriveBackup,
   useThemePreference,
 } from "@/data";
+import { useHelpStore } from "@/stores/help.store";
+import { showSnackbar } from "@/stores/snackbar.store";
 
 const VERSION = versionLabel(Constants.expoConfig?.version);
 
 /**
  * Settings, pushed from the gear on Manage (the tab bar stays, Manage active): app
- * preferences rather than money setup. Backup & restore and About, plus Appearance while
- * the dark_mode flag is on.
+ * preferences rather than money setup. The "Cycle-end summary" notification switch, Backup &
+ * restore, Help & tips (opens the help sheet) and About, plus Appearance while the dark_mode
+ * flag is on.
  */
 export default function Settings() {
   const router = useRouter();
@@ -34,6 +46,15 @@ export default function Settings() {
   const theme = useThemePreference();
   const darkModeEnabled = useDarkModeEnabled();
   const backup = useDriveBackup();
+  const showHelpList = useHelpStore((s) => s.showList);
+  const cycleCloseNotice = useCycleCloseNotice();
+  const toggleCycleCloseNotice = (on: boolean) => {
+    try {
+      setCycleCloseNotice(on);
+    } catch {
+      showSnackbar({ message: "Couldn't save that", tone: "error" });
+    }
+  };
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/manage" as Href);
@@ -74,12 +95,28 @@ export default function Settings() {
               <ListDivider className="ml-[60px]" />
             </>
           ) : null}
+          <SettingsSwitchRow
+            icon="notifications"
+            hue="pink"
+            title={CYCLE_CLOSE_NOTICE_TITLE}
+            subtitle={CYCLE_CLOSE_NOTICE_SUBTITLE}
+            checked={cycleCloseNotice}
+            onCheckedChange={toggleCycleCloseNotice}
+          />
+          <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
             icon="backup"
             hue="amber"
             title="Backup & restore"
             subtitle={backupRowCaption(backup, new Date())}
             onPress={() => router.navigate("/settings/backup")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="help"
+            hue="teal"
+            title="Help & tips"
+            onPress={showHelpList}
           />
           <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
