@@ -445,6 +445,19 @@ export type FormatINROptions = {
   symbol?: boolean;
 };
 
+// ── components/announcements ──────────────────────────────────────────────────────────────
+
+/** A feature announcement: what the "Got it" sheet on Home tells the user about. */
+export type Announcement = {
+  /** Stable for good: the seen list stores it. */
+  id: string;
+  title: string;
+  /** Short lines, one per point. */
+  points: readonly string[];
+  /** Shown after a fresh install too; otherwise only to people who had the app before. */
+  forNewUsers: boolean;
+};
+
 // ── components/help ───────────────────────────────────────────────────────────────────────
 
 /** A screen that has help. */

@@ -27,6 +27,8 @@ const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ navigate: mockNavigate }),
   useScrollToTop: () => {},
+  // Keeps the announcement sheet down; its own test covers it.
+  useIsFocused: () => false,
 }));
 
 // pressto's worklets don't run under reanimated's Jest mock; render its pressables plainly.

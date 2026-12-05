@@ -146,6 +146,52 @@ export function useShakeForHelp(): boolean {
   return useLiveQuery(["settings"], readShakeForHelp, []);
 }
 
+const NO_IDS: readonly string[] = [];
+
+/** The ids of the feature announcements already seen. */
+export function readSeenAnnouncements(db: Executor): readonly string[] {
+  const raw = queries.getSetting(db, SETTING_KEYS.announcementsSeen);
+  if (raw === undefined) return NO_IDS;
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === "string")
+      : NO_IDS;
+  } catch {
+    return NO_IDS;
+  }
+}
+
+export function getSeenAnnouncements(): readonly string[] {
+  return readSeenAnnouncements(getDatabase());
+}
+
+/** Adds `ids` to the announcements seen ("Got it"); ones already there stay once. */
+export function markAnnouncementsSeen(ids: readonly string[]): void {
+  write(["settings"], (tx) => {
+    const seen = new Set([...readSeenAnnouncements(tx), ...ids]);
+    mutations.setSetting(
+      tx,
+      SETTING_KEYS.announcementsSeen,
+      JSON.stringify([...seen]),
+    );
+  });
+}
+
+/**
+ * Dev only: forgets every announcement seen, so Home shows them all again (as after an
+ * update, the ones not for new users included).
+ */
+export function resetSeenAnnouncements(): void {
+  write(["settings"], (tx) => {
+    mutations.deleteSetting(tx, SETTING_KEYS.announcementsSeen);
+  });
+}
+
+export function useSeenAnnouncements(): readonly string[] {
+  return useLiveQuery(["settings"], readSeenAnnouncements, []);
+}
+
 /** The Play Store version code whose update the user turned down, or null. */
 export function getDeclinedUpdateVersion(): string | null {
   return (

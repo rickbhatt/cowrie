@@ -262,6 +262,9 @@ function SheetBackHandler({
   return null;
 }
 
+/** Back on a sheet that isn't dismissible: swallowed, so the screen behind stays put. */
+function ignoreBack() {}
+
 /**
  * The app's bottom sheet (canvas Add expense / Add income / Set budget): a card-coloured sheet
  * with r28 top corners, a 40 × 5 grabber, a title row with a close button, then `children`,
@@ -291,6 +294,7 @@ export function Sheet({
   backLabel = "Back",
   headerActions,
   scrollKey,
+  dismissible = true,
   className,
 }: {
   ref: RefObject<BottomSheetModal | null>;
@@ -324,6 +328,11 @@ export function Sheet({
   closeLabel?: string;
   /** Change it when `children` become another step, so that step starts scrolled to the top. */
   scrollKey?: string;
+  /**
+   * False: only the sheet's own actions close it. No close button, and a swipe down, a tap on
+   * the backdrop or Back leave it up (Back doesn't reach the screen behind either).
+   */
+  dismissible?: boolean;
   className?: string;
 }) {
   const colors = useThemeColors();
@@ -382,16 +391,19 @@ export function Sheet({
       <Backdrop
         {...props}
         passThrough={closing}
-        onPress={() => closeRef.current()}
+        onPress={() => {
+          if (dismissible) closeRef.current();
+        }}
       />
     ),
-    [closing],
+    [closing, dismissible],
   );
 
   return (
     <BottomSheetModal
       ref={ref}
       enableDynamicSizing
+      enablePanDownToClose={dismissible}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
       // KeyboardProvider keeps the window from resizing, so the sheet lifts itself.
@@ -471,21 +483,26 @@ export function Sheet({
                 ) : null}
               </View>
               {headerActions}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={closeLabel}
-                hitSlop={4}
-                onPress={() => {
-                  triggerHaptic("light");
-                  close();
-                }}
-                className="size-9 items-center justify-center rounded-chip border-[1.5px] border-ink bg-raised active:opacity-60"
-              >
-                <DynamicIcon {...ICONS.close} size={18} />
-              </Pressable>
+              {dismissible ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={closeLabel}
+                  hitSlop={4}
+                  onPress={() => {
+                    triggerHaptic("light");
+                    close();
+                  }}
+                  className="size-9 items-center justify-center rounded-chip border-[1.5px] border-ink bg-raised active:opacity-60"
+                >
+                  <DynamicIcon {...ICONS.close} size={18} />
+                </Pressable>
+              ) : null}
             </View>
             {/* Back steps out of a second step (All categories, Pick a date) before closing. */}
-            <SheetBackHandler enabled={!closing} onBack={onBack ?? close} />
+            <SheetBackHandler
+              enabled={!closing}
+              onBack={onBack ?? (dismissible ? close : ignoreBack)}
+            />
             <ScrollView
               key={scrollKey}
               scrollEnabled={bodyScrolls}

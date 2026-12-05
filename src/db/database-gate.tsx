@@ -4,6 +4,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
+import { ANNOUNCEMENTS } from "@/components/announcements/content";
+import { idsSeenOnInstall } from "@/components/announcements/due";
 import {
   cycleClosedNotice,
   goalReachedNotice,
@@ -15,6 +17,7 @@ import {
   getDarkModeEnabled,
   getDeclinedUpdateVersion,
   getThemePreference,
+  markAnnouncementsSeen,
   markInterruptedBackup,
   setBackupCloud,
   setBackupFiles,
@@ -66,13 +69,15 @@ function hideSplash() {
  * the data layer, and creates the cycles due today, so screens have a current cycle on
  * their first render (on a fresh install there's none until the user picks the first cycle).
  * The saved theme is applied before the app first renders. After a restore (which restarts
- * the app) it says "Backup restored".
+ * the app) it says "Backup restored". A fresh install counts the announcements that aren't
+ * for new users as seen, so Home only tells a new user what helps them start.
  */
 async function prepareDatabase() {
   await migrate(db, migrations);
-  seedDatabase(db);
+  const { seeded } = seedDatabase(db);
   seedFlags(db);
   setDatabase(db);
+  if (seeded) markAnnouncementsSeen(idsSeenOnInstall(ANNOUNCEMENTS));
   setBackupFiles(deviceBackupFiles);
   setBackupCloud(googleDriveCloud, backupNotifier);
   markInterruptedBackup();

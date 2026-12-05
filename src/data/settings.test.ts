@@ -10,8 +10,11 @@ import {
   getDeclinedUpdateVersion,
   getDefaultBudget,
   getGoalsInfoSeen,
+  getSeenAnnouncements,
   getThemePreference,
+  markAnnouncementsSeen,
   markGoalsInfoSeen,
+  resetSeenAnnouncements,
   setDeclinedUpdateVersion,
   setDefaultBudget,
   setThemePreference,
@@ -136,5 +139,32 @@ describe("declined update version", () => {
     expect(getDeclinedUpdateVersion()).toBe("12");
     setDeclinedUpdateVersion("13");
     expect(getDeclinedUpdateVersion()).toBe("13");
+  });
+});
+
+describe("seen announcements", () => {
+  it("starts empty and adds ids without repeating them", async () => {
+    await setupData();
+    expect(getSeenAnnouncements()).toEqual([]);
+    markAnnouncementsSeen(["help-and-tips"]);
+    markAnnouncementsSeen(["help-and-tips", "budgets"]);
+    expect(getSeenAnnouncements()).toEqual(["help-and-tips", "budgets"]);
+  });
+
+  it("forgets them all on reset", async () => {
+    await setupData();
+    markAnnouncementsSeen(["help-and-tips"]);
+    resetSeenAnnouncements();
+    expect(getSeenAnnouncements()).toEqual([]);
+  });
+
+  it("treats a damaged value as none seen", async () => {
+    const { raw } = await setupData();
+    raw
+      .prepare("INSERT INTO settings (key, value) VALUES (?, 'oops')")
+      .run(SETTING_KEYS.announcementsSeen);
+    expect(getSeenAnnouncements()).toEqual([]);
+    markAnnouncementsSeen(["help-and-tips"]);
+    expect(getSeenAnnouncements()).toEqual(["help-and-tips"]);
   });
 });

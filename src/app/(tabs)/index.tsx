@@ -3,6 +3,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AnnouncementSheet } from "@/components/announcements/announcement-sheet";
 import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { HomeHeader } from "@/components/home/home-header";
 import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
@@ -150,6 +151,7 @@ export default function Home() {
         target={{ kind: "cycle", overview }}
         onClose={() => setBudgetOpen(false)}
       />
+      <AnnouncementSheet />
     </View>
   );
 }
