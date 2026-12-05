@@ -129,6 +129,23 @@ export function useCycleCloseNotice(): boolean {
   return useLiveQuery(["settings"], readCycleCloseNotice, []);
 }
 
+/** Whether shaking the phone opens the screen's help (it does unless turned off). */
+export function readShakeForHelp(db: Executor): boolean {
+  return queries.getSetting(db, SETTING_KEYS.shakeForHelpOff) !== "1";
+}
+
+/** Turns Shake for help on or off (the switch in Settings). */
+export function setShakeForHelp(enabled: boolean): void {
+  write(["settings"], (tx) => {
+    if (enabled) mutations.deleteSetting(tx, SETTING_KEYS.shakeForHelpOff);
+    else mutations.setSetting(tx, SETTING_KEYS.shakeForHelpOff, "1");
+  });
+}
+
+export function useShakeForHelp(): boolean {
+  return useLiveQuery(["settings"], readShakeForHelp, []);
+}
+
 /** The Play Store version code whose update the user turned down, or null. */
 export function getDeclinedUpdateVersion(): string | null {
   return (

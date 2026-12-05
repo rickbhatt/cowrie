@@ -86,7 +86,7 @@ react-native-reanimated, react-native-gesture-handler, expo-haptics · expo-navi
 (transparent Android nav bar, button style from the theme) · @gorhom/bottom-sheet +
 react-native-keyboard-controller · react-native-svg or victory-native for charts · expo-file-system,
 @react-native-google-signin/google-signin, expo-notifications (Google Drive backup and
-restore) · expo-in-app-updates (Google Play in-app updates) · Manrope (TTFs in
+restore) · expo-sensors (shake for help) · expo-in-app-updates (Google Play in-app updates) · Manrope (TTFs in
 `assets/fonts`, embedded by the expo-font config plugin) · NativeWind v5, react-native-reusables, pressto · Jest (jest-expo)
 + @testing-library/react-native.
 

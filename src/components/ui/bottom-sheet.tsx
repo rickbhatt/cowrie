@@ -28,6 +28,7 @@ import { DynamicIcon } from "@/components/dynamic-icon";
 import { SheetStateContext } from "@/components/ui/sheet-state";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
+import { useOverlayHold } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import { ICONS, useThemeColors } from "@/theme";
 import type { AppIcon } from "@/types";
@@ -345,6 +346,7 @@ export function Sheet({
   const closing = closingProp ?? animatingOut;
   /** How far it has opened, for inputs that focus once it's up (see `TextInput`). */
   const [shown, setShown] = useState<"no" | "opening" | "open">("no");
+  useOverlayHold(shown !== "no");
   // A new presentation each time the sheet stops closing: opened again while it was still
   // sliding away (its content stays mounted), or opened afresh.
   const [presentation, setPresentation] = useState(0);

@@ -126,6 +126,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
         body: "A notification with what each cycle saved towards your goals. Turn it on or off here.",
       },
       {
+        title: "Help & tips",
+        body: "Help for every screen. You can also shake your phone on a screen to see its help; turn that off with Shake for help.",
+      },
+      {
         title: "About",
         body: "The version of Cowrie you're using. Your data is stored on this device.",
       },

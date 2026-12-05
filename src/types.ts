@@ -1102,6 +1102,24 @@ export type ConfettiPiece = {
 export type HapticFeedback =
   "light" | "medium" | "heavy" | "selection" | "error" | "success";
 
+// ── lib/shake ─────────────────────────────────────────────────────────────────────────────
+
+/** One accelerometer reading: each axis in g (gravity included), `timeMs` in milliseconds. */
+export type MotionSample = { x: number; y: number; z: number; timeMs: number };
+
+export type ShakeOptions = {
+  /** How far (in g) the force must move away from resting (1 g) for a reading to be moving. */
+  movingForce: number;
+  /** The readings looked at: those from the last this long. */
+  windowMs: number;
+  /** Too few readings to judge until they cover this long. */
+  minSpanMs: number;
+  /** The share (0–1) of those readings that must be moving to make a shake. */
+  movingShare: number;
+  /** After a shake, nothing counts for this long. */
+  cooldownMs: number;
+};
+
 // ── components/budget/budget-sheet ────────────────────────────────────────────────────────
 
 /** Whose budget the sheet sets: one cycle's (Home, Manage › Income & budget) or the default. */

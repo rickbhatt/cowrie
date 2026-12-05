@@ -9,6 +9,7 @@ import { buttonLabelVariants, buttonVariants } from "@/components/ui/button";
 import { HardPressable } from "@/components/ui/hard-pressable";
 import { NativeOnlyAnimatedView } from "@/components/ui/native-only-animated-view";
 import { TextClassContext } from "@/components/ui/text";
+import { OverlayHold } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import type { HardShadowLevel } from "@/types";
 
@@ -70,6 +71,7 @@ function AlertDialogContent({
 }) {
   return (
     <AlertDialogPortal hostName={portalHost}>
+      <OverlayHold />
       <AlertDialogOverlay>
         <AlertDialogPrimitive.Content
           className={cn(

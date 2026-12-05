@@ -21,7 +21,7 @@ import {
   updateCategory,
   getCycleForDate,
 } from "@/data";
-import { readCycleCloseNotice } from "@/data/settings";
+import { readCycleCloseNotice, readShakeForHelp } from "@/data/settings";
 import { coverCycles, setupData } from "@/data/test-utils";
 import { useHelpStore } from "@/stores/help.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -232,6 +232,19 @@ describe("Settings", () => {
     expect(readCycleCloseNotice(db)).toBe(false);
     await fireEvent.press(toggle());
     expect(readCycleCloseNotice(db)).toBe(true);
+  });
+
+  it("turns Shake for help off and on", async () => {
+    const { db } = await setup();
+    await renderScreen(Settings);
+    const toggle = () => screen.getByRole("switch", { name: "Shake for help" });
+
+    expect(toggle()).toBeChecked();
+    await fireEvent.press(toggle());
+    expect(toggle()).not.toBeChecked();
+    expect(readShakeForHelp(db)).toBe(false);
+    await fireEvent.press(toggle());
+    expect(readShakeForHelp(db)).toBe(true);
   });
 
   it("opens the help sheet's list from Help & tips", async () => {

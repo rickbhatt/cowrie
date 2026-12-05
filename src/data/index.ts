@@ -144,10 +144,12 @@ export {
   setCycleCloseNotice,
   setDeclinedUpdateVersion,
   setDefaultBudget,
+  setShakeForHelp,
   setThemePreference,
   useCycleCloseNotice,
   useDarkModeEnabled,
   useDefaultBudget,
+  useShakeForHelp,
   useThemePreference,
 } from "./settings";
 export { useToday } from "./today";

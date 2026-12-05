@@ -61,5 +61,7 @@ export const ICONS = {
   restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },
   settings: { family: "Ionicons", name: "settings-outline" },
+  /** Settings → Shake for help. */
+  shake: { family: "MaterialCommunityIcons", name: "vibrate" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;

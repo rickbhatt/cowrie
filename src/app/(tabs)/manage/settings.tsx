@@ -24,9 +24,11 @@ import { ListDivider, ListSectionLabel } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
 import {
   setCycleCloseNotice,
+  setShakeForHelp,
   useCycleCloseNotice,
   useDarkModeEnabled,
   useDriveBackup,
+  useShakeForHelp,
   useThemePreference,
 } from "@/data";
 import { useHelpStore } from "@/stores/help.store";
@@ -39,7 +41,7 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
  * preferences rather than money setup, in three sections. Preferences: the "Cycle-end summary"
  * notification switch, plus Appearance while the dark_mode flag is on. Account & backup: Backup
  * & restore (the Google account row joins it with sign-in). Support: Help & tips (opens the
- * help sheet) and About.
+ * help sheet), the "Shake for help" switch and About.
  */
 export default function Settings() {
   const router = useRouter();
@@ -50,9 +52,10 @@ export default function Settings() {
   const backup = useDriveBackup();
   const showHelpList = useHelpStore((s) => s.showList);
   const cycleCloseNotice = useCycleCloseNotice();
-  const toggleCycleCloseNotice = (on: boolean) => {
+  const shakeForHelp = useShakeForHelp();
+  const saveSwitch = (save: (on: boolean) => void) => (on: boolean) => {
     try {
-      setCycleCloseNotice(on);
+      save(on);
     } catch {
       showSnackbar({ message: "Couldn't save that", tone: "error" });
     }
@@ -104,7 +107,7 @@ export default function Settings() {
               title={CYCLE_CLOSE_NOTICE_TITLE}
               subtitle={CYCLE_CLOSE_NOTICE_SUBTITLE}
               checked={cycleCloseNotice}
-              onCheckedChange={toggleCycleCloseNotice}
+              onCheckedChange={saveSwitch(setCycleCloseNotice)}
             />
           </SettingsSection>
 
@@ -124,6 +127,15 @@ export default function Settings() {
               hue="teal"
               title="Help & tips"
               onPress={showHelpList}
+            />
+            <ListDivider className="ml-[60px]" />
+            <SettingsSwitchRow
+              icon="shake"
+              hue="cyan"
+              title="Shake for help"
+              subtitle="Shake your phone to see help for the screen"
+              checked={shakeForHelp}
+              onCheckedChange={saveSwitch(setShakeForHelp)}
             />
             <ListDivider className="ml-[60px]" />
             <SettingsLinkRow
