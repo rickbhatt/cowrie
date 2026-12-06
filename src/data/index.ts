@@ -128,6 +128,13 @@ export {
   useIncomeTotal,
 } from "./incomes";
 export { getActiveLedger, useActiveLedger } from "./ledgers";
+export { sendFeedback } from "./feedback";
+export {
+  getReviewPromptState,
+  recordReviewPromptAsked,
+  resetReviewPrompt,
+  takeSavedCycleMoment,
+} from "./review-prompt";
 export {
   addSampleExpenses,
   addSampleHistory,

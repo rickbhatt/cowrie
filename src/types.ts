@@ -445,6 +445,25 @@ export type FormatINROptions = {
   symbol?: boolean;
 };
 
+// ── domain/review-prompt ──────────────────────────────────────────────────────────────────
+
+/** What the rating prompt's rule needs to know (see `shouldAskForReview`). */
+export type ReviewPromptState = {
+  /** The day the app was first opened (the local user's creation). */
+  firstLaunch: CalendarDate;
+  /** Expenses the user recorded, deleted ones left out. */
+  expenseCount: number;
+  /** The last day the user was asked; null = never. */
+  lastAskedOn: CalendarDate | null;
+  /** How many times the user has been asked. */
+  askCount: number;
+};
+
+// ── components/review ─────────────────────────────────────────────────────────────────────
+
+/** A good moment to ask for a rating: a cycle closed with money saved, or a goal reached. */
+export type ReviewMoment = "cycle-saved" | "goal-reached";
+
 // ── components/announcements ──────────────────────────────────────────────────────────────
 
 /** A feature announcement: what the "Got it" sheet on Home tells the user about. */

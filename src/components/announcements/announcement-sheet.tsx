@@ -1,7 +1,6 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { KeyboardController } from "react-native-keyboard-controller";
 
 import {
   Sheet,
@@ -11,8 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { markAnnouncementsSeen, useSeenAnnouncements } from "@/data";
-import { isOverlayOpen } from "@/lib/overlays";
-import { useHelpStore } from "@/stores/help.store";
+import { screenIsFree } from "@/lib/screen-free";
+import { useLaunchSheetsStore } from "@/stores/launch-sheets.store";
 import type { Announcement } from "@/types";
 
 import { ANNOUNCEMENTS } from "./content";
@@ -23,15 +22,6 @@ import { dueAnnouncements } from "./due";
  * so Home has settled (and a sheet opened straight away, like Add expense, has registered).
  */
 const CHECK_MS = 1500;
-
-/** Whether the screen is free: no sheet, dialog, menu, date picker or keyboard up. */
-function screenIsFree(): boolean {
-  return (
-    !isOverlayOpen() &&
-    !useHelpStore.getState().open &&
-    !KeyboardController.isVisible()
-  );
-}
 
 function AnnouncementBody({ announcement }: { announcement: Announcement }) {
   return (
@@ -73,6 +63,7 @@ export function AnnouncementSheet() {
     const timer = setInterval(() => {
       if (!screenIsFree()) return;
       clearInterval(timer);
+      useLaunchSheetsStore.getState().markAnnouncementShown();
       setShowing(pending);
       setOpen(true);
     }, CHECK_MS);

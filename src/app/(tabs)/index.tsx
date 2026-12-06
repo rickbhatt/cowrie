@@ -10,6 +10,7 @@ import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
 import { NoExpensesCard } from "@/components/home/no-expenses-card";
 import { PinnedGoalCard } from "@/components/home/pinned-goal-card";
 import { RecentExpenses } from "@/components/home/recent-expenses";
+import { useReviewPrompt } from "@/components/review/review-prompt";
 import { SummaryCard } from "@/components/home/summary-card";
 import { TopCategories } from "@/components/home/top-categories";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
@@ -34,6 +35,7 @@ export default function Home() {
   const overview = useCycleOverview(selectedCycleId, today);
   const pinnedGoal = usePinnedGoal(today);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  useReviewPrompt();
   // Canvas: the amounts count up on first load and when switching cycles.
   const countKey = overview?.cycle.id;
   const income = useTween(overview?.summary.incomePaise ?? 0, {

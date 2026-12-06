@@ -42,7 +42,7 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
  * notification switch and the "Shake for help" switch, plus Appearance while the dark_mode flag
  * is on. Account & backup: Account (the Google sign-in, for shared ledgers and backup) and
  * Backup & restore.
- * Support: Help & tips (opens the help sheet) and About.
+ * Support: Help & tips (opens the help sheet), Feedback and About.
  */
 export default function Settings() {
   const router = useRouter();
@@ -147,6 +147,14 @@ export default function Settings() {
               hue="teal"
               title="Help & tips"
               onPress={showHelpList}
+            />
+            <ListDivider className="ml-[60px]" />
+            <SettingsLinkRow
+              icon="feedback"
+              hue="purple"
+              title="Feedback"
+              subtitle="Tell us what's working and what isn't"
+              onPress={() => router.navigate("/settings/feedback")}
             />
             <ListDivider className="ml-[60px]" />
             <SettingsLinkRow

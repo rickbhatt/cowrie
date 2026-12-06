@@ -25,6 +25,7 @@ import {
 } from "@/components/goals/labels";
 import { useReachedCelebration } from "@/components/goals/use-reached-celebration";
 import { BackButton } from "@/components/income/income-list";
+import { askForReviewAfterGoal } from "@/components/review/review-prompt";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -155,6 +156,7 @@ export default function GoalDetailScreen() {
         triggerHaptic("success");
         celebrateWithConfetti(color);
         showSnackbar({ message: goalAchievedMessage(name), tone: "success" });
+        askForReviewAfterGoal();
       } catch {
         showSnackbar({ message: "Couldn't mark the goal", tone: "error" });
       }

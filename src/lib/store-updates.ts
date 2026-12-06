@@ -3,6 +3,7 @@ import type { UpdateInfo } from "expo-in-app-updates";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { Platform } from "react-native";
 
+import { useLaunchSheetsStore } from "@/stores/launch-sheets.store";
 import type { CalendarDate } from "@/types";
 
 /*
@@ -62,6 +63,7 @@ export function useStoreUpdates(
       const info = await InAppUpdates.checkForUpdate();
       if (!shouldOfferStoreUpdate(info, declined.get())) return;
       offered.current = info.storeVersion ?? null;
+      useLaunchSheetsStore.getState().markUpdateOffered();
       // No argument: Play's priority picks immediate or flexible.
       if (!(await InAppUpdates.startUpdate())) offered.current = null;
     } catch {
