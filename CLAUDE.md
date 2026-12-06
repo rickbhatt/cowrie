@@ -93,8 +93,9 @@ restore) · expo-sensors (shake for help) · expo-in-app-updates (Google Play in
 Shared ledgers and Cowrie Plus (decided 2026-12-05):
 
 - **Backend:** Supabase (`@supabase/supabase-js`): Postgres + RLS, Auth, Realtime, Edge
-  Functions. Free plan, reached only through our own domain (a proxy such as a Cloudflare
-  Worker), never `*.supabase.co` directly. Only shared ledgers sync; the Personal ledger and
+  Functions. Free plan, `*.supabase.co` directly, no custom domain for now. The server URL
+  lives in OTA-updatable config so that, only if `*.supabase.co` gets blocked in India, the
+  app can be switched to a Cloudflare Worker on `*.workers.dev`. Only shared ledgers sync; the Personal ledger and
   goals stay on the device (+ Drive backup). Realtime is only a "pull now" signal.
 - **Payments:** Google Play Billing through RevenueCat (`react-native-purchases`, no
   `react-native-purchases-ui`: the paywall is our own UI). App user id = Supabase user id.
