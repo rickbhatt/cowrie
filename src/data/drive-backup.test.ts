@@ -20,6 +20,7 @@ import {
   checkDriveAfterConnect,
   connectGoogleAccount,
   deleteDriveBackup,
+  deleteGoogleAccount,
   disconnectGoogleAccount,
   findDriveBackup,
   getDriveBackupState,
@@ -67,7 +68,11 @@ function fakeCloud() {
     api: {
       isSignedIn: () => account !== null,
       getAccount: async () => account,
-      signIn: async () => (account = pickerResult),
+      // Backing out of the picker leaves the current sign-in as it was.
+      signIn: async () => {
+        if (pickerResult) account = pickerResult;
+        return pickerResult;
+      },
       signOut: async () => {
         account = null;
       },
@@ -163,7 +168,7 @@ describe("runBackup", () => {
 
     expect(await runBackup()).toEqual({
       ok: false,
-      message: "Connect a Google account first.",
+      message: "Sign in with Google first.",
     });
     expect(getDriveBackupState().status).toBe("idle");
     expect(notifier.started).not.toHaveBeenCalled();
@@ -492,6 +497,67 @@ describe("Google account", () => {
       accountEmail: null,
       fileId: null,
       status: "idle",
+    });
+  });
+
+  describe("deleting the account", () => {
+    it("signs in again, deletes the Drive backup and signs out", async () => {
+      const { cloud } = await setup();
+      await runBackup();
+
+      expect(await deleteGoogleAccount()).toBe(true);
+
+      expect(cloud.files.size).toBe(0);
+      expect(cloud.api.isSignedIn()).toBe(false);
+      expect(getDriveBackupState()).toMatchObject({
+        accountEmail: null,
+        fileId: null,
+        lastBackupAt: null,
+      });
+    });
+
+    it("deletes an old phone's backup this phone never adopted", async () => {
+      const { cloud } = await setup();
+      cloud.put(exportBackup(TODAY, NOW), NOW);
+
+      expect(await deleteGoogleAccount()).toBe(true);
+      expect(cloud.files.size).toBe(0);
+    });
+
+    it("changes nothing if the user backs out of the sign-in", async () => {
+      const { cloud } = await setup();
+      await runBackup();
+      cloud.setPicker(null);
+
+      expect(await deleteGoogleAccount()).toBe(false);
+
+      expect(cloud.files.size).toBe(1);
+      expect(cloud.api.isSignedIn()).toBe(true);
+      expect(getDriveBackupState().accountEmail).toBe(ME.email);
+    });
+
+    it("deletes nothing when a different account is picked", async () => {
+      const { cloud } = await setup();
+      await runBackup();
+      cloud.setPicker({ email: "other@example.com", name: null, photo: null });
+
+      await expect(deleteGoogleAccount()).rejects.toThrow(
+        "Nothing was deleted: you chose other@example.com, which is now signed in.",
+      );
+
+      expect(cloud.files.size).toBe(1);
+      expect(getDriveBackupState()).toMatchObject({
+        accountEmail: "other@example.com",
+        fileId: null,
+      });
+    });
+
+    it("needs a signed-in account", async () => {
+      await setup({ signedIn: false });
+
+      await expect(deleteGoogleAccount()).rejects.toThrow(
+        "Sign in with Google first.",
+      );
     });
   });
 });

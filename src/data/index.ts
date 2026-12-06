@@ -59,6 +59,7 @@ export {
   checkDriveAfterConnect,
   connectGoogleAccount,
   deleteDriveBackup,
+  deleteGoogleAccount,
   disconnectGoogleAccount,
   findDriveBackup,
   getDriveBackupState,
@@ -70,9 +71,11 @@ export {
   skipDriveBackup,
   useAutoBackup,
   useDriveBackup,
+  useGoogleAccount,
   waitForBackup,
 } from "./drive-backup";
 export { BackupError, NotFoundError } from "./errors";
+export { usePlusActive } from "./plus";
 export {
   addExpense,
   deleteExpense,

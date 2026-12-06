@@ -63,5 +63,7 @@ export const ICONS = {
   settings: { family: "Ionicons", name: "settings-outline" },
   /** Settings → Shake for help. */
   shake: { family: "MaterialCommunityIcons", name: "vibrate" },
+  /** Settings › Account › Sign out. */
+  signOut: { family: "Ionicons", name: "log-out-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;

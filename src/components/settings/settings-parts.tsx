@@ -108,9 +108,20 @@ export function SettingsSwitchRow({
 }
 
 /** Small print under a card, explaining its settings. */
-export function SettingsFootnote({ children }: { children: string }) {
+export function SettingsFootnote({
+  children,
+  className,
+}: {
+  children: string;
+  className?: string;
+}) {
   return (
-    <Text className="-mt-0.5 px-1.5 text-xs leading-[17px] font-semibold text-muted-foreground">
+    <Text
+      className={cn(
+        "-mt-0.5 px-1.5 text-xs leading-[17px] font-semibold text-muted-foreground",
+        className,
+      )}
+    >
       {children}
     </Text>
   );

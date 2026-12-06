@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
 import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
@@ -46,7 +46,7 @@ import { useLiveQuery } from "./live-query";
 /** Auto backup runs at most once in this long. */
 export const AUTO_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-const NOT_CONNECTED = "Connect a Google account first.";
+const NOT_CONNECTED = "Sign in with Google first.";
 const OFFLINE = "You’re offline. Connect to the internet and try again.";
 const BACKUP_FAILED = "Couldn’t back up right now. Try again later.";
 const INTERRUPTED = "Cowrie closed before the backup finished.";
@@ -178,7 +178,7 @@ export async function getGoogleAccount(): Promise<GoogleAccount | null> {
 export async function connectGoogleAccount(): Promise<GoogleAccount | null> {
   const account = await asBackupError(
     () => getBackupCloud().signIn(),
-    "Couldn’t connect your Google account. Try again.",
+    "Couldn’t sign in with Google. Try again.",
   );
   if (!account) return null;
   recordAccount(account.email);
@@ -194,6 +194,60 @@ export async function disconnectGoogleAccount(): Promise<void> {
   await waitForBackup();
   await getBackupCloud().signOut();
   save(Object.fromEntries(DRIVE_SETTING_KEYS.map((key) => [key, null])));
+}
+
+/**
+ * Settings › Account › Delete account, after the user confirmed: signs in with Google again
+ * to confirm it's them, deletes the backup on Drive, then signs out. The data on this phone
+ * stays. Returns false if the user backed out of the sign-in (nothing changed). Picking a
+ * different account deletes nothing; that account is then the signed-in one. Throws a
+ * BackupError.
+ */
+export async function deleteGoogleAccount(): Promise<boolean> {
+  await waitForBackup();
+  const current = await asBackupError(
+    requireAccount,
+    "Couldn’t delete your account right now. Try again later.",
+  );
+  const confirmed = await asBackupError(
+    () => getBackupCloud().signIn(),
+    "Couldn’t confirm your Google account. Try again.",
+  );
+  if (!confirmed) return false;
+  if (confirmed.email !== current.email) {
+    recordAccount(confirmed.email);
+    throw new BackupError(
+      `Nothing was deleted: you chose ${confirmed.email}, which is now signed in.`,
+    );
+  }
+  await asBackupError(async () => {
+    const cloud = getBackupCloud();
+    const fileId =
+      getDriveBackupState().fileId ?? (await cloud.findBackup())?.id;
+    if (fileId) await cloud.deleteBackup(fileId);
+  }, "Couldn’t delete your account right now. Try again later.");
+  await disconnectGoogleAccount();
+  return true;
+}
+
+/**
+ * The signed-in Google account (name and photo for Settings), live: undefined while the
+ * saved sign-in is restored, null when signed out. Follows sign-in and sign-out.
+ */
+export function useGoogleAccount(): GoogleAccount | null | undefined {
+  const { accountEmail } = useDriveBackup();
+  const [account, setAccount] = useState<GoogleAccount | null | undefined>();
+  useEffect(() => {
+    let cancelled = false;
+    getGoogleAccount().then(
+      (found) => !cancelled && setAccount(found),
+      () => !cancelled && setAccount(null),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [accountEmail]);
+  return account;
 }
 
 // ── Backup ─────────────────────────────────────────────────────────────────────────────────
