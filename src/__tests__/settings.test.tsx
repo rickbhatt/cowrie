@@ -211,6 +211,7 @@ describe("Settings", () => {
     for (const [title, href] of [
       ["Appearance", "/settings/appearance"],
       ["Backup & restore", "/settings/backup"],
+      ["Feedback", "/settings/feedback"],
       ["About", "/settings/about"],
     ]) {
       await fireEvent.press(screen.getByText(title));

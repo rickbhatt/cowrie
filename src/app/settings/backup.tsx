@@ -1,16 +1,19 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import {
   openFindBackup,
   openRestore,
 } from "@/components/settings/backup-routes";
+import {
+  showAccountError as showError,
+  signInWithGoogle,
+} from "@/components/settings/google-sign-in";
 import { backupTimeLabel, fileSizeLabel } from "@/components/settings/labels";
 import {
   SETTINGS_HREF,
   SettingsFootnote,
-  SettingsLinkRow,
   SettingsPage,
 } from "@/components/settings/settings-parts";
 import {
@@ -25,74 +28,44 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ListDivider, ListRow } from "@/components/ui/list-row";
+import { ListRow } from "@/components/ui/list-row";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import {
   BackupError,
-  connectGoogleAccount,
   deleteDriveBackup,
   findDriveBackup,
-  getGoogleAccount,
   runBackup,
   setAutoBackup,
   useDriveBackup,
+  useGoogleAccount,
 } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
-import { reportError } from "@/lib/sentry";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeColors } from "@/theme";
-import type { GoogleAccount } from "@/types";
-
-function showError(error: unknown, fallback: string) {
-  if (!(error instanceof BackupError)) reportError(fallback, error);
-  triggerHaptic("error");
-  showSnackbar({
-    message: error instanceof BackupError ? error.message : fallback,
-    tone: "error",
-  });
-}
 
 /**
- * Settings → Backup & restore: back up to the connected Google account's Drive (now, or
- * daily on its own), restore from it, or delete the backup. Without an account it offers
- * to connect one; connecting looks for a backup to restore, like WhatsApp, and otherwise
- * starts the first backup.
+ * Settings → Backup & restore: back up to the signed-in Google account's Drive (now, or
+ * daily on its own), restore from it, or delete the backup. The account itself lives in
+ * Settings › Account. Signed out, it offers to sign in; signing in looks for a backup to
+ * restore, like WhatsApp, and otherwise starts the first backup.
  */
 export default function BackupSettings() {
   const router = useRouter();
   const colors = useThemeColors();
   const state = useDriveBackup();
   // undefined while the saved sign-in is being restored.
-  const [account, setAccount] = useState<GoogleAccount | null | undefined>();
-  const [busy, setBusy] = useState<"connect" | "check" | "delete" | null>(null);
+  const account = useGoogleAccount();
+  const [busy, setBusy] = useState<"signIn" | "check" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const running = state.status === "running";
 
-  useEffect(() => {
-    let cancelled = false;
-    getGoogleAccount().then(
-      (found) => !cancelled && setAccount(found),
-      () => !cancelled && setAccount(null),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [state.accountEmail]);
-
-  const connect = async () => {
-    setBusy("connect");
-    try {
-      const connected = await connectGoogleAccount();
-      if (!connected) return;
-      setAccount(connected);
-      // Restore or skip an old phone's backup first; otherwise the first backup just starts.
-      openFindBackup(router, { afterConnect: true });
-    } catch (error) {
-      showError(error, "Couldn’t connect your Google account. Try again.");
-    } finally {
-      setBusy(null);
-    }
+  const signIn = async () => {
+    setBusy("signIn");
+    const signedIn = await signInWithGoogle();
+    setBusy(null);
+    // Restore or skip an old phone's backup first; otherwise the first backup just starts.
+    if (signedIn) openFindBackup(router, { afterConnect: true });
   };
 
   const backUp = async () => {
@@ -163,17 +136,17 @@ export default function BackupSettings() {
             Back up to Google Drive
           </Text>
           <Text variant="caption" className="leading-[19px]">
-            Connect a Google account to keep a copy of your data on Google
-            Drive, and bring it back on a new phone. Cowrie works the same
-            without one.
+            Sign in with Google to keep a copy of your data on Google Drive
+            and bring it back on a new phone. Cowrie works the same without
+            one.
           </Text>
           <Button
             size="action"
             className="mt-1 self-stretch"
             disabled={busy !== null}
-            onPress={connect}
+            onPress={signIn}
           >
-            {busy === "connect" ? "Connecting…" : "Connect Google account"}
+            {busy === "signIn" ? "Signing in…" : "Sign in with Google"}
           </Button>
         </Card>
         <SettingsFootnote>
@@ -245,18 +218,9 @@ export default function BackupSettings() {
             />
           }
         />
-        <ListDivider className="ml-[60px]" />
-        <SettingsLinkRow
-          icon="account"
-          hue="blue"
-          title="Google account"
-          subtitle={account.email}
-          onPress={() => router.navigate("/settings/account")}
-        />
       </Card>
       <SettingsFootnote>
-        The backup holds your cycles, income, expenses, categories and settings,
-        in a private folder on your Drive that only Cowrie can open.
+        {`Backs up to ${account.email}, the account in Settings › Account. The backup holds your cycles, income, expenses, categories and settings, in a private folder on your Drive that only Cowrie can open.`}
       </SettingsFootnote>
 
       {state.fileId || state.lastBackupAt ? (

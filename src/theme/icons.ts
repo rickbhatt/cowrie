@@ -61,7 +61,13 @@ export const ICONS = {
   restore: { family: "Ionicons", name: "download-outline" },
   search: { family: "Ionicons", name: "search-outline" },
   settings: { family: "Ionicons", name: "settings-outline" },
+  /** Settings → Feedback. */
+  feedback: { family: "Ionicons", name: "chatbubble-ellipses-outline" },
+  /** The Feedback screen's email field. */
+  mail: { family: "Ionicons", name: "mail-outline" },
   /** Settings → Shake for help. */
   shake: { family: "MaterialCommunityIcons", name: "vibrate" },
+  /** Settings › Account › Sign out. */
+  signOut: { family: "Ionicons", name: "log-out-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;

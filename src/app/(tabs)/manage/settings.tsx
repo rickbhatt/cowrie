@@ -39,9 +39,10 @@ const VERSION = versionLabel(Constants.expoConfig?.version);
 /**
  * Settings, pushed from the gear on Manage (the tab bar stays, Manage active): app
  * preferences rather than money setup, in three sections. Preferences: the "Cycle-end summary"
- * notification switch, plus Appearance while the dark_mode flag is on. Account & backup: Backup
- * & restore (the Google account row joins it with sign-in). Support: Help & tips (opens the
- * help sheet), the "Shake for help" switch and About.
+ * notification switch and the "Shake for help" switch, plus Appearance while the dark_mode flag
+ * is on. Account & backup: Account (the Google sign-in, for shared ledgers and backup) and
+ * Backup & restore.
+ * Support: Help & tips (opens the help sheet), Feedback and About.
  */
 export default function Settings() {
   const router = useRouter();
@@ -109,9 +110,28 @@ export default function Settings() {
               checked={cycleCloseNotice}
               onCheckedChange={saveSwitch(setCycleCloseNotice)}
             />
+            <ListDivider className="ml-[60px]" />
+            <SettingsSwitchRow
+              icon="shake"
+              hue="cyan"
+              title="Shake for help"
+              subtitle="Shake your phone to see help for the screen"
+              checked={shakeForHelp}
+              onCheckedChange={saveSwitch(setShakeForHelp)}
+            />
           </SettingsSection>
 
           <SettingsSection title="Account & backup">
+            <SettingsLinkRow
+              icon="account"
+              hue="blue"
+              title="Account"
+              subtitle={
+                backup.accountEmail ?? "Sign in for shared ledgers and backup"
+              }
+              onPress={() => router.navigate("/settings/account")}
+            />
+            <ListDivider className="ml-[60px]" />
             <SettingsLinkRow
               icon="backup"
               hue="amber"
@@ -129,13 +149,12 @@ export default function Settings() {
               onPress={showHelpList}
             />
             <ListDivider className="ml-[60px]" />
-            <SettingsSwitchRow
-              icon="shake"
-              hue="cyan"
-              title="Shake for help"
-              subtitle="Shake your phone to see help for the screen"
-              checked={shakeForHelp}
-              onCheckedChange={saveSwitch(setShakeForHelp)}
+            <SettingsLinkRow
+              icon="feedback"
+              hue="purple"
+              title="Feedback"
+              subtitle="Tell us what's working and what isn't"
+              onPress={() => router.navigate("/settings/feedback")}
             />
             <ListDivider className="ml-[60px]" />
             <SettingsLinkRow

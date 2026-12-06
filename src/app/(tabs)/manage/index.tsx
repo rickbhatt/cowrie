@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { useRouter, useScrollToTop } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
@@ -24,6 +25,7 @@ import {
   addSampleHistory,
   removeSampleExpenses,
   removeSampleHistory,
+  resetReviewPrompt,
   resetSeenAnnouncements,
   useCategories,
   useCycleIncomes,
@@ -33,7 +35,11 @@ import {
   useCycleRepeat,
   useToday,
 } from "@/data";
+import { requestStoreReview } from "@/lib/store-review";
 import { showSnackbar } from "@/stores/snackbar.store";
+
+/** Preview builds (Play internal app sharing) get the rating prompt tools, to test Play's sheet. */
+const PREVIEW = Constants.expoConfig?.extra?.appVariant === "preview";
 
 /**
  * Manage: the money setup the user creates and edits (Cycle, Income & budget, Goals,
@@ -115,6 +121,7 @@ export default function Manage() {
         </Card>
 
         {__DEV__ ? <DevTools /> : null}
+        {__DEV__ || PREVIEW ? <ReviewPromptTools /> : null}
       </ScrollView>
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
       <View
@@ -206,6 +213,35 @@ function DevTools() {
         }}
       >
         Reset announcements
+      </Button>
+    </View>
+  );
+}
+
+/**
+ * Dev and preview only: the Google Play rating prompt. Play's sheet only shows in a build
+ * installed from Play (internal app sharing has no quota), so test it in a preview build.
+ */
+function ReviewPromptTools() {
+  return (
+    <View className="mt-4 gap-2">
+      <ListSectionLabel>Rating prompt</ListSectionLabel>
+      <Button
+        variant="tonal"
+        size="action"
+        onPress={() => void requestStoreReview()}
+      >
+        Ask for review now
+      </Button>
+      <Button
+        variant="tonal"
+        size="action"
+        onPress={() => {
+          resetReviewPrompt();
+          showSnackbar({ message: "Review prompt reset", tone: "success" });
+        }}
+      >
+        Reset review prompt
       </Button>
     </View>
   );

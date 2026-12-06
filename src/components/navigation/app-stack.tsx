@@ -45,6 +45,7 @@ export function AppStack() {
         <Stack.Screen name="settings/find-backup" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/restore" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/about" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/feedback" options={HIDDEN_HEADER} />
       </Stack.Protected>
     </Stack>
   );

@@ -104,7 +104,7 @@ class DriveError extends Error {
 
 async function driveFetch(path: string, init: RequestInit = {}) {
   if (!(await getAccount()))
-    throw new BackupError("Connect a Google account first.");
+    throw new BackupError("Sign in with Google first.");
   const { accessToken } = await GoogleSignin.getTokens();
   const response = await fetch(`${DRIVE_BASE_URL}${path}`, {
     ...init,

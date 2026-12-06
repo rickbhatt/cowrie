@@ -49,6 +49,44 @@ export function wrapRoot<P extends Record<string, unknown>>(
   return SENTRY_ENABLED ? Sentry.wrap(Root) : Root;
 }
 
+/** Thrown when feedback can't be sent because Sentry isn't set up (a dev build). */
+export class FeedbackUnavailableError extends Error {
+  constructor() {
+    super("Feedback can't be sent from this build");
+    this.name = "FeedbackUnavailableError";
+  }
+}
+
+/**
+ * Sends the user's feedback to Sentry (User Feedback), tagged with the app version and build
+ * variant. Offline, Sentry keeps it and sends it later. Throws `FeedbackUnavailableError`
+ * when Sentry isn't set up.
+ */
+export function captureUserFeedback({
+  message,
+  email,
+}: {
+  message: string;
+  email?: string;
+}): void {
+  if (!SENTRY_ENABLED) throw new FeedbackUnavailableError();
+  Sentry.captureFeedback({
+    message,
+    ...(email ? { email } : {}),
+    source: "settings",
+    tags: {
+      "app-version": Constants.expoConfig?.version ?? "unknown",
+      "app-variant": typeof variant === "string" ? variant : "production",
+    },
+  });
+}
+
+/** A breadcrumb for something that went wrong quietly and isn't worth an error report. */
+export function addBreadcrumb(category: string, message: string): void {
+  if (!SENTRY_ENABLED) return;
+  Sentry.addBreadcrumb({ category, message, level: "warning" });
+}
+
 /**
  * Reports an error the app caught and recovered from (it doesn't reach Sentry on its own),
  * and logs it to the console. `context` says what was being done ("Couldn't create the

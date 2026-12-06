@@ -59,6 +59,7 @@ export {
   checkDriveAfterConnect,
   connectGoogleAccount,
   deleteDriveBackup,
+  deleteGoogleAccount,
   disconnectGoogleAccount,
   findDriveBackup,
   getDriveBackupState,
@@ -70,9 +71,11 @@ export {
   skipDriveBackup,
   useAutoBackup,
   useDriveBackup,
+  useGoogleAccount,
   waitForBackup,
 } from "./drive-backup";
 export { BackupError, NotFoundError } from "./errors";
+export { usePlusActive } from "./plus";
 export {
   addExpense,
   deleteExpense,
@@ -125,6 +128,13 @@ export {
   useIncomeTotal,
 } from "./incomes";
 export { getActiveLedger, useActiveLedger } from "./ledgers";
+export { sendFeedback } from "./feedback";
+export {
+  getReviewPromptState,
+  recordReviewPromptAsked,
+  resetReviewPrompt,
+  takeSavedCycleMoment,
+} from "./review-prompt";
 export {
   addSampleExpenses,
   addSampleHistory,

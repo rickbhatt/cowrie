@@ -58,6 +58,16 @@ export const SETTING_KEYS = {
    * offered again (a newer one is). Absent = none turned down.
    */
   declinedUpdateVersion: "declined_update_version",
+  /** The last day Play's rating sheet was asked for (YYYY-MM-DD); absent = never. */
+  reviewPromptLastAt: "review_prompt_last_at",
+  /** How many times Play's rating sheet has been asked for; absent = 0. */
+  reviewPromptCount: "review_prompt_count",
+  /**
+   * The end date of the latest finished Personal cycle the rating prompt has looked at ("" =
+   * none had finished). Absent until Home first checks, which records it without asking, so
+   * cycles that finished before the prompt existed aren't a moment to ask.
+   */
+  reviewPromptCycleEnd: "review_prompt_cycle_end",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
   devSampleExpenseIds: "dev_sample_expense_ids",
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */

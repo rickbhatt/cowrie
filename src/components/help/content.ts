@@ -118,6 +118,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
     title: "Settings",
     topics: [
       {
+        title: "Account",
+        body: "Optional. Sign in with Google to share ledgers and back up. Signing out keeps your Personal ledger and goals on this phone.",
+      },
+      {
         title: "Backup & restore",
         body: "Keep a copy of your data on Google Drive and bring it back on a new phone.",
       },
@@ -287,8 +291,8 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
     title: "Backup & restore",
     topics: [
       {
-        title: "Connect a Google account",
-        body: "Optional. Cowrie works the same without one.",
+        title: "Sign in with Google",
+        body: "Optional. Cowrie works the same without it. Your account is in Settings › Account.",
       },
       {
         title: "Back up",
