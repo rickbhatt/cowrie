@@ -26,6 +26,7 @@ export {
   TREND_CYCLES,
   useCycleInsights,
 } from "./cycle-insights";
+export { getCycleReport } from "./cycle-report";
 export { useCycleCloseKeeper } from "./cycle-close-keeper";
 export { useCycleKeeper } from "./cycle-keeper";
 export { useGoalReachedKeeper } from "./goal-reached-keeper";
