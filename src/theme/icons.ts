@@ -38,10 +38,10 @@ export const ICONS = {
   expenses: { family: "Ionicons", name: "receipt-outline" },
   /** Manage › Export (a cycle as a PDF). */
   export: { family: "Ionicons", name: "document-text-outline" },
-  /** Export's Download button. */
-  download: { family: "Ionicons", name: "download-outline" },
-  /** Export's Share button. */
-  share: { family: "Ionicons", name: "share-outline" },
+  /** Export's Download button; heavier stroke than Ionicons' outline, to match the label. */
+  download: { family: "MaterialCommunityIcons", name: "tray-arrow-down" },
+  /** Export's Share button; heavier stroke than Ionicons' outline, to match the label. */
+  share: { family: "MaterialCommunityIcons", name: "export-variant" },
   /** Manage › Goals. */
   goals: { family: "Ionicons", name: "flag-outline" },
   help: { family: "Ionicons", name: "help-circle-outline" },

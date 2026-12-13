@@ -616,7 +616,8 @@ export type HelpScreenId =
   | "cycleSettings"
   | "incomeBudget"
   | "categories"
-  | "backup";
+  | "backup"
+  | "export";
 
 /** One thing to know or do on a screen. */
 export type HelpTopic = { title: string; body: string };

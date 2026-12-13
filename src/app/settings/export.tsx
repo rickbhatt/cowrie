@@ -14,10 +14,30 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ListRow, ListSectionLabel } from "@/components/ui/list-row";
 import { Text } from "@/components/ui/text";
-import { useCycleList, useCycleReport, useToday } from "@/data";
+import {
+  getExportFolder,
+  setExportFolder,
+  useActiveLedger,
+  useCycleList,
+  useCycleReport,
+  useToday,
+} from "@/data";
 import { cycleProgress } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
-import { reportFileName, reportPageCount } from "@/domain/report-html";
+import {
+  renderReportHtml,
+  reportFileName,
+  reportPageCount,
+} from "@/domain/report-html";
+import {
+  canSaveToDownloads,
+  loadReportAssets,
+  printReportPdf,
+  savePdfToDownloads,
+  savePdfToFolder,
+  sharePdf,
+} from "@/lib/report-pdf";
+import { reportError } from "@/lib/sentry";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
 
@@ -49,8 +69,65 @@ export default function ExportScreen() {
       )
     : "";
 
-  const notReady = () =>
-    showSnackbar({ message: "PDF export is coming soon", tone: "info" });
+  const ledger = useActiveLedger();
+  const [busy, setBusy] = useState<"download" | "share" | null>(null);
+
+  /** Prints the picked cycle's PDF to the cache, under the name shown below. */
+  const makePdf = async () => {
+    if (!report) throw new Error("No report to export");
+    const html = renderReportHtml({
+      report,
+      ledgerName: ledger.name,
+      generatedOn: today,
+      assets: await loadReportAssets(),
+    });
+    return printReportPdf(
+      html,
+      reportFileName(report.cycle.startDate, report.cycle.endDate),
+    );
+  };
+
+  const run = async (
+    kind: "download" | "share",
+    action: () => Promise<void>,
+  ) => {
+    if (busy) return;
+    setBusy(kind);
+    try {
+      await action();
+    } catch (error) {
+      reportError(`Couldn't ${kind} the PDF`, error);
+      showSnackbar({
+        message:
+          kind === "download"
+            ? "Couldn't save the PDF. Try again."
+            : "Couldn't share the PDF. Try again.",
+        tone: "error",
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const download = () =>
+    run("download", async () => {
+      const pdf = await makePdf();
+      if (canSaveToDownloads()) {
+        await savePdfToDownloads(pdf);
+        showSnackbar({ message: "PDF saved to Download", tone: "success" });
+        return;
+      }
+      const saved = await savePdfToFolder(pdf, getExportFolder());
+      if (!saved) return;
+      setExportFolder(saved.folderUri);
+      showSnackbar({ message: `PDF saved to ${saved.folderName}`, tone: "success" });
+    });
+
+  const share = () =>
+    run("share", async () => {
+      const pdf = await makePdf();
+      await sharePdf(pdf, pdf.name);
+    });
 
   return (
     <SettingsPage
@@ -62,22 +139,22 @@ export default function ExportScreen() {
         >
           <Button
             size="action"
-            disabled={!report}
-            onPress={notReady}
+            disabled={!report || busy !== null}
+            onPress={download}
             accessibilityLabel="Download the PDF"
           >
             <DynamicIcon {...ICONS.download} size={20} />
-            <Text>Download</Text>
+            <Text>{busy === "download" ? "Making PDF…" : "Download"}</Text>
           </Button>
           <Button
             variant="lilac"
             size="action"
-            disabled={!report}
-            onPress={notReady}
+            disabled={!report || busy !== null}
+            onPress={share}
             accessibilityLabel="Share the PDF"
           >
             <DynamicIcon {...ICONS.share} size={20} />
-            <Text>Share</Text>
+            <Text>{busy === "share" ? "Making PDF…" : "Share"}</Text>
           </Button>
         </View>
       }

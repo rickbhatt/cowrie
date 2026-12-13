@@ -312,4 +312,29 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       },
     ],
   },
+  export: {
+    title: "Export",
+    topics: [
+      {
+        title: "Pick a cycle",
+        body: "Tap the cycle to export another one. Any cycle that has started can be exported. The tabs keep showing the cycle you had picked there.",
+      },
+      {
+        title: "What's in the PDF",
+        body: "Income, budget and spending at the top, charts of where the money went, then every expense and income in the cycle, oldest first.",
+      },
+      {
+        title: "Download",
+        body: "Saves the PDF in your phone's Download folder. On Android 9 and older, you pick the folder.",
+      },
+      {
+        title: "Share",
+        body: "Sends the PDF to another app, like WhatsApp, Gmail or Drive.",
+      },
+      {
+        title: "Made on this phone",
+        body: "The PDF is made right here. Nothing is uploaded unless you share it.",
+      },
+    ],
+  },
 };

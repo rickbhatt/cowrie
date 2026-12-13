@@ -46,3 +46,8 @@ example
 CLAUDE.local.md
 TASKS.md
 decision.md
+
+# Gradle output of local Expo modules
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/

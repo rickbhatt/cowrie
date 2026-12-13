@@ -2,7 +2,7 @@
  * The cycle report as print-ready HTML for `expo-print` (A4, light palette only), from the
  * "NB · Export · PDF (A4)" boards: page 1 has the header, summary cards, analysis donuts and
  * the category table; the transactions start on a new page, with the table header repeated
- * on every page, a totals row, and an "Income − Spent" closing card.
+ * on every page and a totals row.
  *
  * The pages are laid out here, not by the print engine: every block has a fixed height, so
  * the template knows where each page ends and can print "Page 2 of 3", which Android's
@@ -66,8 +66,6 @@ const H = {
   tableHead: 37,
   tableRow: 30,
   tableFoot: 36,
-  /** With its 8 px top margin. */
-  closing: 94,
   endNote: 18,
 } as const;
 
@@ -85,11 +83,10 @@ export function renderReportHtml({
 }: ReportHtmlInput): string {
   const range = formatCycleRange(report.cycle.startDate, report.cycle.endDate);
   const pages = layoutPages(report, range, ledgerName, generatedOn);
-  const footerNote = `Cowrie · Made on this phone, ${formatDayMonthYear(generatedOn)}`;
   const body = pages
     .map(
       (parts, i) =>
-        `<div class="page">${parts.join("")}<footer><span>${escapeHtml(footerNote)}</span><span class="pn">Page ${i + 1} of ${pages.length}</span></footer></div>`,
+        `<div class="page">${parts.join("")}<footer><span class="pn">Page ${i + 1} of ${pages.length}</span></footer></div>`,
     )
     .join("");
 
@@ -151,8 +148,6 @@ function layoutPages(
       title: { html: transactionsTitle(report), height: H.continuedTitle },
       continuedTitle: continuedTitle("Transactions"),
     });
-    const closing = closingCard(report);
-    if (closing) pager.add(closing, H.closing);
   }
   pager.add(endNote(), H.endNote);
 
@@ -538,14 +533,6 @@ function statementRow(row: StatementRow<ReportHtmlExpense, ReportHtmlIncome>): s
   return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td><td class="r cr"></td></tr>`;
 }
 
-/** Income − Spent = what's left, under the totals. Only with income. */
-function closingCard(report: ReportHtmlData): string | null {
-  const { summary } = report;
-  if (summary.leftPaise === null) return null;
-  const color = summary.leftPaise < 0 ? C.destructive : C.success;
-  return `<section class="closing"><div class="col grow"><span class="cl">Income − Spent</span><span class="eq">${money(summary.incomePaise)} − ${money(summary.spentPaise)}</span></div><div class="col end"><span class="cl">${summary.leftLabel}</span><span class="big" style="color:${color}">${money(summary.leftPaise)}</span></div></section>`;
-}
-
 function endNote(): string {
   return `<p class="fine">Amounts in Indian rupees. A cycle includes both its start and end dates.</p>`;
 }
@@ -662,13 +649,8 @@ body{font-family:"Manrope",system-ui,sans-serif;color:${INK};font-variant-numeri
 .cat{display:inline-flex;align-items:center;gap:8px}
 .cat.in{color:${C.success}}
 .dot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
-.closing{margin-top:8px;border:1.5px solid ${INK};border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:18px;background:${C.card}}
-.grow{flex:1}
-.col.end{align-items:flex-end;gap:2px}
-.eq{font-size:15px;font-weight:800}
-.big{font-size:24px;font-weight:800;letter-spacing:-.5px}
 .fine{margin:0;font-size:12px;line-height:18px;font-weight:600;color:${TEXT_2}}
-footer{position:absolute;left:${PAD_X}px;right:${PAD_X}px;bottom:32px;display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid ${C.hairline};font-size:12px;font-weight:600;color:${TEXT_2}}
+footer{position:absolute;left:${PAD_X}px;right:${PAD_X}px;bottom:32px;display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid ${C.hairline};font-size:12px;font-weight:600;color:${TEXT_2}}
 .pn{font-weight:800;color:${INK}}
 `
   .replace(/\n/g, "");

@@ -164,8 +164,8 @@ describe("renderReportHtml", () => {
     expect(first).not.toContain("Transactions");
     expect(second).toContain("<h2>Transactions</h2><span class=\"sub\">2 expenses · 2 incomes · oldest first</span>");
     expect(second).toContain('<td class="r">₹42,288</td><td class="r cr">₹48,000</td>');
-    expect(second).toContain("Income − Spent");
-    expect(second).toContain("₹48,000 − ₹42,288");
+    // No closing "Income − Spent" card: page 1's cards already show it.
+    expect(second).not.toContain("Income − Spent");
     expect(second).toContain("Amounts in Indian rupees.");
   });
 
@@ -273,13 +273,14 @@ describe("renderReportHtml", () => {
     }
   });
 
-  it("numbers the pages and prints the footer on each", () => {
+  it("numbers the pages in a footer on each, with no other note", () => {
     const html = render({ expenses: manyExpenses(40), incomes: [income(50_000, "2026-11-01")] });
     const all = pages(html);
     expect(all).toHaveLength(3);
     all.forEach((page, i) => {
       expect(page).toContain(`Page ${i + 1} of 3`);
-      expect(page).toContain("Cowrie · Made on this phone, 13 Dec 2026");
+      expect(page).toContain(`<footer><span class="pn">Page ${i + 1} of 3</span></footer>`);
+      expect(page).not.toContain("Made on this phone");
     });
   });
 

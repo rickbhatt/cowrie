@@ -19,6 +19,7 @@ export const HELP_ROUTES: Readonly<Record<string, HelpScreenId>> = {
   "settings/income-budget": "incomeBudget",
   "settings/categories": "categories",
   "settings/backup": "backup",
+  "settings/export": "export",
 };
 
 /** Screens with no help: first launch, and short ones that explain themselves. */
@@ -27,7 +28,6 @@ export const ROUTES_WITHOUT_HELP: readonly string[] = [
   "first-cycle",
   "settings/about",
   "settings/feedback",
-  "settings/export",
   "settings/appearance",
   "settings/account",
   "settings/find-backup",
