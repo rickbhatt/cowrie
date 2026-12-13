@@ -26,6 +26,7 @@ export {
   TREND_CYCLES,
   useCycleInsights,
 } from "./cycle-insights";
+export { getCycleReport, useCycleReport } from "./cycle-report";
 export { useCycleCloseKeeper } from "./cycle-close-keeper";
 export { useCycleKeeper } from "./cycle-keeper";
 export { useGoalReachedKeeper } from "./goal-reached-keeper";
@@ -148,6 +149,7 @@ export {
   getDarkModeEnabled,
   getDeclinedUpdateVersion,
   getDefaultBudget,
+  getExportFolder,
   getGoalsInfoSeen,
   getSeenAnnouncements,
   getThemePreference,
@@ -157,6 +159,7 @@ export {
   setCycleCloseNotice,
   setDeclinedUpdateVersion,
   setDefaultBudget,
+  setExportFolder,
   setShakeForHelp,
   setThemePreference,
   useCycleCloseNotice,

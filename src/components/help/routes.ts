@@ -19,6 +19,7 @@ export const HELP_ROUTES: Readonly<Record<string, HelpScreenId>> = {
   "settings/income-budget": "incomeBudget",
   "settings/categories": "categories",
   "settings/backup": "backup",
+  "settings/export": "export",
 };
 
 /** Screens with no help: first launch, and short ones that explain themselves. */

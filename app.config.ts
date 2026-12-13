@@ -41,7 +41,7 @@ const getAppName = () => {
 // `eas update` doesn't apply the profile's env, so set APP_VARIANT when publishing, or the
 // update gets the production version (and runtime) and preview builds never receive it.
 const PRODUCTION_VERSION = "1.0.0";
-const PREVIEW_VERSION = "2.2.0";
+const PREVIEW_VERSION = "2.3.0";
 
 const getAppVersion = () =>
   variant === "dev" || variant === "preview"
@@ -121,6 +121,8 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     ["expo-navigation-bar", { enforceContrast: false }],
     // Shake for help reads only the accelerometer, which needs no motion permission on iOS.
     ["expo-sensors", { motionPermission: false }],
+    // Share sheet for exported cycle PDFs.
+    "expo-sharing",
     [
       "expo-font",
       {

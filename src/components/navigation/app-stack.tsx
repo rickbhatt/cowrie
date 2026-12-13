@@ -39,6 +39,7 @@ export function AppStack() {
         <Stack.Screen name="settings/cycle" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/income-budget" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />
+        <Stack.Screen name="settings/export" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/appearance" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/backup" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/account" options={HIDDEN_HEADER} />

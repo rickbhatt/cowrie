@@ -206,3 +206,15 @@ export function setDeclinedUpdateVersion(version: string): void {
     mutations.setSetting(tx, SETTING_KEYS.declinedUpdateVersion, version);
   });
 }
+
+/** The folder the last exported PDF was saved to (Export's Download), or null. */
+export function getExportFolder(): string | null {
+  return queries.getSetting(getDatabase(), SETTING_KEYS.exportFolderUri) ?? null;
+}
+
+/** Remembers the folder a PDF was saved to, so the picker opens there next time. */
+export function setExportFolder(uri: string): void {
+  write(["settings"], (tx) => {
+    mutations.setSetting(tx, SETTING_KEYS.exportFolderUri, uri);
+  });
+}

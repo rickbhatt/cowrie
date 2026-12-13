@@ -58,6 +58,11 @@ export const SETTING_KEYS = {
    * offered again (a newer one is). Absent = none turned down.
    */
   declinedUpdateVersion: "declined_update_version",
+  /**
+   * The folder (an Android SAF tree URI) the last exported PDF was saved to; the folder
+   * picker opens there next time. Absent = none picked yet.
+   */
+  exportFolderUri: "export_folder_uri",
   /** The last day Play's rating sheet was asked for (YYYY-MM-DD); absent = never. */
   reviewPromptLastAt: "review_prompt_last_at",
   /** How many times Play's rating sheet has been asked for; absent = 0. */

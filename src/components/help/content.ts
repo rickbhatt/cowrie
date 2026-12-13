@@ -109,6 +109,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
         body: "Add, edit, hide, reorder or delete your categories.",
       },
       {
+        title: "Export",
+        body: "Save any cycle as a PDF: its income, spending analysis and every transaction.",
+      },
+      {
         title: "Settings",
         body: "The gear at the top opens app settings, including backup.",
       },
@@ -305,6 +309,31 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       {
         title: "Where it's kept",
         body: "In a private folder on your Google Drive that only Cowrie can open.",
+      },
+    ],
+  },
+  export: {
+    title: "Export",
+    topics: [
+      {
+        title: "Pick a cycle",
+        body: "Tap the cycle to export another one. Any cycle that has started can be exported. The tabs keep showing the cycle you had picked there.",
+      },
+      {
+        title: "What's in the PDF",
+        body: "Income, budget and spending at the top, charts of where the money went, then every expense and income in the cycle, oldest first.",
+      },
+      {
+        title: "Download",
+        body: "Saves the PDF in your phone's Download folder. On Android 9 and older, you pick the folder.",
+      },
+      {
+        title: "Share",
+        body: "Sends the PDF to another app, like WhatsApp, Gmail or Drive.",
+      },
+      {
+        title: "Made on this phone",
+        body: "The PDF is made right here. Nothing is uploaded unless you share it.",
       },
     ],
   },

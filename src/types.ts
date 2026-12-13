@@ -445,6 +445,128 @@ export type FormatINROptions = {
   symbol?: boolean;
 };
 
+// ── domain/report ─────────────────────────────────────────────────────────────────────────
+
+/** A cycle as the report needs it: its dates and budget (null = none). */
+export type ReportCycle = CycleRange & { budgetPaise: Paise | null };
+
+/** The fields a statement row needs from an entry. Rows with more fields pass straight in. */
+export type ReportEntry = {
+  id: string;
+  amountPaise: Paise;
+  date: CalendarDate;
+  createdAt: Date;
+};
+
+export type ReportExpense = AnalyticsExpense & ReportEntry;
+
+export type BuildCycleReportInput<
+  C extends ReportCycle,
+  E extends ReportExpense,
+  I extends ReportEntry,
+> = {
+  cycle: C;
+  today: CalendarDate;
+  expenses: readonly E[];
+  incomes: readonly I[];
+};
+
+/** The report's summary block. */
+export type ReportSummary = {
+  status: CycleStatus;
+  daysInCycle: number;
+  /** Days so far, counting today. */
+  daysElapsed: number;
+  incomePaise: Paise;
+  budgetPaise: Paise | null;
+  spentPaise: Paise;
+  /** Income minus spending (negative when overspent); null with no income. */
+  leftPaise: Paise | null;
+  /** What `leftPaise` is called: "Saved" once finished, "Left so far" before. */
+  leftLabel: "Left so far" | "Saved";
+  /** Spending ÷ income; null with no income. */
+  spentOfIncome: number | null;
+  /** (Income − spending) ÷ income; null with no income. */
+  savingsRate: number | null;
+  /** Spending ÷ budget (1.1 = 110%, over); null with no budget. */
+  budgetUsed: number | null;
+  budget: BudgetStatus;
+  /** Ready from day 4 of the running cycle only. */
+  projection: Projection;
+};
+
+/** Income divided into spent and left, for the split bar. */
+export type IncomeSplit = {
+  incomePaise: Paise;
+  spentPaise: Paise;
+  /** What's left, 0 when overspent. */
+  leftPaise: Paise;
+  /** Spending past the income, 0 when within it. */
+  overspentPaise: Paise;
+  /** Spent ÷ income, at most 1. */
+  spentShare: number;
+  /** Left ÷ income; 0 when overspent. */
+  leftShare: number;
+};
+
+/** One statement line: an expense is a debit, an income a credit. */
+export type StatementRow<E, I> =
+  | { kind: "debit"; date: CalendarDate; amountPaise: Paise; entry: E }
+  | { kind: "credit"; date: CalendarDate; amountPaise: Paise; entry: I };
+
+export type CycleReport<C, E, I> = {
+  cycle: C;
+  summary: ReportSummary;
+  /** Spending per category, largest first, with its share of spending. */
+  categories: CategoryShare[];
+  /** Null with no income. */
+  incomeSplit: IncomeSplit | null;
+  /** Every expense and income in the cycle, oldest first. */
+  statement: StatementRow<E, I>[];
+};
+
+// ── domain/report-html ────────────────────────────────────────────────────────────────────
+
+/** A category as the PDF shows it: its name and hue key (`categories.color`). */
+export type ReportHtmlCategory = { name: string; color: string };
+
+/** What the PDF needs from an expense row. `ExpenseWithCategory` passes straight in. */
+export type ReportHtmlExpense = ReportEntry & {
+  note: string | null;
+  paymentMethod: PaymentMethod;
+  category: ReportHtmlCategory;
+};
+
+/** What the PDF needs from an income row. `Income` passes straight in. */
+export type ReportHtmlIncome = ReportEntry & { note: string | null };
+
+/** The report as the PDF template reads it. `CycleReportData` passes straight in. */
+export type ReportHtmlData = Omit<
+  CycleReport<ReportCycle, ReportHtmlExpense, ReportHtmlIncome>,
+  "categories"
+> & {
+  categories: (CategoryShare & { category: ReportHtmlCategory })[];
+};
+
+/** Manrope weights the PDF uses; each is embedded as its own font face. */
+export type ReportFontWeight = 600 | 700 | 800;
+
+export type ReportHtmlAssets = {
+  /** The Cowrie logo as a data URI (`data:image/png;base64,...`). */
+  logoDataUri: string;
+  /** Manrope TTFs as base64, one per weight. */
+  fonts: Record<ReportFontWeight, string>;
+};
+
+export type ReportHtmlInput = {
+  report: ReportHtmlData;
+  /** Shown in the header: "Personal · Generated 13 Dec 2026". */
+  ledgerName: string;
+  /** The day the PDF is made. */
+  generatedOn: CalendarDate;
+  assets: ReportHtmlAssets;
+};
+
 // ── domain/review-prompt ──────────────────────────────────────────────────────────────────
 
 /** What the rating prompt's rule needs to know (see `shouldAskForReview`). */
@@ -494,7 +616,8 @@ export type HelpScreenId =
   | "cycleSettings"
   | "incomeBudget"
   | "categories"
-  | "backup";
+  | "backup"
+  | "export";
 
 /** One thing to know or do on a screen. */
 export type HelpTopic = { title: string; body: string };
@@ -854,6 +977,17 @@ export type CycleInsights = {
   topExpenses: ExpenseWithCategory[];
   /** Number of expenses in the cycle. */
   expenseCount: number;
+};
+
+// ── data/cycle-report ─────────────────────────────────────────────────────────────────────
+
+/** One cycle's PDF report data, with each category and entry filled in from the DB. */
+export type CycleReportData = Omit<
+  CycleReport<Cycle, ExpenseWithCategory, Income>,
+  "categories"
+> & {
+  /** Spending per category, largest first. */
+  categories: CategorySpending[];
 };
 
 // ── data/cycle-list ───────────────────────────────────────────────────────────────────────
