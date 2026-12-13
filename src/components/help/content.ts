@@ -109,6 +109,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
         body: "Add, edit, hide, reorder or delete your categories.",
       },
       {
+        title: "Export",
+        body: "Save any cycle as a PDF: its income, spending analysis and every transaction.",
+      },
+      {
         title: "Settings",
         body: "The gear at the top opens app settings, including backup.",
       },

@@ -131,24 +131,57 @@ function CycleRow({
 export function CyclePickerSheet() {
   const isOpen = useCyclePickerStore((s) => s.open);
   const hide = useCyclePickerStore((s) => s.hide);
-  const sheet = useControlledSheet(isOpen, hide);
   const today = useToday();
-  const repeat = useCycleRepeat(today);
   const items = useCycleList(today, CYCLE_PICKER_LIMIT);
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const select = useSelectedCycleStore((s) => s.select);
+
+  return (
+    <CycleChoiceSheet
+      open={isOpen}
+      onClose={hide}
+      items={items}
+      selectedId={selectedCycleId}
+      onPick={(item) => select(item.isCurrent ? null : item.cycle.id)}
+    />
+  );
+}
+
+/**
+ * The cycle picker's sheet for any list of cycles: `CyclePickerSheet` shows the latest few
+ * and changes the cycle the tabs show; Export lists every cycle and keeps its own choice.
+ * A `selectedId` that isn't in `items` (or null) marks the current cycle. Picking a cycle
+ * calls `onPick`, then closes the sheet.
+ */
+export function CycleChoiceSheet({
+  open,
+  onClose,
+  items,
+  selectedId: wantedId,
+  onPick,
+}: {
+  open: boolean;
+  /** Called when the sheet has gone (closed by the user or after picking a cycle). */
+  onClose: () => void;
+  items: CycleListItem[];
+  selectedId: string | null | undefined;
+  onPick: (item: CycleListItem) => void;
+}) {
+  const sheet = useControlledSheet(open, onClose);
+  const today = useToday();
+  const repeat = useCycleRepeat(today);
   const light = useColorScheme() === "light";
 
   // A selection that's gone (or older than the list) falls back to the current cycle,
   // as Home does.
   const selectedId =
-    items.find((item) => item.cycle.id === selectedCycleId)?.cycle.id ??
+    items.find((item) => item.cycle.id === wantedId)?.cycle.id ??
     items.find((item) => item.isCurrent)?.cycle.id;
 
   const pick = (item: CycleListItem) => {
     triggerHaptic("selection");
-    select(item.isCurrent ? null : item.cycle.id);
-    hide();
+    onPick(item);
+    onClose();
   };
 
   return (

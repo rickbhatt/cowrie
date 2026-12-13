@@ -43,7 +43,7 @@ const PREVIEW = Constants.expoConfig?.extra?.appVariant === "preview";
 
 /**
  * Manage: the money setup the user creates and edits (Cycle, Income & budget, Goals,
- * Categories), one row each with a summary of where it stands. The gear opens Settings
+ * Categories), one row each with a summary of where it stands, and Export (a cycle as a PDF). The gear opens Settings
  * (backup, about) inside this tab.
  */
 export default function Manage() {
@@ -117,6 +117,14 @@ export default function Manage() {
             title="Categories"
             subtitle={categoriesRowCaption(categories.length, hiddenCount)}
             onPress={() => router.navigate("/settings/categories")}
+          />
+          <ListDivider className="ml-[60px]" />
+          <SettingsLinkRow
+            icon="export"
+            hue="pink"
+            title="Export"
+            subtitle="Save a cycle as a PDF"
+            onPress={() => router.navigate("/settings/export")}
           />
         </Card>
 

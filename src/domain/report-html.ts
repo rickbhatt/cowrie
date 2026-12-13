@@ -84,6 +84,44 @@ export function renderReportHtml({
   assets,
 }: ReportHtmlInput): string {
   const range = formatCycleRange(report.cycle.startDate, report.cycle.endDate);
+  const pages = layoutPages(report, range, ledgerName, generatedOn);
+  const footerNote = `Cowrie · Made on this phone, ${formatDayMonthYear(generatedOn)}`;
+  const body = pages
+    .map(
+      (parts, i) =>
+        `<div class="page">${parts.join("")}<footer><span>${escapeHtml(footerNote)}</span><span class="pn">Page ${i + 1} of ${pages.length}</span></footer></div>`,
+    )
+    .join("");
+
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(`Cowrie · ${range}`)}</title><style>${fontFaces(assets.fonts)}${logoStyle(assets.logoDataUri)}${STYLES}</style></head><body>${body}</body></html>`;
+}
+
+/** How many A4 pages `renderReportHtml` makes for this report (the Export screen's "3 pages"). */
+export function reportPageCount(report: ReportHtmlData): number {
+  // The ledger name and date only change words in fixed-height headers, not where pages end.
+  return layoutPages(report, "", "", report.cycle.startDate).length;
+}
+
+/**
+ * The PDF's file name, from the cycle's dates: "Cowrie_30Oct-29Nov.pdf". The year shows
+ * only on a cycle that runs into a new one: "Cowrie_14Dec2026-13Jan2027.pdf".
+ */
+export function reportFileName(start: CalendarDate, end: CalendarDate): string {
+  const sameYear = parseDate(start).year === parseDate(end).year;
+  const part = (date: CalendarDate) => {
+    const text = sameYear ? formatDayMonth(date) : formatDayMonthYear(date);
+    return text.replace(/\s+/g, "");
+  };
+  return `Cowrie_${part(start)}-${part(end)}.pdf`;
+}
+
+/** Each page's blocks, header first; the footer is added per page by the caller. */
+function layoutPages(
+  report: ReportHtmlData,
+  range: string,
+  ledgerName: string,
+  generatedOn: CalendarDate,
+): string[][] {
   const pager = createPager(pageHeader(range));
 
   pager.start(firstHeader(range, ledgerName, generatedOn), H.firstHeader);
@@ -118,16 +156,7 @@ export function renderReportHtml({
   }
   pager.add(endNote(), H.endNote);
 
-  const pages = pager.pages();
-  const footerNote = `Cowrie · Made on this phone, ${formatDayMonthYear(generatedOn)}`;
-  const body = pages
-    .map(
-      (parts, i) =>
-        `<div class="page">${parts.join("")}<footer><span>${escapeHtml(footerNote)}</span><span class="pn">Page ${i + 1} of ${pages.length}</span></footer></div>`,
-    )
-    .join("");
-
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(`Cowrie · ${range}`)}</title><style>${fontFaces(assets.fonts)}${logoStyle(assets.logoDataUri)}${STYLES}</style></head><body>${body}</body></html>`;
+  return pager.pages();
 }
 
 // ── Pagination ─────────────────────────────────────────────────────────────────────────────

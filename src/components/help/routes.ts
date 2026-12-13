@@ -27,6 +27,7 @@ export const ROUTES_WITHOUT_HELP: readonly string[] = [
   "first-cycle",
   "settings/about",
   "settings/feedback",
+  "settings/export",
   "settings/appearance",
   "settings/account",
   "settings/find-backup",

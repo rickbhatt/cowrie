@@ -12,6 +12,8 @@ import {
   donutSvg,
   formatCycleRange,
   renderReportHtml,
+  reportFileName,
+  reportPageCount,
   summaryLine,
 } from "./report-html";
 
@@ -388,5 +390,32 @@ describe("donutSvg", () => {
     );
     expect(svg).toContain('stroke-dasharray="339.3 339.3"');
     expect(svg).not.toContain("#12805C");
+  });
+});
+
+describe("reportPageCount", () => {
+  it("counts the pages renderReportHtml makes", () => {
+    const fixtures: Fixture[] = [
+      {},
+      { expenses: [expense(250, "2026-11-01")] },
+      { expenses: manyExpenses(41), incomes: [income(48_000, "2026-10-30")] },
+      { expenses: manyExpenses(70) },
+    ];
+    for (const fixture of fixtures) {
+      expect(reportPageCount(reportOf(fixture))).toBe(pages(render(fixture)).length);
+    }
+    expect(reportPageCount(reportOf({}))).toBe(1);
+  });
+});
+
+describe("reportFileName", () => {
+  it("names the file after the cycle's dates", () => {
+    expect(reportFileName("2026-10-30", "2026-11-29")).toBe("Cowrie_30Oct-29Nov.pdf");
+  });
+
+  it("adds the years to a cycle that runs into a new year", () => {
+    expect(reportFileName("2026-12-14", "2027-01-13")).toBe(
+      "Cowrie_14Dec2026-13Jan2027.pdf",
+    );
   });
 });

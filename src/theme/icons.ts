@@ -36,6 +36,12 @@ export const ICONS = {
   /** Six-dot grip on rows that drag to reorder. */
   drag: { family: "MaterialIcons", name: "drag-indicator" },
   expenses: { family: "Ionicons", name: "receipt-outline" },
+  /** Manage › Export (a cycle as a PDF). */
+  export: { family: "Ionicons", name: "document-text-outline" },
+  /** Export's Download button. */
+  download: { family: "Ionicons", name: "download-outline" },
+  /** Export's Share button. */
+  share: { family: "Ionicons", name: "share-outline" },
   /** Manage › Goals. */
   goals: { family: "Ionicons", name: "flag-outline" },
   help: { family: "Ionicons", name: "help-circle-outline" },

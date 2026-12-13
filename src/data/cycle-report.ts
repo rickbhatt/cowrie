@@ -7,6 +7,7 @@ import type { CalendarDate, CycleReportData, Executor } from "@/types";
 
 import { getDatabase } from "./database";
 import { NotFoundError } from "./errors";
+import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
 function readReport(
@@ -46,4 +47,27 @@ export function getCycleReport(
   today: CalendarDate = toCalendarDate(),
 ): CycleReportData {
   return readReport(getDatabase(), cycleId, today);
+}
+
+/**
+ * `getCycleReport`, live, for the Export screen: undefined while there's no cycle id, or
+ * when the cycle is gone (deleted by a restore, say), instead of throwing.
+ */
+export function useCycleReport(
+  cycleId: string | undefined,
+  today: CalendarDate,
+): CycleReportData | undefined {
+  return useLiveQuery(
+    ["cycles", "expenses", "incomes", "categories", "settings"],
+    (db) => {
+      if (!cycleId) return undefined;
+      try {
+        return readReport(db, cycleId, today);
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined;
+        throw error;
+      }
+    },
+    [cycleId ?? null, today],
+  );
 }
