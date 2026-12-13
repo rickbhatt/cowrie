@@ -525,6 +525,48 @@ export type CycleReport<C, E, I> = {
   statement: StatementRow<E, I>[];
 };
 
+// ── domain/report-html ────────────────────────────────────────────────────────────────────
+
+/** A category as the PDF shows it: its name and hue key (`categories.color`). */
+export type ReportHtmlCategory = { name: string; color: string };
+
+/** What the PDF needs from an expense row. `ExpenseWithCategory` passes straight in. */
+export type ReportHtmlExpense = ReportEntry & {
+  note: string | null;
+  paymentMethod: PaymentMethod;
+  category: ReportHtmlCategory;
+};
+
+/** What the PDF needs from an income row. `Income` passes straight in. */
+export type ReportHtmlIncome = ReportEntry & { note: string | null };
+
+/** The report as the PDF template reads it. `CycleReportData` passes straight in. */
+export type ReportHtmlData = Omit<
+  CycleReport<ReportCycle, ReportHtmlExpense, ReportHtmlIncome>,
+  "categories"
+> & {
+  categories: (CategoryShare & { category: ReportHtmlCategory })[];
+};
+
+/** Manrope weights the PDF uses; each is embedded as its own font face. */
+export type ReportFontWeight = 600 | 700 | 800;
+
+export type ReportHtmlAssets = {
+  /** The Cowrie logo as a data URI (`data:image/png;base64,...`). */
+  logoDataUri: string;
+  /** Manrope TTFs as base64, one per weight. */
+  fonts: Record<ReportFontWeight, string>;
+};
+
+export type ReportHtmlInput = {
+  report: ReportHtmlData;
+  /** Shown in the header: "Personal · Generated 13 Dec 2026". */
+  ledgerName: string;
+  /** The day the PDF is made. */
+  generatedOn: CalendarDate;
+  assets: ReportHtmlAssets;
+};
+
 // ── domain/review-prompt ──────────────────────────────────────────────────────────────────
 
 /** What the rating prompt's rule needs to know (see `shouldAskForReview`). */
