@@ -208,7 +208,7 @@ export default function BackupSettings() {
       <Card variant="list" className="mt-2">
         <ListRow
           title="Daily auto backup"
-          subtitle="Once a day, when you open Cowrie"
+          subtitle="About once a day, even when Cowrie is closed"
           className="pl-4"
           trailing={
             <Switch

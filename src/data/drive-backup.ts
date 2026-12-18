@@ -5,7 +5,7 @@ import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import { hasEntries } from "@/db/queries/backup.queries";
 import { getSetting } from "@/db/queries/settings.queries";
-import { toCalendarDate } from "@/domain/dates";
+import { compareDates, toCalendarDate } from "@/domain/dates";
 import { reportError } from "@/lib/sentry";
 import type {
   BackupRunResult,
@@ -24,7 +24,7 @@ import {
   getBackupFiles,
   getBackupNotifier,
   getDatabase,
-  write,
+  writeDriveState,
 } from "./database";
 import { BackupError } from "./errors";
 import { useLiveQuery } from "./live-query";
@@ -37,14 +37,13 @@ import { useLiveQuery } from "./live-query";
  *
  * Like WhatsApp, a phone never silently replaces a backup it didn't make: until it has
  * backed up, restored or skipped (`fileId`), a backup found on Drive must be restored or
- * skipped first. Daily auto backup runs when the app opens or comes back, once a day.
+ * skipped first. Daily auto backup runs when the app opens or comes back, and from a
+ * background task while it's closed (`@/lib/background-backup`), once a day and only when
+ * something changed since the last backup.
  *
  * The state lives in settings this phone keeps (`DRIVE_SETTING_KEYS`); it's never in a
  * backup file. Drive and sign-in are `BackupCloud`, set by DatabaseGate.
  */
-
-/** Auto backup runs at most once in this long. */
-export const AUTO_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 const NOT_CONNECTED = "Sign in with Google first.";
 const OFFLINE = "You’re offline. Connect to the internet and try again.";
@@ -95,7 +94,7 @@ function saveIn(
 }
 
 function save(values: Partial<Record<DriveKey, string | null>>): void {
-  write(["settings"], (tx) => saveIn(tx, values));
+  writeDriveState((tx) => saveIn(tx, values));
 }
 
 /** What's known about the backup file: cleared when it's deleted or the account changes. */
@@ -153,7 +152,7 @@ async function requireAccount(): Promise<GoogleAccount> {
 
 /** Records the connected account. A different account than before starts afresh. */
 function recordAccount(email: string): void {
-  write(["settings"], (tx) => {
+  writeDriveState((tx) => {
     const previous = getSetting(tx, SETTING_KEYS.googleAccountEmail);
     if (previous !== email) {
       saveIn(tx, { ...NO_FILE, [SETTING_KEYS.autoBackupOff]: null });
@@ -287,6 +286,8 @@ export function runBackup(
       started = true;
       await notifier.started();
 
+      // Set before the copy: a change made while it uploads removes it again.
+      save({ [SETTING_KEYS.driveBackupUnchanged]: "1" });
       const at = now();
       uri = exportBackup(toCalendarDate(at), at);
       const uploaded = await upload(getDriveBackupState().fileId, uri);
@@ -300,6 +301,7 @@ export function runBackup(
           save({
             [SETTING_KEYS.driveBackupStatus]: "failed",
             [SETTING_KEYS.driveBackupError]: message,
+            [SETTING_KEYS.driveBackupUnchanged]: null,
           });
         } catch {}
         await notifier.failed();
@@ -332,9 +334,9 @@ export async function hasUnadoptedDriveBackup(): Promise<boolean> {
 }
 
 /**
- * Daily auto backup: with an account connected and auto backup on, backs up if a day has
- * passed since the last backup, or if there's never been one and there's data. Never
- * replaces a backup this phone hasn't restored or skipped.
+ * Daily auto backup: with an account connected and auto backup on, backs up if there's been
+ * no backup yet today (phone time) and the data changed since the last one, or if there's never been one and
+ * there's data. Never replaces a backup this phone hasn't restored or skipped.
  */
 export async function autoBackupIfDue(now: Date = new Date()): Promise<void> {
   if (!getBackupCloud().isSignedIn()) return;
@@ -344,15 +346,19 @@ export async function autoBackupIfDue(now: Date = new Date()): Promise<void> {
 }
 
 /**
- * Auto backup is on, none is running, and a day has passed since the last backup (or
- * there's never been one and there's data). Says nothing about whose backup is on Drive.
+ * Auto backup is on, none is running, and the last backup was on an earlier day (phone
+ * time) with a change since (or there's never been one and there's data). Says nothing
+ * about whose backup is on Drive.
  */
 function isAutoBackupDue(now: Date): boolean {
   const state = getDriveBackupState();
   if (!state.autoBackup || state.status === "running") return false;
   if (state.lastBackupAt) {
+    const unchanged =
+      getSetting(getDatabase(), SETTING_KEYS.driveBackupUnchanged) === "1";
     return (
-      now.getTime() - state.lastBackupAt.getTime() >= AUTO_BACKUP_INTERVAL_MS
+      !unchanged &&
+      compareDates(toCalendarDate(state.lastBackupAt), toCalendarDate(now)) < 0
     );
   }
   return hasEntries(getDatabase());
@@ -381,9 +387,11 @@ export function setAutoBackup(enabled: boolean): void {
 
 /**
  * Run once at launch: a backup the app was closed during would otherwise show as running
- * forever.
+ * forever. A backup still running in this JS runtime (the background task started it just
+ * before the app opened) isn't interrupted and is left alone.
  */
 export function markInterruptedBackup(): void {
+  if (inFlight) return;
   if (getDriveBackupState().status !== "running") return;
   save({
     [SETTING_KEYS.driveBackupStatus]: "failed",

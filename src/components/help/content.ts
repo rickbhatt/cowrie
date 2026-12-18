@@ -300,7 +300,7 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       },
       {
         title: "Back up",
-        body: "Back up now saves a copy straight away. Daily auto backup does it once a day, when you open Cowrie.",
+        body: "Back up now saves a copy straight away. Daily auto backup does it about once a day, even when Cowrie is closed (and when you open it, if one is due).",
       },
       {
         title: "Restore",

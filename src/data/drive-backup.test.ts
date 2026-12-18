@@ -15,7 +15,6 @@ import { applyRestore, exportBackup } from "./backup";
 import { listCategories } from "./categories";
 import { getDatabase, setBackupCloud } from "./database";
 import {
-  AUTO_BACKUP_INTERVAL_MS,
   autoBackupIfDue,
   checkDriveAfterConnect,
   connectGoogleAccount,
@@ -38,6 +37,12 @@ import { coverCycles, setupData, tempPath } from "./test-utils";
 
 const TODAY = "2026-11-28";
 const NOW = new Date("2026-11-28T10:00:00Z");
+/** The last minute of the moment's day, phone time. */
+const lateSameDay = (moment: Date) =>
+  new Date(moment.getFullYear(), moment.getMonth(), moment.getDate(), 23, 59);
+/** The first minute of the next day, phone time: under 24 h later. */
+const earlyNextDay = (moment: Date) =>
+  new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1, 0, 1);
 const ME: GoogleAccount = { email: "me@example.com", name: "Me", photo: null };
 
 /** An in-memory Drive appDataFolder holding real files, and a sign-in. */
@@ -254,6 +259,27 @@ describe("runBackup", () => {
       error: "Cowrie closed before the backup finished.",
     });
   });
+
+  it("leaves a backup still running in this runtime alone", async () => {
+    const { cloud } = await setup();
+    // The background task's upload is still going when the app opens.
+    let finishUpload!: () => void;
+    const upload = cloud.api.upload;
+    cloud.api.upload = (fileId, uri) =>
+      new Promise((resolve) => {
+        finishUpload = () => resolve(upload(fileId, uri));
+      });
+    const running = runBackup();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getDriveBackupState().status).toBe("running");
+
+    markInterruptedBackup();
+    expect(getDriveBackupState().status).toBe("running");
+
+    finishUpload();
+    expect(await running).toEqual({ ok: true });
+    expect(getDriveBackupState().status).toBe("success");
+  });
 });
 
 describe("autoBackupIfDue", () => {
@@ -279,20 +305,71 @@ describe("autoBackupIfDue", () => {
     expect(cloud.files.size).toBe(1);
   });
 
-  it("backs up again once a day has passed", async () => {
+  it("backs up again the next day with a change since, even under 24 h later", async () => {
     const { cloud } = await setup();
     addExpense(expense());
     await runBackup();
     const last = getDriveBackupState().lastBackupAt!;
     const upload = jest.spyOn(cloud.api, "upload");
+    addExpense(expense());
 
-    await autoBackupIfDue(
-      new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS - 1),
-    );
+    await autoBackupIfDue(lateSameDay(last));
     expect(upload).not.toHaveBeenCalled();
 
-    await autoBackupIfDue(new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS));
+    await autoBackupIfDue(earlyNextDay(last));
     expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the backup while nothing has changed since the last one", async () => {
+    const { cloud } = await setup();
+    addExpense(expense());
+    await runBackup();
+    const last = getDriveBackupState().lastBackupAt!;
+    const upload = jest.spyOn(cloud.api, "upload");
+    const later = new Date(last.getTime() + 3 * 24 * 60 * 60 * 1000);
+
+    // Saving this phone's Drive state (the auto backup switch) isn't a change.
+    setAutoBackup(true);
+    await autoBackupIfDue(later);
+    expect(upload).not.toHaveBeenCalled();
+
+    // Any data write is, a setting included.
+    setThemePreference("dark");
+    await autoBackupIfDue(later);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a change made while a backup uploads", async () => {
+    const { cloud } = await setup();
+    addExpense(expense());
+    const original = cloud.api.upload.bind(cloud.api);
+    jest.spyOn(cloud.api, "upload").mockImplementationOnce(async (...args) => {
+      addExpense(expense());
+      return original(...args);
+    });
+    await runBackup();
+    const last = getDriveBackupState().lastBackupAt!;
+    const upload = jest.spyOn(cloud.api, "upload");
+    upload.mockClear();
+
+    await autoBackupIfDue(earlyNextDay(last));
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again after a failed backup, even with no change since", async () => {
+    const { cloud } = await setup();
+    addExpense(expense());
+    await runBackup();
+    const last = getDriveBackupState().lastBackupAt!;
+    const upload = jest.spyOn(cloud.api, "upload");
+    upload.mockRejectedValueOnce(new Error("Drive is down"));
+    await runBackup();
+    expect(getDriveBackupState().status).toBe("failed");
+
+    upload.mockClear();
+    await autoBackupIfDue(earlyNextDay(last));
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(getDriveBackupState().status).toBe("success");
   });
 
   it("never replaces a backup this phone hasn't restored or skipped", async () => {
@@ -345,20 +422,19 @@ describe("checkDriveAfterConnect", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
-  it("backs up to this phone's own backup only once a day has passed", async () => {
+  it("backs up to this phone's own backup only on a later day", async () => {
     const { cloud } = await setup();
     addExpense(expense());
     await runBackup();
     const last = getDriveBackupState().lastBackupAt!;
     const upload = jest.spyOn(cloud.api, "upload");
+    addExpense(expense());
 
-    const early = new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS - 1);
-    expect(await checkDriveAfterConnect(early)).toBeNull();
+    expect(await checkDriveAfterConnect(lateSameDay(last))).toBeNull();
     await waitForBackup();
     expect(upload).not.toHaveBeenCalled();
 
-    const due = new Date(last.getTime() + AUTO_BACKUP_INTERVAL_MS);
-    expect(await checkDriveAfterConnect(due)).toBeNull();
+    expect(await checkDriveAfterConnect(earlyNextDay(last))).toBeNull();
     await waitForBackup();
     expect(upload).toHaveBeenCalledTimes(1);
   });
