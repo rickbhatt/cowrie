@@ -35,6 +35,11 @@ export const SETTING_KEYS = {
   driveBackupStatus: "drive_backup_status",
   /** Why the latest backup failed, written for the user. */
   driveBackupError: "drive_backup_error",
+  /**
+   * "1" while nothing has changed since the latest backup started: every data write removes
+   * it. Absent = changed, or not known, so auto backup errs towards backing up.
+   */
+  driveBackupUnchanged: "drive_backup_unchanged",
   /** "1" once the "How goals work" dialog has been dismissed; absent = not seen yet. */
   goalsInfoSeen: "goals_info_seen",
   /**
@@ -99,5 +104,6 @@ export const DRIVE_SETTING_KEYS = [
   SETTING_KEYS.driveBackupSize,
   SETTING_KEYS.driveBackupStatus,
   SETTING_KEYS.driveBackupError,
+  SETTING_KEYS.driveBackupUnchanged,
   SETTING_KEYS.autoBackupOff,
 ] as const;

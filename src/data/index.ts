@@ -55,7 +55,6 @@ export {
 } from "./cycles";
 export { setBackupCloud, setBackupFiles, setDatabase } from "./database";
 export {
-  AUTO_BACKUP_INTERVAL_MS,
   autoBackupIfDue,
   checkDriveAfterConnect,
   connectGoogleAccount,

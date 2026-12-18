@@ -1,3 +1,5 @@
+import { SETTING_KEYS } from "@/db/models/settings.models";
+import { deleteSetting } from "@/db/mutations/settings.mutations";
 import type {
   BackupCloud,
   BackupFiles,
@@ -76,10 +78,25 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /**
  * Runs `work` in one transaction, then tells live hooks reading `tables` to refresh.
  * Listeners hear about the change only after it's committed, and not at all if it fails.
- * Don't nest: helpers called from inside take the transaction instead.
+ * Don't nest: helpers called from inside take the transaction instead. The write counts as
+ * a change for the daily auto backup to carry.
  */
 export function write<T>(tables: readonly DataTable[], work: (tx: Tx) => T): T {
-  const result = getDatabase().transaction((tx) => work(tx));
+  const result = getDatabase().transaction((tx) => {
+    const value = work(tx);
+    deleteSetting(tx, SETTING_KEYS.driveBackupUnchanged);
+    return value;
+  });
   notifyChanged(tables);
+  return result;
+}
+
+/**
+ * `write` for this phone's Drive backup state (`DRIVE_SETTING_KEYS`). That state isn't data,
+ * so writing it doesn't count as a change to back up.
+ */
+export function writeDriveState<T>(work: (tx: Tx) => T): T {
+  const result = getDatabase().transaction((tx) => work(tx));
+  notifyChanged(["settings"]);
   return result;
 }

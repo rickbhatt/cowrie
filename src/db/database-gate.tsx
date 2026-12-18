@@ -1,4 +1,3 @@
-import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState, type ReactNode } from "react";
@@ -19,9 +18,6 @@ import {
   getThemePreference,
   markAnnouncementsSeen,
   markInterruptedBackup,
-  setBackupCloud,
-  setBackupFiles,
-  setDatabase,
   setDeclinedUpdateVersion,
   takeRestoreNotice,
   useAutoBackup,
@@ -33,20 +29,17 @@ import {
   useToday,
 } from "@/data";
 import { toCalendarDate } from "@/domain/dates";
-import { backupNotifier } from "@/lib/backup-notifications";
 import { notifyGoals } from "@/lib/goal-notifications";
 import { reportError } from "@/lib/sentry";
-import { googleDriveCloud } from "@/lib/google-drive";
+import { useBackgroundBackupSync } from "@/lib/background-backup";
 import { useStoreUpdates } from "@/lib/store-updates";
 import { useGoalFocusStore } from "@/stores/goal-focus.store";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
 import type { ClosedCycleGoal, CycleCloseSummary, GoalView } from "@/types";
 
-import { deviceBackupFiles } from "./backup-files";
-import { db, expoDb } from "./client";
-import migrations from "./migrations/migrations";
-import { seedDatabase, seedFlags } from "./seed";
+import { expoDb } from "./client";
+import { prepareCore } from "./prepare";
 
 type DatabaseState =
   | { status: "pending" }
@@ -66,20 +59,15 @@ function hideSplash() {
 
 /**
  * Applies pending migrations and the idempotent first-launch seed, hands the database to
- * the data layer, and creates the cycles due today, so screens have a current cycle on
+ * the data layer (`prepareCore`, shared with the background backup task), and creates the cycles due today, so screens have a current cycle on
  * their first render (on a fresh install there's none until the user picks the first cycle).
  * The saved theme is applied before the app first renders. After a restore (which restarts
  * the app) it says "Backup restored". A fresh install counts the announcements that aren't
  * for new users as seen, so Home only tells a new user what helps them start.
  */
 async function prepareDatabase() {
-  await migrate(db, migrations);
-  const { seeded } = seedDatabase(db);
-  seedFlags(db);
-  setDatabase(db);
+  const { seeded } = await prepareCore();
   if (seeded) markAnnouncementsSeen(idsSeenOnInstall(ANNOUNCEMENTS));
-  setBackupFiles(deviceBackupFiles);
-  setBackupCloud(googleDriveCloud, backupNotifier);
   markInterruptedBackup();
   ensureCycles(toCalendarDate());
   useThemeStore
@@ -131,7 +119,7 @@ const declinedUpdate = {
 
 /**
  * Rendered once the database is ready: keeps cycle rows current as days pass, runs the
- * daily Drive auto backup check, tells about goals that reach their target and about what a
+ * daily Drive auto backup check (and keeps its background task scheduled), tells about goals that reach their target and about what a
  * cycle that closed saved toward goals, keeps the theme on the saved choice, and offers
  * Play's update sheet when a newer version is out.
  */
@@ -140,6 +128,7 @@ function Ready({ children }: { children: ReactNode }) {
   useStoreUpdates(today, declinedUpdate);
   useCycleKeeper();
   useAutoBackup();
+  useBackgroundBackupSync();
   useGoalReachedKeeper(notifyReached);
   useCycleCloseKeeper(notifyClosed);
   useThemeSync();

@@ -43,6 +43,8 @@ const OWN_SETTINGS: readonly SettingKey[] = [
   SETTING_KEYS.backupExportedAt,
   SETTING_KEYS.backupRestored,
   SETTING_KEYS.darkMode,
+  // The merged data isn't what was last backed up, so the next auto backup must run.
+  SETTING_KEYS.driveBackupUnchanged,
 ];
 
 const isNewer = (mine: { updatedAt: Date }, theirs: { updatedAt: Date }) =>
