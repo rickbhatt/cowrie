@@ -163,10 +163,49 @@ describe("renderReportHtml", () => {
     // Transactions start on a new page.
     expect(first).not.toContain("Transactions");
     expect(second).toContain("<h2>Transactions</h2><span class=\"sub\">2 expenses · 2 incomes · oldest first</span>");
-    expect(second).toContain('<td class="r">₹42,288</td><td class="r cr">₹48,000</td>');
+    expect(second).toContain('<td class="r">₹42,288</td><td class="r cr">₹48,000</td><td class="r">₹5,712</td></tr></tfoot>');
     // No closing "Income − Spent" card: page 1's cards already show it.
     expect(second).not.toContain("Income − Spent");
     expect(second).toContain("Amounts in Indian rupees.");
+  });
+
+  /** The Balance cell of every transaction row, in order. */
+  const balances = (html: string) =>
+    [...html.matchAll(/<td class="r b">([^<]*)<\/td>/g)].map((m) => m[1]);
+
+  it("runs a balance down the transactions, below zero when spending comes first", () => {
+    const html = render({
+      expenses: [
+        expense(300, "2026-11-01"),
+        expense(1_250, "2026-11-05"),
+      ],
+      incomes: [income(1_000, "2026-11-03"), income(550, "2026-11-06")],
+    });
+    expect(balances(html)).toEqual(["-₹300", "₹700", "-₹550", "₹0"]);
+    expect(html).toContain('<td class="r cr">₹1,550</td><td class="r">₹0</td></tr></tfoot>');
+  });
+
+  it("keeps the balance without income", () => {
+    const html = render({
+      expenses: [expense(500, "2026-11-01"), expense(250, "2026-11-02")],
+    });
+    expect(html).toContain('<th class="r">Balance</th>');
+    expect(balances(html)).toEqual(["-₹500", "-₹750"]);
+  });
+
+  it("carries the balance across pages", () => {
+    const html = render({ expenses: manyExpenses(40), incomes: [income(50_000, "2026-10-30")] });
+    const all = balances(html);
+    expect(all).toHaveLength(41);
+    // 40 expenses of ₹100 to ₹139: ₹4,780.
+    expect(all[40]).toBe("₹45,220");
+    expect(balances(pages(html)[2])).toHaveLength(13);
+  });
+
+  it("explains the balance only when there are transactions", () => {
+    const line = "Balance starts at ₹0 each cycle";
+    expect(render({})).not.toContain(line);
+    expect(render({ expenses: [expense(1, "2026-11-01")] })).toContain(line);
   });
 
   it("groups amounts the Indian way", () => {
@@ -205,7 +244,7 @@ describe("renderReportHtml", () => {
     expect(html).toContain("By category");
     expect(html).toContain("<h2>Transactions</h2><span class=\"sub\">1 expense · oldest first</span>");
     // No credits: the credit total stays empty.
-    expect(html).toContain('<td class="r">₹500</td><td class="r cr"></td></tr></tfoot>');
+    expect(html).toContain('<td class="r">₹500</td><td class="r cr"></td><td class="r">-₹500</td></tr></tfoot>');
     expect(html).toContain("grid-template-columns:repeat(1,minmax(0,1fr))\"><section class=\"ac cats\">");
   });
 

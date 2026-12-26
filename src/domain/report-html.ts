@@ -66,7 +66,8 @@ const H = {
   tableHead: 37,
   tableRow: 30,
   tableFoot: 36,
-  endNote: 18,
+  /** One line of the closing note. */
+  endNoteLine: 18,
 } as const;
 
 /** A table starts on a page only if its header and this many rows fit. */
@@ -149,7 +150,8 @@ function layoutPages(
       continuedTitle: continuedTitle("Transactions"),
     });
   }
-  pager.add(endNote(), H.endNote);
+  const note = endNoteLines(report);
+  pager.add(endNote(note), H.endNoteLine * note.length);
 
   return pager.pages();
 }
@@ -159,6 +161,8 @@ function layoutPages(
 type Block = { html: string; height: number };
 
 type TableParts = {
+  /** Added to the table's "t" class. */
+  className?: string;
   /** `<colgroup>` and `<thead>`: repeated on every page the table reaches. */
   head: string;
   rows: string[];
@@ -201,7 +205,7 @@ function createPager(header: string) {
     for (const block of blocks) push(block);
   }
 
-  function addTable({ head, rows, foot, title, continuedTitle }: TableParts) {
+  function addTable({ className, head, rows, foot, title, continuedTitle }: TableParts) {
     let next = 0;
     let heading = title;
     const nextPage = () => {
@@ -236,7 +240,7 @@ function createPager(header: string) {
       if (heading) push(heading);
       const tfoot = withFoot && foot !== null ? foot : "";
       push({
-        html: `<table class="t">${head}<tbody>${rows.slice(next, next + take).join("")}</tbody>${tfoot}</table>`,
+        html: `<table class="${className ? `t ${className}` : "t"}">${head}<tbody>${rows.slice(next, next + take).join("")}</tbody>${tfoot}</table>`,
         height: H.tableHead + take * H.tableRow + (tfoot ? H.tableFoot : 0),
       });
       next += take;
@@ -505,36 +509,49 @@ function transactionsTitle(report: ReportHtmlData): string {
 
 function transactionsTable(report: ReportHtmlData): Omit<TableParts, "continuedTitle"> {
   const head = tableHead(
-    [11, 30, 23, 10, 13, 13],
-    ["Date", "Description", "Category", "Method", "Debit", "Credit"],
+    [9, 23.2, 18.5, 9.9, 12.75, 12.75, 13.9],
+    ["Date", "Description", "Category", "Method", "Debit", "Credit", "Balance"],
     4,
   );
-  const rows = report.statement.map(statementRow);
 
   let debit = 0;
   let credit = 0;
-  for (const row of report.statement) {
+  // The balance starts at ₹0 each cycle, so without income it only goes down.
+  const rows = report.statement.map((row) => {
     if (row.kind === "debit") debit += row.amountPaise;
     else credit += row.amountPaise;
-  }
-  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td><td class="r">${debit > 0 ? money(debit) : ""}</td><td class="r cr">${credit > 0 ? money(credit) : ""}</td></tr></tfoot>`;
+    return statementRow(row, credit - debit);
+  });
+  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td><td class="r">${debit > 0 ? money(debit) : ""}</td><td class="r cr">${credit > 0 ? money(credit) : ""}</td><td class="r">${money(credit - debit)}</td></tr></tfoot>`;
 
-  return { head, rows, foot };
+  return { className: "tx", head, rows, foot };
 }
 
-function statementRow(row: StatementRow<ReportHtmlExpense, ReportHtmlIncome>): string {
+function statementRow(
+  row: StatementRow<ReportHtmlExpense, ReportHtmlIncome>,
+  balancePaise: number,
+): string {
+  const balance = `<td class="r b">${money(balancePaise)}</td>`;
   const date = `<td class="m">${formatDayMonth(row.date)}</td>`;
   if (row.kind === "credit") {
     const description = row.entry.note?.trim() || "Income";
-    return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat in"><span class="dot" style="background:${C.success}"></span>Income</span></td><td class="m">—</td><td class="r"></td><td class="r cr">${money(row.amountPaise)}</td></tr>`;
+    return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat in"><span class="dot" style="background:${C.success}"></span>Income</span></td><td class="m">—</td><td class="r"></td><td class="r cr">${money(row.amountPaise)}</td>${balance}</tr>`;
   }
   const { category } = row.entry;
   const description = row.entry.note?.trim() || category.name;
-  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td><td class="r cr"></td></tr>`;
+  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td><td class="r cr"></td>${balance}</tr>`;
 }
 
-function endNote(): string {
-  return `<p class="fine">Amounts in Indian rupees. A cycle includes both its start and end dates.</p>`;
+function endNoteLines(report: ReportHtmlData): string[] {
+  const lines = ["Amounts in Indian rupees. A cycle includes both its start and end dates."];
+  if (report.statement.length > 0) {
+    lines.push("Balance starts at ₹0 each cycle: income minus expenses up to that row.");
+  }
+  return lines;
+}
+
+function endNote(lines: string[]): string {
+  return `<p class="fine">${lines.join("<br>")}</p>`;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────────────────
@@ -642,7 +659,9 @@ body{font-family:"Manrope",system-ui,sans-serif;color:${INK};font-variant-numeri
 .t td{padding:0 10px;height:29px;border-bottom:1px solid ${C.hairline};font-weight:600;color:${INK};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t tbody tr:last-child td{border-bottom:2px solid ${INK}}
 .t tfoot td{height:36px;font-weight:800;font-size:14px;border-bottom:0;background:${C.brandSoft}}
+.t.tx th,.t.tx td{padding-left:8px;padding-right:8px}
 .t .r{text-align:right}
+.t .b{font-weight:700}
 .t .m{color:${TEXT_2}}
 .t .ds{font-weight:700}
 .t .cr{color:${C.success};font-weight:800}
