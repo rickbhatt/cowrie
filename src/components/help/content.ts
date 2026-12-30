@@ -18,6 +18,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
         body: "Your money is tracked in cycles, a range of dates that includes both ends. Tap the dates at the top to look at another cycle.",
       },
       {
+        title: "Switch ledger",
+        body: "With more than one ledger, the one you're looking at shows at the top left. Tap it to switch: every tab follows, and new expenses go to it.",
+      },
+      {
         title: "Income, Spent, Left so far",
         body: "Left so far is income minus spending. Once a cycle is over it reads Saved. Tap Income to see or add this cycle's income.",
       },

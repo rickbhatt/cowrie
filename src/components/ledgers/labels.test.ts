@@ -7,6 +7,7 @@ import {
   incomeCaption,
   ledgerRowCaption,
   ledgersRowCaption,
+  ledgerSwitchCaption,
   periodNote,
   tracksLabel,
   turnOffCyclesDescription,
@@ -79,6 +80,17 @@ describe("list captions", () => {
     expect(ledgerRowCaption(trip({}, { hasEnded: true }))).toBe(
       "Ended 9 Dec · Not shared",
     );
+  });
+
+  it("says a ledger's dates in the switcher", () => {
+    expect(ledgerSwitchCaption(make())).toBe("Only you · 30 Nov – 29 Dec");
+    expect(ledgerSwitchCaption(trip({ endDate: null }))).toBe(
+      "Only you · From 3 Dec",
+    );
+    expect(ledgerSwitchCaption(trip({}, { hasEnded: true }))).toBe(
+      "Ended 9 Dec · only you",
+    );
+    expect(ledgerSwitchCaption(make({}, null))).toBe("Only you");
   });
 
   it("names nothing when everything is off", () => {

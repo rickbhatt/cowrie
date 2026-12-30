@@ -1,9 +1,9 @@
 import { View } from "react-native";
 
-import { DynamicIcon } from "@/components/dynamic-icon";
 import { Sheet, useControlledSheet } from "@/components/ui/bottom-sheet";
 import { StyledPressableScale } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { RadioMark } from "@/components/ui/radio-mark";
 import { Text } from "@/components/ui/text";
 import { useCycleList, useCycleRepeat, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
@@ -11,7 +11,7 @@ import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
-import { ICONS, useColorScheme } from "@/theme";
+import { useColorScheme } from "@/theme";
 import type { CycleListItem } from "@/types";
 
 import { cyclePickerSubtitle, cycleSpentCaption } from "./labels";
@@ -102,21 +102,7 @@ function CycleRow({
           className="w-11"
         />
       )}
-      <View
-        className={cn(
-          "size-[22px] items-center justify-center rounded-full",
-          "border-[1.5px]",
-          selected ? "border-brand bg-brand" : "border-border-strong",
-        )}
-      >
-        {selected ? (
-          <DynamicIcon
-            {...ICONS.check}
-            size={14}
-            className="text-background"
-          />
-        ) : null}
-      </View>
+      <RadioMark checked={selected} />
     </StyledPressableScale>
   );
 }

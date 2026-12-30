@@ -3,7 +3,7 @@ import { SETTING_KEYS } from "@/db/models/settings.models";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import * as mutations from "@/db/mutations/ledgers.mutations";
 import { setSetting } from "@/db/mutations/settings.mutations";
-import { getLedger } from "@/db/queries/ledgers.queries";
+import { getLedger, listMemberLedgers } from "@/db/queries/ledgers.queries";
 import { insertDefaultCategories } from "@/db/seed";
 import {
   changePeriodEnd,
@@ -22,7 +22,7 @@ import type {
   Period,
 } from "@/types";
 
-import { movePeriodEnd } from "./cycles";
+import { insertMissingCycles, movePeriodEnd } from "./cycles";
 import { write } from "./database";
 import { assertBudget, assertDate, NotFoundError } from "./errors";
 import { applySwitches } from "./ledger-switches";
@@ -144,6 +144,22 @@ export function updateLedger(
         budgetPaise: period.budgetPaise,
       });
     }
+  });
+}
+
+/**
+ * Switches the app to another ledger the user is in: the tabs show it, new entries go to it,
+ * and the app reopens on it. Adds the cycles it's missing up to today. Throws a NotFoundError
+ * for a ledger that's gone or that the user isn't a member of.
+ */
+export function setActiveLedger(id: string, today: CalendarDate): void {
+  assertDate(today);
+  write(["settings", "cycles"], (tx) => {
+    const { userId } = getSession(tx);
+    const ledger = listMemberLedgers(tx, userId).find((l) => l.id === id);
+    if (!ledger) throw new NotFoundError("Ledger", id);
+    setSetting(tx, SETTING_KEYS.activeLedgerId, id);
+    insertMissingCycles(tx, ledger, today);
   });
 }
 

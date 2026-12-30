@@ -129,7 +129,12 @@ export {
   useIncomes,
   useIncomeTotal,
 } from "./incomes";
-export { createLedger, deleteLedger, updateLedger } from "./ledger-edits";
+export {
+  createLedger,
+  deleteLedger,
+  setActiveLedger,
+  updateLedger,
+} from "./ledger-edits";
 export { listLedgers, useLedgers } from "./ledger-list";
 export { setLedgerSwitches } from "./ledger-switches";
 export { getActiveLedger, useActiveLedger } from "./ledgers";

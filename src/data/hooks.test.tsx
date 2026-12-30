@@ -1,7 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { listCategories, updateCategory, useCategories } from "./categories";
-import { changeCycleEnd, useCurrentCycle, useCycles } from "./cycles";
+import {
+  changeCycleEnd,
+  useCurrentCycle,
+  useCycleRepeat,
+  useCycles,
+} from "./cycles";
 import {
   addExpense,
   deleteExpense,
@@ -11,6 +16,7 @@ import {
   useExpenseTotal,
 } from "./expenses";
 import { addIncome, useIncomeTotal } from "./incomes";
+import { createLedger, setActiveLedger } from "./ledger-edits";
 import { useDefaultBudget, setDefaultBudget } from "./settings";
 import { coverCycles, setupData } from "./test-utils";
 
@@ -26,6 +32,29 @@ const spend = (amountPaise: number, date = "2026-11-02") =>
   addExpense({ amountPaise, date, categoryId, paymentMethod: "upi" });
 
 describe("live hooks", () => {
+  it("useCycleRepeat follows the active ledger", async () => {
+    await setup();
+    coverCycles("2026-11-16");
+    const id = createLedger(
+      {
+        name: "Goa trip",
+        icon: "plane",
+        color: "blue",
+        usesCycles: false,
+        tracksIncome: false,
+        tracksBudget: true,
+        startDate: "2026-11-10",
+        endDate: null,
+        budgetPaise: null,
+      },
+      "2026-11-16",
+    );
+    const { result } = await renderHook(() => useCycleRepeat("2026-11-16"));
+    expect(result.current).toBeDefined();
+    await act(async () => setActiveLedger(id, "2026-11-16"));
+    expect(result.current).toBeUndefined();
+  });
+
   it("useExpenses has data on the first render and follows writes", async () => {
     await setup();
     const first = spend(100);

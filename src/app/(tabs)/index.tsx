@@ -1,6 +1,11 @@
 import { useRouter, useScrollToTop } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnnouncementSheet } from "@/components/announcements/announcement-sheet";
@@ -10,21 +15,29 @@ import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
 import { NoExpensesCard } from "@/components/home/no-expenses-card";
 import { PinnedGoalCard } from "@/components/home/pinned-goal-card";
 import { RecentExpenses } from "@/components/home/recent-expenses";
+import { periodLabel } from "@/components/ledgers/labels";
+import { LedgerSwitcherSheet } from "@/components/ledgers/ledger-switcher-sheet";
 import { useReviewPrompt } from "@/components/review/review-prompt";
 import { SummaryCard } from "@/components/home/summary-card";
 import { TopCategories } from "@/components/home/top-categories";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { StatCard } from "@/components/ui/card";
-import { useCycleOverview, usePinnedGoal, useToday } from "@/data";
-import { formatDateRange } from "@/domain/dates";
+import {
+  useActiveLedger,
+  useCycleOverview,
+  useLedgers,
+  usePinnedGoal,
+  useToday,
+} from "@/data";
+import { LEDGER_FADE_MS } from "@/lib/motion";
 import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import type { CycleOverview } from "@/types";
 
 export default function Home() {
-  const router = useRouter();
   const { top } = useSafeAreaInsets();
   // Tapping this tab again while it's open scrolls back to the top.
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -33,25 +46,107 @@ export default function Home() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const overview = useCycleOverview(selectedCycleId, today);
-  const pinnedGoal = usePinnedGoal(today);
+  const ledger = useActiveLedger();
+  const ledgers = useLedgers(today);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   useReviewPrompt();
+
+  // An open-ended period has no overview yet, but keeps its dates and the way to switch back.
+  const period =
+    overview?.cycle ?? ledgers.find((l) => l.isActive)?.period ?? null;
+
+  return (
+    <View className="flex-1 bg-background">
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        contentContainerClassName="px-screen"
+        contentContainerStyle={{
+          paddingTop: top + 4,
+          paddingBottom: tabBarHeight + 28,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Switching ledgers crossfades the header and everything under it; opening Home doesn't. */}
+        <LayoutAnimationConfig skipEntering>
+          <Animated.View
+            key={ledger.id}
+            entering={FadeIn.duration(LEDGER_FADE_MS)}
+            exiting={FadeOut.duration(LEDGER_FADE_MS)}
+            className="gap-3"
+          >
+            {period ? (
+              <HomeHeader
+                dates={periodLabel(period)}
+                subtitle={
+                  overview
+                    ? daysLeftLabel(
+                        overview.summary.status,
+                        overview.progress.daysLeftWithToday,
+                      )
+                    : ""
+                }
+                onCyclePress={ledger.usesCycles ? openCyclePicker : undefined}
+                ledger={ledgers.length > 1 ? ledger : null}
+                onLedgerPress={() => setSwitcherOpen(true)}
+              />
+            ) : null}
+            {overview ? (
+              <HomeContent
+                overview={overview}
+                onBudgetPress={() => setBudgetOpen(true)}
+              />
+            ) : null}
+          </Animated.View>
+        </LayoutAnimationConfig>
+      </ScrollView>
+      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
+      <View
+        className="absolute inset-x-0 top-0 bg-background"
+        style={{ height: top }}
+      />
+      {overview ? (
+        <BudgetSheet
+          open={budgetOpen}
+          target={{ kind: "cycle", overview }}
+          onClose={() => setBudgetOpen(false)}
+        />
+      ) : null}
+      <LedgerSwitcherSheet
+        open={switcherOpen}
+        onClose={() => setSwitcherOpen(false)}
+        ledgers={ledgers}
+      />
+      <AnnouncementSheet />
+    </View>
+  );
+}
+
+/** Home under its header: one cycle's figures, the pinned goal, categories and expenses. */
+function HomeContent({
+  overview,
+  onBudgetPress,
+}: {
+  overview: CycleOverview;
+  onBudgetPress: () => void;
+}) {
+  const router = useRouter();
+  const today = useToday();
+  const pinnedGoal = usePinnedGoal(today);
   // Canvas: the amounts count up on first load and when switching cycles.
-  const countKey = overview?.cycle.id;
-  const income = useTween(overview?.summary.incomePaise ?? 0, {
+  const { cycle, summary, expenses } = overview;
+  const countKey = cycle.id;
+  const income = useTween(summary.incomePaise, {
     resetKey: countKey,
   });
-  const spent = useTween(overview?.summary.spentPaise ?? 0, {
+  const spent = useTween(summary.spentPaise, {
     resetKey: countKey,
   });
-  const left = useTween(overview?.summary.leftPaise ?? 0, {
+  const left = useTween(summary.leftPaise ?? 0, {
     resetKey: countKey,
   });
 
-  // Only for a moment on a new day, until the cycle keeper adds the new cycle.
-  if (!overview) return <View className="flex-1 bg-background" />;
-
-  const { cycle, summary, progress, expenses } = overview;
   const running = summary.status !== "finished";
   const hasIncome = summary.incomePaise > 0;
   const hasExpenses = expenses.length > 0;
@@ -59,101 +154,71 @@ export default function Home() {
   const openIncome = () => router.navigate("/income");
 
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        contentContainerClassName="gap-3 px-screen"
-        contentContainerStyle={{
-          paddingTop: top + 4,
-          paddingBottom: tabBarHeight + 28,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <HomeHeader
-          dates={formatDateRange(cycle.startDate, cycle.endDate)}
-          subtitle={daysLeftLabel(summary.status, progress.daysLeftWithToday)}
-          onCyclePress={openCyclePicker}
+    <>
+      <View className="flex-row gap-2">
+        <StatCard
+          label="Income"
+          value={money(Math.round(income))}
+          valueClassName={hasIncome ? undefined : "text-subtle"}
+          onPress={openIncome}
+          className={cn(
+            running && !hasIncome && "border-dashed border-border-strong",
+          )}
         />
-
-        <View className="flex-row gap-2">
-          <StatCard
-            label="Income"
-            value={money(Math.round(income))}
-            valueClassName={hasIncome ? undefined : "text-subtle"}
-            onPress={openIncome}
-            className={cn(
-              running && !hasIncome && "border-dashed border-border-strong",
-            )}
-          />
-          <StatCard
-            label="Spent"
-            value={money(Math.round(spent))}
-            valueClassName={hasExpenses ? undefined : "text-subtle"}
-          />
-          <StatCard
-            label={leftLabel(summary.status)}
-            value={summary.leftPaise === null ? "—" : money(Math.round(left))}
-            valueClassName={
-              summary.leftPaise === null
-                ? "text-subtle"
-                : summary.leftPaise < 0
-                  ? "text-destructive"
-                  : "text-success"
-            }
-          />
-        </View>
-
-        <SummaryCard
-          overview={overview}
-          onAddIncome={(amountPaise) =>
-            openAddIncome(
-              amountPaise === undefined ? undefined : { amountPaise },
-            )
+        <StatCard
+          label="Spent"
+          value={money(Math.round(spent))}
+          valueClassName={hasExpenses ? undefined : "text-subtle"}
+        />
+        <StatCard
+          label={leftLabel(summary.status)}
+          value={summary.leftPaise === null ? "—" : money(Math.round(left))}
+          valueClassName={
+            summary.leftPaise === null
+              ? "text-subtle"
+              : summary.leftPaise < 0
+                ? "text-destructive"
+                : "text-success"
           }
-          onBudgetPress={() => setBudgetOpen(true)}
-          showBudget={!isEmpty}
         />
+      </View>
 
-        {pinnedGoal ? (
-          <PinnedGoalCard
-            view={pinnedGoal}
-            onPress={() =>
-              router.navigate({
-                pathname: "/goals/[id]",
-                params: { id: pinnedGoal.goal.id },
-              })
-            }
+      <SummaryCard
+        overview={overview}
+        onAddIncome={(amountPaise) =>
+          openAddIncome(amountPaise === undefined ? undefined : { amountPaise })
+        }
+        onBudgetPress={onBudgetPress}
+        showBudget={!isEmpty}
+      />
+
+      {pinnedGoal ? (
+        <PinnedGoalCard
+          view={pinnedGoal}
+          onPress={() =>
+            router.navigate({
+              pathname: "/goals/[id]",
+              params: { id: pinnedGoal.goal.id },
+            })
+          }
+        />
+      ) : null}
+
+      {hasExpenses ? (
+        <>
+          <TopCategories
+            categories={overview.categories}
+            onInsightsPress={() => router.navigate("/insights")}
           />
-        ) : null}
-
-        {hasExpenses ? (
-          <>
-            <TopCategories
-              categories={overview.categories}
-              onInsightsPress={() => router.navigate("/insights")}
-            />
-            <RecentExpenses
-              expenses={expenses}
-              today={today}
-              onSeeAll={() => router.navigate("/expenses")}
-            />
-          </>
-        ) : (
-          <NoExpensesCard onAddExpense={openAddExpense} />
-        )}
-      </ScrollView>
-      {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
-      <View
-        className="absolute inset-x-0 top-0 bg-background"
-        style={{ height: top }}
-      />
-      <BudgetSheet
-        open={budgetOpen}
-        target={{ kind: "cycle", overview }}
-        onClose={() => setBudgetOpen(false)}
-      />
-      <AnnouncementSheet />
-    </View>
+          <RecentExpenses
+            expenses={expenses}
+            today={today}
+            onSeeAll={() => router.navigate("/expenses")}
+          />
+        </>
+      ) : (
+        <NoExpensesCard onAddExpense={openAddExpense} />
+      )}
+    </>
   );
 }

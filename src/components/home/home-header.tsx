@@ -4,29 +4,42 @@ import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
+import type { Ledger } from "@/types";
 
-/** A 44 square; the left slot stays empty for Phase 2's ledger switcher, the right one keeps the switcher centred. */
+import { LedgerPill } from "./ledger-pill";
+
+/** An empty 44 square on each side of the centred dates. */
 function Slot() {
   return <View className="size-11" aria-hidden />;
 }
 
 /**
- * Home's header: the cycle switcher in the middle (dates + ▾ over the days left). It is
- * pressable once it has a handler. Income is reached from its tab and the Income stat card.
+ * Home's header: the cycle's dates over the days left, a cycle switcher (with a ▾) when it
+ * has a handler. With one ledger they sit in the middle; with more, the ledger pill is on the
+ * left and they move to the right edge. Income is reached from the Income stat card.
  */
 export function HomeHeader({
   dates,
   subtitle,
   onCyclePress,
+  ledger,
+  onLedgerPress,
 }: {
   /** "25 Oct – 24 Nov". */
   dates: string;
-  /** "9 days left". */
+  /** "9 days left"; empty for no second line. */
   subtitle: string;
-  /** Opens the cycle picker. */
+  /** Opens the cycle picker. Leave it out for a ledger without cycles. */
   onCyclePress?: () => void;
+  /** The ledger on screen, for the pill. Null hides it (there's only one ledger). */
+  ledger?: Pick<Ledger, "name" | "icon" | "color"> | null;
+  /** Opens the ledger switcher. */
+  onLedgerPress?: () => void;
 }) {
+  const hasPill = Boolean(ledger && onLedgerPress);
+  const label = subtitle ? `${dates}, ${subtitle}` : dates;
   const switcher = (
     <>
       {/*
@@ -36,26 +49,43 @@ export function HomeHeader({
       */}
       <Text
         numberOfLines={1}
-        className="self-stretch text-center text-base font-extrabold tabular-nums"
+        className={cn(
+          "self-stretch text-base font-extrabold tabular-nums",
+          hasPill ? "text-right" : "text-center",
+        )}
       >
-        <Text className="text-base font-extrabold tabular-nums">{dates}</Text>{" "}
-        <DynamicIcon {...ICONS.chevronDown} size={16} />
+        <Text className="text-base font-extrabold tabular-nums">{dates}</Text>
+        {onCyclePress ? (
+          <>
+            {" "}
+            <DynamicIcon {...ICONS.chevronDown} size={16} />
+          </>
+        ) : null}
       </Text>
-      <Text className="text-xs font-semibold text-muted-foreground">
-        {subtitle}
-      </Text>
+      {subtitle ? (
+        <Text className="text-xs font-semibold text-muted-foreground">
+          {subtitle}
+        </Text>
+      ) : null}
     </>
   );
-  const switcherClass =
-    "mx-2 min-h-11 flex-1 items-center justify-center gap-0.5";
+  const switcherClass = cn(
+    "min-h-11 justify-center gap-0.5",
+    // Beside the pill the dates keep their width and a long ledger name is cut instead.
+    hasPill ? "ml-2 shrink-0 grow items-end" : "mx-2 flex-1 items-center",
+  );
 
   return (
     <View className="h-[52px] flex-row items-center justify-between">
-      <Slot />
+      {ledger && onLedgerPress ? (
+        <LedgerPill ledger={ledger} onPress={onLedgerPress} />
+      ) : (
+        <Slot />
+      )}
       {onCyclePress ? (
         <StyledPressableScale
           accessibilityRole="button"
-          accessibilityLabel={`Switch cycle. ${dates}, ${subtitle}`}
+          accessibilityLabel={`Switch cycle. ${label}`}
           onPress={() => {
             triggerHaptic("light");
             onCyclePress();
@@ -65,15 +95,11 @@ export function HomeHeader({
           {switcher}
         </StyledPressableScale>
       ) : (
-        <View
-          accessible
-          accessibilityLabel={`${dates}, ${subtitle}`}
-          className={switcherClass}
-        >
+        <View accessible accessibilityLabel={label} className={switcherClass}>
           {switcher}
         </View>
       )}
-      <Slot />
+      {hasPill ? null : <Slot />}
     </View>
   );
 }

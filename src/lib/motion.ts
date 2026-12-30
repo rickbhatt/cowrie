@@ -56,6 +56,9 @@ export function foldOut(): LayoutAnimation {
   };
 }
 
+/** How long the old ledger fades into the new one when the ledger is switched. */
+export const LEDGER_FADE_MS = 200;
+
 /** Summary amounts count up over this long (canvas: 600 ms, ease-out). */
 export const COUNT_UP_MS = 600;
 

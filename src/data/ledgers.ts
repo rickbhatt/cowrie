@@ -33,7 +33,7 @@ export function fillsGoals(
   return personal.usesCycles && personal.tracksIncome;
 }
 
-/** The ledger entries are written to ("Personal" in Phase 1). */
+/** The ledger the tabs show and entries are written to. */
 export function getActiveLedger(): Ledger {
   return readActiveLedger(getDatabase());
 }

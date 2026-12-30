@@ -293,7 +293,7 @@ export function getCycleRepeat(today: CalendarDate): CycleRepeat | undefined {
 /** `getCycleRepeat`, live. Undefined with Cycles off, or for a moment on a new day. */
 export function useCycleRepeat(today: CalendarDate): CycleRepeat | undefined {
   return useLiveQuery(
-    ["cycles", "ledgers"],
+    ["cycles", "ledgers", "settings"],
     (db) => readCycleRepeat(db, today),
     [today],
   );

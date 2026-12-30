@@ -7,7 +7,12 @@ import type { LedgerInput } from "@/types";
 import { ensureCycles, getPeriod, startFirstCycle } from "./cycles";
 import { getDatabase } from "./database";
 import { NotFoundError } from "./errors";
-import { createLedger, deleteLedger, updateLedger } from "./ledger-edits";
+import {
+  createLedger,
+  deleteLedger,
+  setActiveLedger,
+  updateLedger,
+} from "./ledger-edits";
 import { listLedgers } from "./ledger-list";
 import { getActiveLedger } from "./ledgers";
 import { setupData } from "./test-utils";
@@ -224,6 +229,41 @@ describe("updateLedger", () => {
     raw.exec(`UPDATE ledgers SET owner_id = 'priya' WHERE id = '${id}'`);
     expect(() => updateLedger(id, { name: "Hers" }, TODAY)).toThrow(/owner/);
     expect(() => deleteLedger(id)).toThrow(/owner/);
+  });
+});
+
+describe("setActiveLedger", () => {
+  it("switches the ledger entries go to, and back", async () => {
+    const { ledgerId } = await setup();
+    const id = createLedger(trip(), TODAY);
+    setActiveLedger(id, TODAY);
+    expect(getActiveLedger().id).toBe(id);
+    expect(overview(id)?.isActive).toBe(true);
+    expect(overview(ledgerId)?.isActive).toBe(false);
+    setActiveLedger(ledgerId, TODAY);
+    expect(getActiveLedger().id).toBe(ledgerId);
+  });
+
+  it("adds the cycles the ledger is missing", async () => {
+    await setup();
+    const id = createLedger(flat(), TODAY);
+    expect(overview(id, "2027-01-10")?.period).toBeUndefined();
+    setActiveLedger(id, "2027-01-10");
+    expect(overview(id, "2027-01-10")?.period).toMatchObject({
+      startDate: "2026-12-30",
+      endDate: "2027-01-29",
+    });
+  });
+
+  it("refuses a ledger that's gone or isn't the user's", async () => {
+    const { ledgerId, raw } = await setup();
+    const id = createLedger(trip(), TODAY);
+    deleteLedger(id);
+    expect(() => setActiveLedger(id, TODAY)).toThrow(NotFoundError);
+    const other = createLedger(trip(), TODAY);
+    raw.exec(`DELETE FROM ledger_members WHERE ledger_id = '${other}'`);
+    expect(() => setActiveLedger(other, TODAY)).toThrow(NotFoundError);
+    expect(getActiveLedger().id).toBe(ledgerId);
   });
 });
 

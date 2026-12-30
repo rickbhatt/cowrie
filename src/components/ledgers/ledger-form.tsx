@@ -37,8 +37,7 @@ import { formatDayMonth } from "@/domain/dates";
 import { LEDGER_ICON_KEYS } from "@/domain/entries";
 import { formatAmountInput, paiseToRupees, parseRupees } from "@/domain/money";
 import { triggerHaptic } from "@/lib/haptics";
-import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
-import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import { resetTabs } from "@/stores/reset-tabs";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { CATEGORY_COLOR_KEYS, ICONS, ledgerIcon } from "@/theme";
 import type {
@@ -215,12 +214,6 @@ export function LedgerForm({
     setPicking((open) =>
       open === field && !DATE_PICKER_IS_DIALOG ? null : field,
     );
-  };
-
-  /** The tabs may be showing a cycle or filters of the ledger that just changed. */
-  const resetTabs = () => {
-    useSelectedCycleStore.getState().select(null);
-    useExpenseFiltersStore.getState().clearAll();
   };
 
   const save = () => {

@@ -6,18 +6,23 @@ import {
   addExpense,
   addGoal,
   addIncome,
+  createLedger,
+  getActiveLedger,
   getCycleForDate,
   listCategories,
   listCycles,
   getDefaultBudget,
   markGoalAchieved,
   pinGoal,
+  setActiveLedger,
   setCycleBudget,
 } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
 import { useCyclePickerStore } from "@/stores/cycle-picker.store";
 import { useEntrySheetStore } from "@/stores/entry-sheet.store";
+import { useExpenseFiltersStore } from "@/stores/expense-filters.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
+import type { LedgerInput } from "@/types";
 
 const TODAY = "2026-11-16";
 
@@ -358,6 +363,83 @@ describe("Home", () => {
     });
     expect(getDefaultBudget()).toBeNull();
     expect(screen.getByText("Over by ₹1,000")).toBeOnTheScreen();
+  });
+});
+
+describe("Home's ledger switcher", () => {
+  const trip = (changes: Partial<LedgerInput> = {}) =>
+    createLedger(
+      {
+        name: "Goa trip",
+        icon: "plane",
+        color: "blue",
+        usesCycles: false,
+        tracksIncome: false,
+        tracksBudget: true,
+        startDate: "2026-11-14",
+        endDate: "2026-11-20",
+        budgetPaise: null,
+        ...changes,
+      },
+      TODAY,
+    );
+  const pill = () => screen.queryByRole("button", { name: /^Ledger: / });
+
+  it("has no pill with one ledger", async () => {
+    await setup();
+    await renderHome();
+    expect(pill()).toBeNull();
+  });
+
+  it("switches Home to the ledger picked and drops the old cycle and filters", async () => {
+    await setup();
+    spend(4200, TODAY, food, "Chai");
+    const id = trip();
+    useSelectedCycleStore.setState({ cycleId: listCycles().at(-1)!.id });
+    useExpenseFiltersStore.getState().setSearch("chai");
+    await renderHome();
+    expect(pill()).toHaveAccessibleName("Ledger: Personal. Switch ledger");
+
+    await fireEvent.press(pill()!);
+    const row = screen.getByRole("radio", { name: /^Goa trip/ });
+    expect(row).toHaveAccessibleName("Goa trip. Only you · 14 Nov – 20 Nov");
+    expect(screen.getByRole("radio", { name: /^Personal/ })).toBeChecked();
+    await fireEvent.press(row);
+
+    expect(getActiveLedger().id).toBe(id);
+    expect(pill()).toHaveAccessibleName("Ledger: Goa trip. Switch ledger");
+    expect(screen.queryByText("Chai")).toBeNull();
+    expect(useSelectedCycleStore.getState().cycleId).toBeNull();
+    expect(useExpenseFiltersStore.getState().search).toBe("");
+    // Without cycles there's no cycle to pick.
+    expect(screen.queryByRole("button", { name: /^Switch cycle/ })).toBeNull();
+    expect(screen.getByLabelText("14 Nov – 20 Nov, 5 days left")).toBeTruthy();
+  });
+
+  it("keeps the way back on a ledger with no end date", async () => {
+    await setup();
+    setActiveLedger(trip({ endDate: null }), TODAY);
+    await renderHome();
+    expect(screen.getByLabelText("From 14 Nov")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("radio", { name: /^Personal/ }));
+    expect(getActiveLedger().name).toBe("Personal");
+    expect(screen.getByText("9 days left")).toBeOnTheScreen();
+  });
+
+  it("puts ended ledgers under their label and opens Manage ledgers", async () => {
+    await setup();
+    await renderHome();
+    expect(screen.queryByText("Ended")).toBeNull();
+    await act(async () => {
+      trip({ startDate: "2026-11-01", endDate: "2026-11-05" });
+    });
+    expect(screen.getByText("Ended")).toBeOnTheScreen();
+    expect(screen.getByText("Ended 5 Nov · only you")).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Manage ledgers" }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith("/ledgers");
   });
 });
 

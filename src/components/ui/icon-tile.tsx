@@ -16,6 +16,8 @@ export const SIZES = {
   row: { box: "size-9 rounded-[11px]", icon: 18 },
   /** Top categories, chips, menus: 32, r10, 18 px glyph. */
   sm: { box: "size-8 rounded-[10px]", icon: 18 },
+  /** Home's ledger pill: 30, r10, 16 px glyph. */
+  pill: { box: "size-[30px] rounded-[10px]", icon: 16 },
 } as const;
 
 /**

@@ -4,7 +4,7 @@ import type { Executor, Session } from "@/types";
 
 /**
  * The local user and the active ledger, from settings (the seed writes both). Every entry
- * is written by this user into this ledger; Phase 2's ledger switcher changes the setting.
+ * is written by this user into this ledger; `setActiveLedger` changes the setting.
  */
 export function getSession(db: Executor): Session {
   const userId = getSetting(db, SETTING_KEYS.localUserId);

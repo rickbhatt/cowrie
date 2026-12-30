@@ -68,6 +68,17 @@ export function ledgerRowCaption({
     .join(" · ");
 }
 
+/** A row's caption in the switcher: "Only you · 30 Nov – 29 Dec", "Ended 30 Nov · only you". */
+export function ledgerSwitchCaption({
+  period,
+  hasEnded,
+}: LedgerOverview): string {
+  if (hasEnded && period?.endDate) {
+    return `Ended ${formatDayMonth(period.endDate)} · only you`;
+  }
+  return period ? `Only you · ${periodLabel(period)}` : "Only you";
+}
+
 export const CYCLES_OFF_CAPTION =
   "Off: one period with a start and an optional end date";
 
