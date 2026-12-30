@@ -432,6 +432,63 @@ export type CycleCloseSummary<G> = {
   goals: G[];
 };
 
+// ── domain/ledger-view ────────────────────────────────────────────────────────────────────
+
+export type LedgerViewInput = LedgerSwitches & {
+  /** The period's end date is set. Only matters with Cycles off: a cycle always ends. */
+  hasEndDate: boolean;
+};
+
+/** A figure of the summary cards (Home and Insights). */
+export type SummaryMetric =
+  | "income"
+  | "budget"
+  | "spent"
+  | "left-of-income"
+  | "left-of-budget"
+  | "savings-rate";
+
+/** The big figure on Home's hero card. */
+export type HomeHero = "spent-of-income" | "spent-of-budget" | "total-spent";
+
+export type InsightsSectionKey =
+  "daily" | "categories" | "trend" | "payments" | "top-expenses";
+
+/** What screens show for a ledger (`ledgerView`). */
+export type LedgerView = {
+  /** Repeating cycles, or with Cycles off one period with or without an end date. */
+  period: "cycles" | "dated" | "open-ended";
+  /** Off: no income UI anywhere, "Add income" prompts included. */
+  tracksIncome: boolean;
+  /** Off: no budget UI anywhere. */
+  tracksBudget: boolean;
+  /** The time marker and the days left. Needs an end date. */
+  showsTimeElapsed: boolean;
+  /** Whether a projection applies at all; it still starts on day 4. */
+  showsProjection: boolean;
+  home: {
+    /** In order; empty when the hero already shows the only figure. */
+    cards: SummaryMetric[];
+    hero: HomeHero;
+    /** The budget line inside the hero card. */
+    showsBudgetRow: boolean;
+  };
+  insights: {
+    /** In order. */
+    summary: SummaryMetric[];
+    /** Changes against the previous cycle. */
+    showsDeltas: boolean;
+    /** In order. */
+    sections: InsightsSectionKey[];
+    /** What the category donut can be a share of; one means no toggle. */
+    categoryBases: ("spend" | "income")[];
+    /** The trend's income line, next to spending. */
+    trendShowsIncome: boolean;
+  };
+  /** Cycle history: savings figures or spending only. Null: no history (Cycles off). */
+  history: "savings" | "spending" | null;
+};
+
 // ── domain/money ──────────────────────────────────────────────────────────────────────────
 
 /**
