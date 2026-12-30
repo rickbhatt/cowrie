@@ -4,7 +4,7 @@ import * as mutations from "@/db/mutations/cycles.mutations";
 import { updateLedger } from "@/db/mutations/ledgers.mutations";
 import { softDelete } from "@/db/mutations/soft-delete";
 import * as queries from "@/db/queries/cycles.queries";
-import { getLedger } from "@/db/queries/ledgers.queries";
+import { getLedger, listOwnedLedgers } from "@/db/queries/ledgers.queries";
 import {
   changeCycleEnd as planEndChange,
   changePeriodEnd as planPeriodEnd,
@@ -85,18 +85,30 @@ function currentCycleIn(
   return cycle;
 }
 
+/** The ledgers whose cycles this phone keeps up to date: the active one and every own one. */
+function ledgersToCover(db: Executor): Ledger[] {
+  const active = readActiveLedger(db);
+  const own = listOwnedLedgers(db, getSession(db).userId);
+  return [active, ...own.filter((ledger) => ledger.id !== active.id)];
+}
+
 /**
  * Creates cycle rows on demand so that today has one: every cycle the app wasn't opened
- * for. New cycles get the default budget. Called when the app opens and whenever the date
+ * for, in every ledger the user owns (Personal's fill goals whichever ledger is active). New
+ * cycles get the default budget. Called when the app opens and whenever the date
  * changes or the app comes back to the foreground. Does nothing before the first cycle is
  * picked (`startFirstCycle`), or with Cycles off. Returns how many cycles were added.
  */
 export function ensureCycles(today: CalendarDate): number {
   assertDate(today);
   const db = getDatabase();
-  const ledger = readActiveLedger(db);
-  if (missingCycles(db, ledger, today).length === 0) return 0;
-  return write(["cycles"], (tx) => insertMissingCycles(tx, ledger, today));
+  const due = ledgersToCover(db).filter(
+    (ledger) => missingCycles(db, ledger, today).length > 0,
+  );
+  if (due.length === 0) return 0;
+  return write(["cycles"], (tx) =>
+    due.reduce((n, ledger) => n + insertMissingCycles(tx, ledger, today), 0),
+  );
 }
 
 /** Whether the ledger has a cycle or a period (an open-ended one counts). */
@@ -232,25 +244,32 @@ export function changePeriodEnd(
   ledgerId: string,
   newEnd: CalendarDate | null,
 ): void {
+  write(["cycles", "ledgers"], (tx) => movePeriodEnd(tx, ledgerId, newEnd));
+}
+
+/** `changePeriodEnd` inside a transaction. Returns the period's id. */
+export function movePeriodEnd(
+  tx: Executor,
+  ledgerId: string,
+  newEnd: CalendarDate | null,
+): string {
   if (newEnd !== null) assertDate(newEnd);
-  write(["cycles", "ledgers"], (tx) => {
-    const ledger = getLedger(tx, ledgerId);
-    if (!ledger || ledger.deletedAt)
-      throw new NotFoundError("Ledger", ledgerId);
-    if (ledger.usesCycles) {
-      throw new Error("Cycles are on: change the current cycle's end instead");
-    }
-    const period = queries.getLatestPeriod(tx, ledgerId);
-    if (!period) throw new NotFoundError("Period of ledger", ledgerId);
-    const { endDate } = planPeriodEnd(period, newEnd);
-    if (endDate === period.endDate) return;
-    mutations.updateCycle(tx, period.id, { endDate });
-    if (ledger.isPersonal && endDate !== null) {
-      updateLedger(tx, ledgerId, {
-        goalPauses: pauseFromPeriodEnd(ledger.goalPauses, endDate),
-      });
-    }
-  });
+  const ledger = getLedger(tx, ledgerId);
+  if (!ledger || ledger.deletedAt) throw new NotFoundError("Ledger", ledgerId);
+  if (ledger.usesCycles) {
+    throw new Error("Cycles are on: change the current cycle's end instead");
+  }
+  const period = queries.getLatestPeriod(tx, ledgerId);
+  if (!period) throw new NotFoundError("Period of ledger", ledgerId);
+  const { endDate } = planPeriodEnd(period, newEnd);
+  if (endDate === period.endDate) return period.id;
+  mutations.updateCycle(tx, period.id, { endDate });
+  if (ledger.isPersonal && endDate !== null) {
+    updateLedger(tx, ledgerId, {
+      goalPauses: pauseFromPeriodEnd(ledger.goalPauses, endDate),
+    });
+  }
+  return period.id;
 }
 
 function readCycleRepeat(

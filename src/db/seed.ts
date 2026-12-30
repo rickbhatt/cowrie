@@ -1,11 +1,17 @@
 import { eq } from "drizzle-orm";
 
-import type { CategoryColor, CategoryIcon, Db, SeedResult } from "@/types";
+import type {
+  CategoryColor,
+  CategoryIcon,
+  Db,
+  Executor,
+  SeedResult,
+} from "@/types";
 
 import { newId } from "./id";
 import * as schema from "./schema";
 
-/** First-launch categories, in the add sheet's initial order (design: Manage categories). */
+/** The categories every new ledger starts with, in the add sheet's initial order (design: Manage categories). */
 export const DEFAULT_CATEGORIES: readonly {
   name: string;
   icon: CategoryIcon;
@@ -25,6 +31,26 @@ export const DEFAULT_CATEGORIES: readonly {
 
 export const DEFAULT_USER_NAME = "Me";
 export const DEFAULT_LEDGER_NAME = "Personal";
+
+/** Gives a new ledger the default categories. */
+export function insertDefaultCategories(
+  db: Pick<Executor, "insert">,
+  ledgerId: string,
+  now: Date = new Date(),
+): void {
+  db.insert(schema.categories)
+    .values(
+      DEFAULT_CATEGORIES.map((category, index) => ({
+        id: newId(),
+        ledgerId,
+        ...category,
+        sortOrder: index,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    .run();
+}
 
 function readSetting(db: Pick<Db, "select">, key: string) {
   return db
@@ -88,17 +114,7 @@ export function seedDatabase(db: Db): SeedResult {
         ...stamps,
       })
       .run();
-    tx.insert(schema.categories)
-      .values(
-        DEFAULT_CATEGORIES.map((category, index) => ({
-          id: newId(),
-          ledgerId: newLedgerId,
-          ...category,
-          sortOrder: index,
-          ...stamps,
-        })),
-      )
-      .run();
+    insertDefaultCategories(tx, newLedgerId, now);
     tx.insert(schema.settings)
       .values([
         { key: schema.SETTING_KEYS.localUserId, value: newUserId },

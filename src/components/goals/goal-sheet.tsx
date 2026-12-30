@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Keyboard, Pressable, View, type Insets } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
+import { ColorRow } from "@/components/category/color-row";
 import { IconChoice } from "@/components/category/icon-choice";
-import { chunk, swatchLabel } from "@/components/category/manage-labels";
-import { swatchLayout } from "@/components/category/swatch-layout";
+import { chunk } from "@/components/category/manage-labels";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +43,7 @@ import {
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { showSnackbar } from "@/stores/snackbar.store";
-import { CATEGORY_COLOR_KEYS, ICONS, useCategoryColor } from "@/theme";
+import { CATEGORY_COLOR_KEYS, ICONS } from "@/theme";
 import type {
   CalendarDate,
   CategoryColor,
@@ -243,41 +243,6 @@ function PickerField({
   );
 }
 
-/** A colour dot; the picked one gets a 2 px ink ring 5 px outside it (as in the category sheet). */
-function ColorChoice({
-  color,
-  selected,
-  size,
-  hitSlop,
-  onPress,
-}: {
-  color: CategoryColor;
-  selected: boolean;
-  size: number;
-  hitSlop: Insets;
-  onPress: () => void;
-}) {
-  const { solid } = useCategoryColor(color);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={swatchLabel(color)}
-      accessibilityState={{ checked: selected }}
-      hitSlop={hitSlop}
-      onPress={onPress}
-      className="rounded-full active:opacity-70"
-      style={{ backgroundColor: solid, width: size, height: size }}
-    >
-      {selected ? (
-        <View
-          pointerEvents="none"
-          className="absolute -inset-[5px] rounded-full border-2 border-ink"
-        />
-      ) : null}
-    </Pressable>
-  );
-}
-
 /**
  * Add or edit a goal (canvas Goal sheet / New goal): a live tile beside the name; Target and
  * Target date (optional), then Already saved; then the colour row and the icon grid; then
@@ -338,10 +303,6 @@ export function GoalSheet({
     form.name.trim() !== "" &&
     form.targetPaise !== null &&
     form.targetPaise > 0;
-
-  // Until the row is measured, assume it's wide enough for 30 px dots.
-  const [swatchRowWidth, setSwatchRowWidth] = useState(350);
-  const swatches = swatchLayout(swatchRowWidth, CATEGORY_COLOR_KEYS.length);
 
   const update = (changes: Partial<GoalForm>) =>
     setForm((f) => ({ ...f, ...changes }));
@@ -481,21 +442,11 @@ export function GoalSheet({
 
         <View className="gap-2" accessibilityRole="radiogroup">
           <SectionLabel>Colour</SectionLabel>
-          <View
-            className="flex-row justify-between p-[5px]"
-            onLayout={(e) => setSwatchRowWidth(e.nativeEvent.layout.width)}
-          >
-            {CATEGORY_COLOR_KEYS.map((color) => (
-              <ColorChoice
-                key={color}
-                color={color}
-                selected={color === form.color}
-                size={Math.min(30, swatches.size)}
-                hitSlop={swatches.hitSlop}
-                onPress={() => pick({ color })}
-              />
-            ))}
-          </View>
+          <ColorRow
+            value={form.color}
+            maxSize={30}
+            onChange={(color) => pick({ color })}
+          />
         </View>
 
         <View className="gap-2" accessibilityRole="radiogroup">

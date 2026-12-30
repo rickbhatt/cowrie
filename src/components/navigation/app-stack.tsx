@@ -36,6 +36,8 @@ export function AppStack() {
         <Stack.Screen name="cycles" options={HIDDEN_HEADER} />
         <Stack.Screen name="goals/index" options={HIDDEN_HEADER} />
         <Stack.Screen name="goals/[id]" options={HIDDEN_HEADER} />
+        <Stack.Screen name="ledgers/index" options={HIDDEN_HEADER} />
+        <Stack.Screen name="ledgers/[id]" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/cycle" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/income-budget" options={HIDDEN_HEADER} />
         <Stack.Screen name="settings/categories" options={HIDDEN_HEADER} />

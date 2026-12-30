@@ -1,8 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 
 import type { Executor } from "@/types";
 
-import { ledgers } from "../models/ledgers.models";
+import { ledgerMembers, ledgers } from "../models/ledgers.models";
 
 export function getLedger(db: Executor, id: string) {
   return db.select().from(ledgers).where(eq(ledgers.id, id)).get();
@@ -15,4 +15,32 @@ export function getPersonalLedger(db: Executor, ownerId: string) {
     .from(ledgers)
     .where(and(eq(ledgers.ownerId, ownerId), eq(ledgers.isPersonal, true)))
     .get();
+}
+
+/** The live ledgers a user is a member of (their own ones too), oldest first. */
+export function listMemberLedgers(db: Executor, userId: string) {
+  return db
+    .select({ ledger: ledgers })
+    .from(ledgers)
+    .innerJoin(ledgerMembers, eq(ledgerMembers.ledgerId, ledgers.id))
+    .where(
+      and(
+        eq(ledgerMembers.userId, userId),
+        isNull(ledgerMembers.deletedAt),
+        isNull(ledgers.deletedAt),
+      ),
+    )
+    .orderBy(asc(ledgers.createdAt))
+    .all()
+    .map((row) => row.ledger);
+}
+
+/** The live ledgers a user owns, oldest first. */
+export function listOwnedLedgers(db: Executor, ownerId: string) {
+  return db
+    .select()
+    .from(ledgers)
+    .where(and(eq(ledgers.ownerId, ownerId), isNull(ledgers.deletedAt)))
+    .orderBy(asc(ledgers.createdAt))
+    .all();
 }

@@ -11,6 +11,7 @@ import {
   incomeBudgetRowCaption,
 } from "@/components/settings/labels";
 import { goalsRowCaption } from "@/components/goals/labels";
+import { ledgersRowCaption } from "@/components/ledgers/labels";
 import {
   SETTINGS_HREF,
   SettingsButton,
@@ -30,6 +31,7 @@ import {
   useCategories,
   useCycleIncomes,
   useGoals,
+  useLedgers,
   useSampleExpenseCount,
   useSampleHistoryCount,
   useCycleRepeat,
@@ -42,7 +44,7 @@ import { showSnackbar } from "@/stores/snackbar.store";
 const PREVIEW = Constants.expoConfig?.extra?.appVariant === "preview";
 
 /**
- * Manage: the money setup the user creates and edits (Cycle, Income & budget, Goals,
+ * Manage: the money setup the user creates and edits (Ledgers, Cycle, Income & budget, Goals,
  * Categories), one row each with a summary of where it stands, and Export (a cycle as a PDF). The gear opens Settings
  * (backup, about) inside this tab.
  */
@@ -58,6 +60,7 @@ export default function Manage() {
   const thisCycle = useCycleIncomes(null, today);
   const categories = useCategories();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
+  const ledgers = useLedgers(today);
   const goals = useGoals(today);
   const achievedGoals = goals.filter((view) => view.achievedOn).length;
 
@@ -81,6 +84,14 @@ export default function Manage() {
         </View>
 
         <Card variant="list">
+          <SettingsLinkRow
+            icon="ledgers"
+            hue="cyan"
+            title="Ledgers"
+            subtitle={ledgersRowCaption(ledgers)}
+            onPress={() => router.navigate("/ledgers")}
+          />
+          <ListDivider className="ml-[60px]" />
           <SettingsLinkRow
             icon="cycle"
             hue="blue"

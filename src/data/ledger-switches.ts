@@ -25,29 +25,38 @@ export function setLedgerSwitches(
   switches: Partial<LedgerSwitches>,
   today: CalendarDate,
 ): void {
+  write(["ledgers", "cycles"], (tx) =>
+    applySwitches(tx, ledgerId, switches, today),
+  );
+}
+
+/** `setLedgerSwitches` inside a transaction. */
+export function applySwitches(
+  tx: Executor,
+  ledgerId: string,
+  switches: Partial<LedgerSwitches>,
+  today: CalendarDate,
+): void {
   assertDate(today);
-  write(["ledgers", "cycles"], (tx) => {
-    const ledger = getLedger(tx, ledgerId);
-    if (!ledger || ledger.deletedAt)
-      throw new NotFoundError("Ledger", ledgerId);
-    const next = { ...ledger, ...switches };
+  const ledger = getLedger(tx, ledgerId);
+  if (!ledger || ledger.deletedAt) throw new NotFoundError("Ledger", ledgerId);
+  const next = { ...ledger, ...switches };
 
-    if (ledger.usesCycles && !next.usesCycles) {
-      // The app may not have been opened since the last cycle ended.
-      insertMissingCycles(tx, ledger, today);
-      removeCyclesAfter(tx, ledgerId, today);
-    } else if (!ledger.usesCycles && next.usesCycles) {
-      Object.assign(next, startCycles(tx, ledger, today));
-      insertMissingCycles(tx, next, today);
-    }
+  if (ledger.usesCycles && !next.usesCycles) {
+    // The app may not have been opened since the last cycle ended.
+    insertMissingCycles(tx, ledger, today);
+    removeCyclesAfter(tx, ledgerId, today);
+  } else if (!ledger.usesCycles && next.usesCycles) {
+    Object.assign(next, startCycles(tx, ledger, today));
+    insertMissingCycles(tx, next, today);
+  }
 
-    updateLedger(tx, ledgerId, {
-      ...switches,
-      cycleStartDay: next.cycleStartDay,
-      goalPauses: ledger.isPersonal
-        ? updateGoalPauses(next.goalPauses, fillsGoals(next), today)
-        : ledger.goalPauses,
-    });
+  updateLedger(tx, ledgerId, {
+    ...switches,
+    cycleStartDay: next.cycleStartDay,
+    goalPauses: ledger.isPersonal
+      ? updateGoalPauses(next.goalPauses, fillsGoals(next), today)
+      : ledger.goalPauses,
   });
 }
 

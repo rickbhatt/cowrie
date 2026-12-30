@@ -1,6 +1,7 @@
 import { useRouter, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
@@ -141,6 +142,7 @@ export function SettingsPage({
   scrollEnabled = true,
   header,
   footer,
+  keyboardOffset,
   backTo = "/manage" as Href,
 }: {
   title: string;
@@ -158,6 +160,11 @@ export function SettingsPage({
   header?: ReactNode;
   /** Pinned under the scrolling column, to the screen's bottom edge (Goals' Delete bar). */
   footer?: ReactNode;
+  /**
+   * For a page with inputs below the fold: scrolls the focused one this far above the
+   * keyboard (the height of a footer that sits on it).
+   */
+  keyboardOffset?: number;
   /** Where Back goes when there's no screen to return to: Manage, or Settings for its rows. */
   backTo?: Href;
 }) {
@@ -167,34 +174,53 @@ export function SettingsPage({
     if (router.canGoBack()) router.back();
     else router.replace(backTo);
   };
+  const padding = {
+    paddingTop: top + 4,
+    paddingBottom: (footer ? 0 : bottom) + 32,
+  };
+  const content = (
+    <>
+      {header ? (
+        <View className="mb-1.5">{header}</View>
+      ) : (
+        <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
+          {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
+          <View className="flex-row items-center gap-1">
+            <Text role="heading" className="text-[17px] font-extrabold">
+              {title}
+            </Text>
+            {titleAccessory}
+          </View>
+          {action ?? <View className="w-11" />}
+        </View>
+      )}
+      {children}
+    </>
+  );
   return (
     <View className="flex-1 bg-background">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName={cn("gap-2 px-screen", className)}
-        contentContainerStyle={{
-          paddingTop: top + 4,
-          paddingBottom: (footer ? 0 : bottom) + 32,
-        }}
-        showsVerticalScrollIndicator={false}
-        scrollEnabled={scrollEnabled}
-      >
-        {header ? (
-          <View className="mb-1.5">{header}</View>
-        ) : (
-          <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
-            {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
-            <View className="flex-row items-center gap-1">
-              <Text role="heading" className="text-[17px] font-extrabold">
-                {title}
-              </Text>
-              {titleAccessory}
-            </View>
-            {action ?? <View className="w-11" />}
-          </View>
-        )}
-        {children}
-      </ScrollView>
+      {keyboardOffset === undefined ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName={cn("gap-2 px-screen", className)}
+          contentContainerStyle={padding}
+          showsVerticalScrollIndicator={false}
+          scrollEnabled={scrollEnabled}
+        >
+          {content}
+        </ScrollView>
+      ) : (
+        // It doesn't take class names, so the column is a View inside it.
+        <KeyboardAwareScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={padding}
+          bottomOffset={keyboardOffset}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className={cn("gap-2 px-screen", className)}>{content}</View>
+        </KeyboardAwareScrollView>
+      )}
       {footer}
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}
       <View

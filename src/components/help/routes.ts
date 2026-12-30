@@ -15,6 +15,8 @@ export const HELP_ROUTES: Readonly<Record<string, HelpScreenId>> = {
   cycles: "cycles",
   goals: "goals",
   "goals/[id]": "goal",
+  ledgers: "ledgers",
+  "ledgers/[id]": "ledger",
   "settings/cycle": "cycleSettings",
   "settings/income-budget": "incomeBudget",
   "settings/categories": "categories",

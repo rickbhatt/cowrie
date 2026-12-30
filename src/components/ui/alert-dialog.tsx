@@ -127,6 +127,12 @@ function AlertDialogDescription({
   );
 }
 
+/*
+ * A label as wide as its button. Sized to its text, Android can measure it a hair too narrow
+ * and wrap the last word out of sight ("Turn off" showed as "Turn").
+ */
+const LABEL_WIDTH = "w-full text-center";
+
 type ActionVariant = VariantProps<typeof buttonVariants>["variant"];
 
 function AlertDialogAction({
@@ -146,7 +152,7 @@ function AlertDialogAction({
 }) {
   return (
     <TextClassContext.Provider
-      value={buttonLabelVariants({ variant, size: "action" })}
+      value={cn(buttonLabelVariants({ variant, size: "action" }), LABEL_WIDTH)}
     >
       <AlertDialogPrimitive.Action asChild {...props}>
         <HardPressable
@@ -176,7 +182,10 @@ function AlertDialogCancel({
 }) {
   return (
     <TextClassContext.Provider
-      value={buttonLabelVariants({ variant: "tertiary", size: "action" })}
+      value={cn(
+        buttonLabelVariants({ variant: "tertiary", size: "action" }),
+        LABEL_WIDTH,
+      )}
     >
       <AlertDialogPrimitive.Cancel asChild {...props}>
         <HardPressable

@@ -50,6 +50,10 @@ export const ICONS = {
   income: { family: "Ionicons", name: "wallet-outline" },
   /** Heavier stroke than Ionicons' outline, so it reads as ink, not grey. */
   info: { family: "MaterialCommunityIcons", name: "information-outline" },
+  /** Manage › Ledgers. */
+  ledgers: { family: "Ionicons", name: "people-outline" },
+  /** Personal stays on this phone (Edit ledger). */
+  lock: { family: "Ionicons", name: "lock-closed-outline" },
   /** Move an expense (or a category's expenses) to another category. */
   move: { family: "Ionicons", name: "swap-horizontal" },
   more: { family: "Ionicons", name: "ellipsis-horizontal" },

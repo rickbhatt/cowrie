@@ -688,7 +688,9 @@ export type HelpScreenId =
   | "incomeBudget"
   | "categories"
   | "backup"
-  | "export";
+  | "export"
+  | "ledgers"
+  | "ledger";
 
 /** One thing to know or do on a screen. */
 export type HelpTopic = { title: string; body: string };
@@ -834,6 +836,9 @@ export type LedgerSwitches = Pick<
   "usesCycles" | "tracksIncome" | "tracksBudget"
 >;
 
+/** A ledger's name, icon tile and colour (Edit ledger). */
+export type LedgerLook = Pick<Ledger, "name" | "icon" | "color">;
+
 // ── db/mutations/soft-delete ──────────────────────────────────────────────────────────────
 
 /** Tables whose rows are soft-deleted (they have `id` and `deleted_at`). */
@@ -843,7 +848,8 @@ export type SoftDeletable =
   | typeof categories
   | typeof cycles
   | typeof goals
-  | typeof goalEntries;
+  | typeof goalEntries
+  | typeof ledgers;
 
 // ── db/queries/categories.queries ─────────────────────────────────────────────────────────
 
@@ -1240,6 +1246,39 @@ export type IncomeInput = {
   amountPaise: Paise;
   date: CalendarDate;
   note?: string | null;
+};
+
+// ── data/ledger-list ──────────────────────────────────────────────────────────────────────
+
+/** A ledger with what its row and its edit screen say about it. */
+export type LedgerOverview = {
+  ledger: Ledger;
+  /** The tabs show this ledger. */
+  isActive: boolean;
+  /**
+   * The cycle containing today, or with Cycles off the ledger's period. Undefined only for a
+   * moment on a new day, before today's cycle exists.
+   */
+  period: CycleRow | undefined;
+  /** Cycles off, and the period's end date has passed. */
+  hasEnded: boolean;
+  /** The income in `period`, whether or not the ledger tracks income. */
+  incomePaise: Paise;
+};
+
+// ── data/ledger-edits ─────────────────────────────────────────────────────────────────────
+
+/**
+ * A new ledger. With Cycles on the dates are its first cycle, which needs an end and must
+ * contain today; with Cycles off they're its one period. The budget is that cycle's.
+ */
+export type LedgerInput = LedgerLook &
+  LedgerSwitches &
+  Period & { budgetPaise: Paise | null };
+
+/** What Edit ledger can change. `period` applies only with Cycles off (after the change). */
+export type LedgerEdits = Partial<LedgerLook & LedgerSwitches> & {
+  period?: Pick<CycleRow, "endDate" | "budgetPaise">;
 };
 
 // ── data/session ──────────────────────────────────────────────────────────────────────────

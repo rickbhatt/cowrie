@@ -93,6 +93,10 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
     title: "Manage",
     topics: [
       {
+        title: "Ledgers",
+        body: "Separate books for a trip, a flat or an event. Add one or change what each one tracks.",
+      },
+      {
         title: "Cycle",
         body: "See this cycle's dates, change when it ends and look at past cycles.",
       },
@@ -233,6 +237,48 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       {
         title: "Reaching the target",
         body: "Mark as achieved closes the goal. Reopen it if you want to change it again.",
+      },
+    ],
+  },
+  ledgers: {
+    title: "Ledgers",
+    topics: [
+      {
+        title: "What a ledger is",
+        body: "A separate book of expenses, for a trip, a flat or an event. Every expense belongs to one ledger, and totals are never mixed.",
+      },
+      {
+        title: "Add or edit",
+        body: "Tap + to make a new ledger, or tap one to change it.",
+      },
+      {
+        title: "Active",
+        body: "The ledger the tabs are showing, and the one the + in the tab bar adds to.",
+      },
+      {
+        title: "Personal",
+        body: "Your own ledger. It stays on this phone and is the only one that fills your goals.",
+      },
+    ],
+  },
+  ledger: {
+    title: "A ledger",
+    topics: [
+      {
+        title: "Cycles",
+        body: "On, the ledger repeats a range of dates. Off, it has one period with a start and an optional end, like a trip.",
+      },
+      {
+        title: "Income and Budget",
+        body: "Turn off what the ledger doesn't need. Turning something off hides it; nothing is deleted.",
+      },
+      {
+        title: "The end date",
+        body: "Without cycles, the ledger ends on its own after that day. Move the end to today or later to open it again, or tap ✕ for no end.",
+      },
+      {
+        title: "Delete",
+        body: "The bin at the bottom deletes the ledger with everything in it. Personal can't be deleted.",
       },
     ],
   },

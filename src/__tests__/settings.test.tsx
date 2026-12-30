@@ -160,6 +160,7 @@ describe("Manage", () => {
     expect(
       screen.getByText(`${listCategories().length} categories`),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Personal · Only you")).toBeOnTheScreen();
     expect(screen.queryByText(/salary/i)).toBeNull();
     // App settings sit behind the gear, not on this list.
     expect(screen.queryByText("Backup & restore")).toBeNull();
@@ -171,6 +172,7 @@ describe("Manage", () => {
     await renderScreen();
 
     for (const [title, href] of [
+      ["Ledgers", "/ledgers"],
       ["Cycle", "/settings/cycle"],
       ["Income & budget", "/settings/income-budget"],
       ["Categories", "/settings/categories"],

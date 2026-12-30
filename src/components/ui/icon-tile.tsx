@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { cn } from "@/lib/utils";
-import { categoryIcon, useCategoryColor } from "@/theme";
+import { categoryIcon, ledgerIcon, useCategoryColor } from "@/theme";
 import type { DynamicIconProps, IconTileSize } from "@/types";
 
 export const SIZES = {
@@ -78,6 +78,30 @@ export function CategoryTile({
       tileColor={solid}
       iconColor={glyph}
       className={cn("border-[1.5px] border-ink", className)}
+    />
+  );
+}
+
+/** A ledger's tile, like a category's, with the ledger icons. */
+export function LedgerTile({
+  color,
+  icon,
+  size,
+}: {
+  /** Hue key from `ledgers.color`. */
+  color: string;
+  /** Icon key from `ledgers.icon`. */
+  icon: string;
+  size?: IconTileSize;
+}) {
+  const { solid, glyph } = useCategoryColor(color);
+  return (
+    <IconTile
+      glyph={ledgerIcon(icon)}
+      size={size}
+      tileColor={solid}
+      iconColor={glyph}
+      className="border-[1.5px] border-ink"
     />
   );
 }

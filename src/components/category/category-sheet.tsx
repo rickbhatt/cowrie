@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Keyboard, Pressable, View, type Insets } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import {
@@ -26,7 +26,7 @@ import { addCategory, deleteCategory, updateCategory } from "@/data";
 import { nextCategoryColor, nextCategoryIcon } from "@/domain/categories";
 import { triggerHaptic } from "@/lib/haptics";
 import { showSnackbar } from "@/stores/snackbar.store";
-import { CATEGORY_COLOR_KEYS, ICONS, useCategoryColor } from "@/theme";
+import { CATEGORY_COLOR_KEYS, ICONS } from "@/theme";
 import type {
   Category,
   CategoryColor,
@@ -34,8 +34,8 @@ import type {
   CategorySheetTarget,
 } from "@/types";
 
+import { ColorRow } from "./color-row";
 import { IconChoice } from "./icon-choice";
-import { swatchLayout } from "./swatch-layout";
 import {
   categoryAddedMessage,
   categoryDeletedMessage,
@@ -44,7 +44,6 @@ import {
   chunk,
   deleteCategoryDescription,
   deleteCategoryTitle,
-  swatchLabel,
 } from "./manage-labels";
 
 type CategoryForm = {
@@ -77,44 +76,6 @@ function SectionLabel({ children }: { children: string }) {
     <Text className="text-xs font-extrabold tracking-[0.5px] text-muted-foreground uppercase">
       {children}
     </Text>
-  );
-}
-
-/**
- * A colour dot (32 px, smaller on narrow screens; see `swatchLayout`); the picked one gets a
- * card-coloured gap and a 2 px ring in its hue.
- */
-function ColorChoice({
-  color,
-  selected,
-  size,
-  hitSlop,
-  onPress,
-}: {
-  color: CategoryColor;
-  selected: boolean;
-  size: number;
-  hitSlop: Insets;
-  onPress: () => void;
-}) {
-  const { solid } = useCategoryColor(color);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={swatchLabel(color)}
-      accessibilityState={{ checked: selected }}
-      hitSlop={hitSlop}
-      onPress={onPress}
-      className="rounded-full active:opacity-70"
-      style={{ backgroundColor: solid, width: size, height: size }}
-    >
-      {selected ? (
-        <View
-          pointerEvents="none"
-          className="absolute -inset-[5px] rounded-full border-2 border-ink"
-        />
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -162,9 +123,6 @@ export function CategorySheet({
     ? categoryNameProblem(form.name, categories, editing?.id ?? null)
     : null;
   const icons = categoryIconChoices();
-  // Until the row is measured, assume it's wide enough for the canvas's 32 px dots.
-  const [swatchRowWidth, setSwatchRowWidth] = useState(350);
-  const swatches = swatchLayout(swatchRowWidth, CATEGORY_COLOR_KEYS.length);
   const update = (changes: Partial<CategoryForm>) =>
     setForm((f) => ({ ...f, ...changes }));
   const pick = (changes: Partial<CategoryForm>) => {
@@ -295,21 +253,7 @@ export function CategorySheet({
 
       <View className="gap-2" accessibilityRole="radiogroup">
         <SectionLabel>Colour</SectionLabel>
-        <View
-          className="flex-row justify-between px-[5px] py-[5px]"
-          onLayout={(e) => setSwatchRowWidth(e.nativeEvent.layout.width)}
-        >
-          {CATEGORY_COLOR_KEYS.map((color) => (
-            <ColorChoice
-              key={color}
-              color={color}
-              selected={color === form.color}
-              size={swatches.size}
-              hitSlop={swatches.hitSlop}
-              onPress={() => pick({ color })}
-            />
-          ))}
-        </View>
+        <ColorRow value={form.color} onChange={(color) => pick({ color })} />
       </View>
 
       {editing ? (

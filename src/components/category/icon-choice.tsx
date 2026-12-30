@@ -3,24 +3,32 @@ import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { cn } from "@/lib/utils";
 import { categoryIcon, useCategoryColor } from "@/theme";
-import type { CategoryColor, CategoryIcon } from "@/types";
+import type {
+  CategoryColor,
+  CategoryIcon,
+  DynamicIconProps,
+  LedgerIcon,
+} from "@/types";
 
 import { swatchLabel } from "./manage-labels";
 
 /**
- * One icon to pick for a category (r13): raised when not picked; the hue's pastel with a
+ * One icon to pick for a category, goal or ledger (r13): raised when not picked; the hue's pastel with a
  * 1.5 px ring and glyph in its solid tone when picked (NB "New category"). Sized by the caller (`className`/`style`): the Manage categories
  * grid stretches it to its column, the New category row gives it a fixed square.
  */
 export function IconChoice({
   icon,
+  glyph = categoryIcon(icon),
   color,
   selected,
   onPress,
   className,
   style,
 }: {
-  icon: CategoryIcon;
+  icon: CategoryIcon | LedgerIcon;
+  /** What to draw for `icon` when it isn't a category icon (ledgers). */
+  glyph?: Pick<DynamicIconProps, "family" | "name">;
   color: CategoryColor;
   selected: boolean;
   onPress: () => void;
@@ -47,7 +55,7 @@ export function IconChoice({
       ]}
     >
       <DynamicIcon
-        {...categoryIcon(icon)}
+        {...(glyph as DynamicIconProps)}
         size={20}
         color={selected ? solid : undefined}
         className={selected ? undefined : "text-foreground"}
