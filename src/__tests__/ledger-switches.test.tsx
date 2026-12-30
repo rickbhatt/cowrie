@@ -339,6 +339,13 @@ describe("Income", () => {
     await renderScreen(IncomeScreen);
     expect(screen.getByText("Total income")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /^Switch cycle/ })).toBeNull();
+    expect(screen.getByText("Add income")).toBeOnTheScreen();
+  });
+
+  it("can't add income with Income off", async () => {
+    await withLedger({ tracksIncome: false });
+    await renderScreen(IncomeScreen);
+    expect(screen.queryByText("Add income")).toBeNull();
   });
 });
 

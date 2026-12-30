@@ -19,7 +19,7 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       },
       {
         title: "Switch ledger",
-        body: "With more than one ledger, the one you're looking at shows at the top left. Tap it to switch: every tab follows, and new expenses go to it.",
+        body: "With more than one ledger, the one you're looking at shows at the top left. Tap it to switch: every tab follows, and new expenses go to it. The chip at the top of the add sheet sends one entry to another ledger.",
       },
       {
         title: "Income, Spent, Left so far",
@@ -257,7 +257,7 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       },
       {
         title: "Active",
-        body: "The ledger the tabs are showing, and the one the + in the tab bar adds to.",
+        body: "The ledger the tabs are showing, and the one the + in the tab bar adds to, unless it has ended.",
       },
       {
         title: "Personal",

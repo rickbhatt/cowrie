@@ -3,62 +3,17 @@ import { View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { Sheet, useControlledSheet } from "@/components/ui/bottom-sheet";
-import {
-  StyledPressableOpacity,
-  StyledPressableScale,
-} from "@/components/ui/button";
-import { IconTile, LedgerTile } from "@/components/ui/icon-tile";
-import { RadioMark } from "@/components/ui/radio-mark";
+import { StyledPressableOpacity } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Text } from "@/components/ui/text";
 import { setActiveLedger, useToday } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
-import { cn } from "@/lib/utils";
 import { resetTabs } from "@/stores/reset-tabs";
 import { ICONS } from "@/theme";
 import type { LedgerOverview } from "@/types";
 
 import { ledgerSwitchCaption } from "./labels";
-
-function LedgerChoice({
-  overview,
-  onPress,
-}: {
-  overview: LedgerOverview;
-  onPress: () => void;
-}) {
-  const { ledger, isActive } = overview;
-  const caption = ledgerSwitchCaption(overview);
-  return (
-    <StyledPressableScale
-      accessibilityRole="radio"
-      accessibilityState={{ checked: isActive }}
-      accessibilityLabel={`${ledger.name}. ${caption}`}
-      onPress={onPress}
-      className={cn(
-        // Every row keeps the outline (transparent when not selected) so nothing shifts.
-        "min-h-[60px] flex-row items-center gap-3 rounded-[14px] border-[1.5px] px-3 py-2.5",
-        isActive ? "border-ink bg-brand-soft" : "border-transparent",
-      )}
-    >
-      <LedgerTile color={ledger.color} icon={ledger.icon} />
-      <View className="min-w-0 flex-1 gap-[3px]">
-        <Text className="text-[15px] font-extrabold" numberOfLines={1}>
-          {ledger.name}
-        </Text>
-        <Text
-          className={cn(
-            "text-xs text-muted-foreground tabular-nums",
-            isActive ? "font-bold" : "font-semibold",
-          )}
-          numberOfLines={1}
-        >
-          {caption}
-        </Text>
-      </View>
-      <RadioMark checked={isActive} />
-    </StyledPressableScale>
-  );
-}
+import { LedgerChoice } from "./ledger-choice";
 
 /**
  * The ledger switcher (canvas LedgerSheet), opened from Home's ledger pill: tap a ledger to
@@ -90,7 +45,9 @@ export function LedgerSwitcherSheet({
   const row = (overview: LedgerOverview) => (
     <LedgerChoice
       key={overview.ledger.id}
-      overview={overview}
+      ledger={overview.ledger}
+      caption={ledgerSwitchCaption(overview)}
+      checked={overview.isActive}
       onPress={() => pick(overview)}
     />
   );

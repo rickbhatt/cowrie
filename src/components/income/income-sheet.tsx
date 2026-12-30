@@ -2,6 +2,16 @@ import { useState } from "react";
 import { Keyboard } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
+import {
+  ADD_TO_SUBTITLE,
+  addedToLedgerMessage,
+  movedToLedgerMessage,
+} from "@/components/ledgers/labels";
+import { LedgerChip, LedgerTargets } from "@/components/ledgers/ledger-target";
+import {
+  defaultTarget,
+  targetChoices,
+} from "@/components/ledgers/target-ledger";
 import { AmountInput } from "@/components/ui/amount-input";
 import {
   Sheet,
@@ -15,9 +25,12 @@ import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { TextField } from "@/components/ui/text-input";
 import {
   addIncome,
+  getEarliestEntryDate,
   updateIncome,
+  useActiveLedger,
   useEarliestEntryDate,
   useIncome,
+  useLedgers,
   useToday,
 } from "@/data";
 import { compareDates, formatEntryDate } from "@/domain/dates";
@@ -38,6 +51,8 @@ import type {
 import { incomeSheetTitle } from "./labels";
 
 type IncomeForm = {
+  /** The ledger it goes to. */
+  ledgerId: string;
   amountText: string;
   amountPaise: Paise | null;
   date: CalendarDate;
@@ -45,11 +60,13 @@ type IncomeForm = {
 };
 
 function blankForm(
+  ledgerId: string,
   today: CalendarDate,
   prefill: EntryPrefill | null,
 ): IncomeForm {
   const amountPaise = prefill?.amountPaise ?? null;
   return {
+    ledgerId,
     amountText:
       amountPaise === null ? "" : formatINR(amountPaise, { symbol: false }),
     amountPaise,
@@ -60,6 +77,7 @@ function blankForm(
 
 function formFromIncome(income: Income): IncomeForm {
   return {
+    ledgerId: income.ledgerId,
     amountText: formatINR(income.amountPaise, { symbol: false }),
     amountPaise: income.amountPaise,
     date: income.date,
@@ -73,6 +91,9 @@ function formFromIncome(income: Income): IncomeForm {
  * says what the income is. Save income closes the sheet; editing swaps it for Delete and Save
  * changes. Opens pre-filled from `openAddIncome({ amountPaise, date })` (Home's income prompt,
  * the Income list of a finished cycle).
+ *
+ * With two or more ledgers the title row has the same ledger chip as the expense sheet; "Add to"
+ * lists only the ledgers that track income.
  *
  * Driven by `useEntrySheetStore` (`openAddIncome`, `openEditIncome`); mounted once through
  * `EntrySheets`.
@@ -91,10 +112,15 @@ export function IncomeSheet() {
 
   const today = useToday();
   const income = useIncome(editId ?? undefined);
-  const earliestDate = useEarliestEntryDate();
+  const activeId = useActiveLedger().id;
+  const ledgers = useLedgers(today);
+  const incomeLedgers = ledgers.filter((l) => l.ledger.tracksIncome);
   const editing = editId !== null;
 
-  const [form, setForm] = useState<IncomeForm>(() => blankForm(today, null));
+  const [form, setForm] = useState<IncomeForm>(() =>
+    blankForm(activeId, today, null),
+  );
+  const earliestDate = useEarliestEntryDate(form.ledgerId);
   const [pane, setPane] = useState<IncomeSheetPane>("entry");
   const [focusAmount, setFocusAmount] = useState(true);
   const [pickingDate, setPickingDate] = useState(false);
@@ -106,8 +132,14 @@ export function IncomeSheet() {
   if (session !== shownSession) {
     setShownSession(session);
     if (session) {
+      // A prefilled date is in the active ledger's finished cycle, so it stays there.
+      const ledgerId = prefill?.date
+        ? activeId
+        : defaultTarget(incomeLedgers, activeId);
       setForm(
-        income && editId ? formFromIncome(income) : blankForm(today, prefill),
+        income && editId
+          ? formFromIncome(income)
+          : blankForm(ledgerId, today, prefill),
       );
       setPane("entry");
       setFocusAmount(true);
@@ -125,14 +157,29 @@ export function IncomeSheet() {
   const update = (changes: Partial<IncomeForm>) =>
     setForm((f) => ({ ...f, ...changes }));
 
+  const target = ledgers.find((l) => l.ledger.id === form.ledgerId)?.ledger;
+
+  const pickLedger = (ledgerId: string) => {
+    const earliest = getEarliestEntryDate(ledgerId);
+    update({
+      ledgerId,
+      date: earliest && earliest > form.date ? earliest : form.date,
+    });
+    setFocusAmount(form.amountText === "");
+    setPane("entry");
+  };
+
   const save = () => {
     if (saveConfirm.saved) return;
     if (!canSave || form.amountPaise === null) return;
     const input: IncomeInput = {
+      ledgerId: form.ledgerId,
       amountPaise: form.amountPaise,
       date: form.date,
       note: form.note,
     };
+    const moved = editing && income?.ledgerId !== form.ledgerId;
+    const elsewhere = target && target.id !== activeId;
     try {
       if (editId) updateIncome(editId, input);
       else addIncome(input);
@@ -145,10 +192,16 @@ export function IncomeSheet() {
       if (useEntrySheetStore.getState().open !== "income") return;
       Keyboard.dismiss();
       // Empty the form as the sheet slides away.
-      setForm(blankForm(today, null));
+      setForm(blankForm(form.ledgerId, today, null));
       hide();
       showSnackbar({
-        message: editing ? "Changes saved" : "Income added",
+        message: editing
+          ? moved && target
+            ? movedToLedgerMessage(target.name)
+            : "Changes saved"
+          : elsewhere
+            ? addedToLedgerMessage(target.name)
+            : "Income added",
         tone: "success",
       });
     });
@@ -185,6 +238,17 @@ export function IncomeSheet() {
         onChange={pickDate}
         minimumDate={minimumDate}
         maximumDate={today}
+      />
+    );
+  } else if (pane === "ledger") {
+    content = (
+      <LedgerTargets
+        ledgers={targetChoices(incomeLedgers, [
+          form.ledgerId,
+          income?.ledgerId,
+        ])}
+        value={form.ledgerId}
+        onPick={pickLedger}
       />
     );
   } else {
@@ -264,6 +328,19 @@ export function IncomeSheet() {
     <Sheet
       {...sheet}
       title={incomeSheetTitle(pane, editing)}
+      subtitle={pane === "ledger" ? ADD_TO_SUBTITLE : undefined}
+      headerActions={
+        pane === "entry" && target && ledgers.length > 1 ? (
+          <LedgerChip
+            ledger={target}
+            onPress={() => {
+              if (saveConfirm.saved) return;
+              Keyboard.dismiss();
+              setPane("ledger");
+            }}
+          />
+        ) : null
+      }
       onBack={
         pane === "entry"
           ? undefined

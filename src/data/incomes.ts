@@ -3,6 +3,7 @@ import * as mutations from "@/db/mutations/incomes.mutations";
 import * as queries from "@/db/queries/incomes.queries";
 import type {
   DateRange,
+  Executor,
   Income,
   IncomeInput,
   IncomeQuery,
@@ -11,8 +12,16 @@ import type {
 
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
+import { readMemberLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
+
+/** A ledger picked for an income: income can't go to one that has Income off. */
+function assertIncomeLedger(db: Executor, id: string): void {
+  if (!readMemberLedger(db, id).tracksIncome) {
+    throw new Error(`Ledger ${id} doesn't track income`);
+  }
+}
 
 export function listIncomes(query?: IncomeQuery): Income[] {
   const db = getDatabase();
@@ -30,13 +39,16 @@ export function sumIncomes(range?: DateRange): Paise {
   return queries.sumIncomes(db, getSession(db).ledgerId, range);
 }
 
-/** Records an income in the active ledger. Returns its id. */
+/** Records an income in the active ledger, or in `ledgerId`. Returns its id. */
 export function addIncome(input: IncomeInput): string {
   assertAmount(input.amountPaise);
   assertDate(input.date);
   const id = newId();
   write(["incomes"], (tx) => {
-    const { ledgerId, userId } = getSession(tx);
+    const session = getSession(tx);
+    const { userId } = session;
+    const ledgerId = input.ledgerId ?? session.ledgerId;
+    if (input.ledgerId) assertIncomeLedger(tx, input.ledgerId);
     mutations.insertIncome(tx, {
       id,
       ledgerId,
@@ -49,16 +61,19 @@ export function addIncome(input: IncomeInput): string {
   return id;
 }
 
-/** Edits an income. Changing its date moves it to that date's cycle. */
+/** Edits an income. Changing its date moves it to that date's cycle; it can change ledger too. */
 export function updateIncome(id: string, changes: Partial<IncomeInput>): void {
   if (changes.amountPaise !== undefined) assertAmount(changes.amountPaise);
   if (changes.date !== undefined) assertDate(changes.date);
   const { note, ...rest } = changes;
   const values = note === undefined ? rest : { ...rest, note: cleanNote(note) };
   write(["incomes"], (tx) => {
-    if (!mutations.updateIncome(tx, id, values)) {
-      throw new NotFoundError("Income", id);
+    const income = queries.getIncome(tx, id);
+    if (!income) throw new NotFoundError("Income", id);
+    if (rest.ledgerId !== undefined && rest.ledgerId !== income.ledgerId) {
+      assertIncomeLedger(tx, rest.ledgerId);
     }
+    mutations.updateIncome(tx, id, values);
   });
 }
 

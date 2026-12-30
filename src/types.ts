@@ -808,7 +808,12 @@ export type CycleChanges = Partial<
 export type ExpenseChanges = Partial<
   Pick<
     NewExpense,
-    "amountPaise" | "date" | "categoryId" | "paymentMethod" | "note"
+    | "ledgerId"
+    | "amountPaise"
+    | "date"
+    | "categoryId"
+    | "paymentMethod"
+    | "note"
   >
 >;
 
@@ -837,7 +842,7 @@ export type GoalEntryChanges = Partial<
 // ── db/mutations/incomes.mutations ────────────────────────────────────────────────────────
 
 export type IncomeChanges = Partial<
-  Pick<NewIncome, "amountPaise" | "date" | "note">
+  Pick<NewIncome, "ledgerId" | "amountPaise" | "date" | "note">
 >;
 
 // ── db/mutations/ledgers.mutations ────────────────────────────────────────────────────────
@@ -1022,6 +1027,9 @@ export type CategoryInput = {
   color: CategoryColor;
 };
 
+/** Reads a ledger other than the active one (an add sheet's target ledger). */
+export type LedgerOption = { ledgerId?: string };
+
 export type CategoryChanges = Partial<CategoryInput> & { isHidden?: boolean };
 
 // ── data/category-detail ──────────────────────────────────────────────────────────────────
@@ -1198,6 +1206,11 @@ export type BackupFiles = {
 // ── data/expenses ─────────────────────────────────────────────────────────────────────────
 
 export type ExpenseInput = {
+  /**
+   * The ledger it goes to; the active one when left out. On an edit, moves the expense there
+   * (with a category of that ledger).
+   */
+  ledgerId?: string;
   amountPaise: Paise;
   date: CalendarDate;
   categoryId: string;
@@ -1279,6 +1292,11 @@ export type IncomeQuery = DateRange & DeletedOption;
 
 /** Income is a plain credit with no type; the note says what it was. */
 export type IncomeInput = {
+  /**
+   * The ledger it goes to, which must track income; the active one when left out. On an edit,
+   * moves the income there.
+   */
+  ledgerId?: string;
   amountPaise: Paise;
   date: CalendarDate;
   note?: string | null;
@@ -1298,6 +1316,8 @@ export type LedgerOverview = {
   period: CycleRow | undefined;
   /** Cycles off, and the period's end date has passed. */
   hasEnded: boolean;
+  /** An entry dated today shows in it: it has started and hasn't ended. */
+  takesEntries: boolean;
   /** The income in `period`, whether or not the ledger tracks income. */
   incomePaise: Paise;
 };
@@ -1504,7 +1524,13 @@ export type FilterCategory = {
 
 /** The steps of the expense sheet: an expense's details, and the Add / Edit form. */
 export type ExpenseSheetPane =
-  "detail" | "entry" | "categories" | "newCategory" | "date" | "move";
+  | "detail"
+  | "entry"
+  | "categories"
+  | "newCategory"
+  | "date"
+  | "move"
+  | "ledger";
 
 // ── components/goals/labels ───────────────────────────────────────────────────────────────
 
@@ -1592,7 +1618,7 @@ export type ListedIncome = {
 };
 
 /** The steps of the Add / Edit income sheet (iOS picks the date inline, as a step). */
-export type IncomeSheetPane = "entry" | "date";
+export type IncomeSheetPane = "entry" | "date" | "ledger";
 
 // ── components/insights/chart-math ────────────────────────────────────────────────────────
 

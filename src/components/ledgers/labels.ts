@@ -79,6 +79,29 @@ export function ledgerSwitchCaption({
   return period ? `Only you · ${periodLabel(period)}` : "Only you";
 }
 
+/** A row's caption in "Add to": "Only you", "Only you · ends 9 Dec" (a period with an end). */
+export function ledgerTargetCaption({
+  ledger,
+  period,
+  hasEnded,
+}: LedgerOverview): string {
+  if (ledger.usesCycles || !period?.endDate) return "Only you";
+  return `Only you · ${hasEnded ? "ended" : "ends"} ${formatDayMonth(period.endDate)}`;
+}
+
+/** The snackbar after adding to a ledger the tabs aren't showing: "Added to Goa trip". */
+export function addedToLedgerMessage(name: string): string {
+  return `Added to ${name}`;
+}
+
+/** The snackbar after an edit that changed the entry's ledger: "Moved to Goa trip". */
+export function movedToLedgerMessage(name: string): string {
+  return `Moved to ${name}`;
+}
+
+export const ADD_TO_TITLE = "Add to";
+export const ADD_TO_SUBTITLE = "Ledgers you can add to today";
+
 export const CYCLES_OFF_CAPTION =
   "Off: one period with a start and an optional end date";
 

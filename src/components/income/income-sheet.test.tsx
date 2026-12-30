@@ -8,7 +8,14 @@ import {
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { addIncome, getIncome, listIncomes } from "@/data";
+import {
+  addIncome,
+  createLedger,
+  getIncome,
+  listIncomes,
+  setActiveLedger,
+} from "@/data";
+import type { LedgerInput } from "@/types";
 import { setupData } from "@/data/test-utils";
 import { useDeleteIncomeStore } from "@/stores/delete-income.store";
 import {
@@ -202,5 +209,67 @@ describe("IncomeSheet: edit", () => {
     expect(getIncome(id)?.deletedAt).toBeTruthy();
     expect(useEntrySheetStore.getState().open).toBeNull();
     expect(useSnackbarStore.getState().current?.message).toBe("Income deleted");
+  });
+});
+
+const trip = (input: Partial<LedgerInput> = {}) =>
+  createLedger(
+    {
+      name: "Goa trip",
+      icon: "plane",
+      color: "blue",
+      usesCycles: false,
+      tracksIncome: true,
+      tracksBudget: true,
+      startDate: "2026-11-10",
+      endDate: null,
+      budgetPaise: null,
+      ...input,
+    },
+    "2026-11-16",
+  );
+
+describe("IncomeSheet: ledger chip", () => {
+  it("adds to the picked ledger; ledgers with Income off aren't offered", async () => {
+    await setupData();
+    const id = trip();
+    trip({ name: "Flat", tracksIncome: false });
+    await renderSheet();
+    await act(async () => openAddIncome());
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "900");
+    await fireEvent.press(screen.getByLabelText("Ledger: Personal. Change"));
+    expect(screen.getByText("Add to")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Flat/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Goa trip/));
+    await fireEvent.press(screen.getByText("Save income"));
+
+    expect(listIncomes()).toHaveLength(0);
+    setActiveLedger(id, "2026-11-16");
+    expect(listIncomes()).toMatchObject([{ amountPaise: 90_000 }]);
+  });
+
+  it("stays on an ended ledger when opened for its dates", async () => {
+    await setupData();
+    setActiveLedger(trip({ endDate: "2026-11-12" }), "2026-11-16");
+    await renderSheet();
+    await act(async () => openAddIncome({ date: "2026-11-10" }));
+    expect(screen.getByLabelText("Ledger: Goa trip. Change")).toBeTruthy();
+  });
+
+  it("moves an edited income", async () => {
+    await setupData();
+    const tripId = trip();
+    const id = addIncome({ amountPaise: 5000, date: "2026-11-16" });
+    await renderSheet();
+    await act(async () => openEditIncome(id));
+    await fireEvent.press(screen.getByLabelText("Ledger: Personal. Change"));
+    await fireEvent.press(screen.getByLabelText(/^Goa trip/));
+    await fireEvent.press(screen.getByText("Save changes"));
+    expect(getIncome(id)?.ledgerId).toBe(tripId);
+    await waitFor(() =>
+      expect(useSnackbarStore.getState().current?.message).toBe(
+        "Moved to Goa trip",
+      ),
+    );
   });
 });

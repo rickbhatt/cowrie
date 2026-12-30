@@ -5,6 +5,16 @@ import { ScrollView } from "react-native-gesture-handler";
 import { IconRow } from "@/components/category/icon-row";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import {
+  ADD_TO_SUBTITLE,
+  addedToLedgerMessage,
+  movedToLedgerMessage,
+} from "@/components/ledgers/labels";
+import { LedgerChip, LedgerTargets } from "@/components/ledgers/ledger-target";
+import {
+  defaultTarget,
+  targetChoices,
+} from "@/components/ledgers/target-ledger";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -33,12 +43,16 @@ import { TextField } from "@/components/ui/text-input";
 import {
   addCategory,
   addExpense,
+  getEarliestEntryDate,
+  listCategories,
   moveCategoryExpenses,
   updateExpense,
+  useActiveLedger,
   useCategories,
   useCategoryExpenseCount,
   useEarliestEntryDate,
   useExpense,
+  useLedgers,
   useRecentCategoryIds,
   useToday,
 } from "@/data";
@@ -90,6 +104,8 @@ import {
 type PickerCategory = { id: string; name: string; icon: string; color: string };
 
 type ExpenseForm = {
+  /** The ledger it goes to; the categories and dates offered are this ledger's. */
+  ledgerId: string;
   amountText: string;
   amountPaise: Paise | null;
   categoryId: string | null;
@@ -102,10 +118,12 @@ type ExpenseForm = {
 const RECENT_LOOKUP = QUICK_CATEGORY_COUNT + 6;
 
 function blankForm(
+  ledgerId: string,
   date: CalendarDate,
   paymentMethod: PaymentMethod = "upi",
 ): ExpenseForm {
   return {
+    ledgerId,
     amountText: "",
     amountPaise: null,
     categoryId: null,
@@ -123,6 +141,7 @@ function toPaymentMethod(value: string): PaymentMethod {
 
 function formFromExpense(expense: ExpenseWithCategory): ExpenseForm {
   return {
+    ledgerId: expense.ledgerId,
     amountText: formatINR(expense.amountPaise, { symbol: false }),
     amountPaise: expense.amountPaise,
     categoryId: expense.categoryId,
@@ -259,6 +278,11 @@ function ExpenseDetail({
  * the next unused colour and a tag icon; Manage categories edits the rest). Picking returns
  * to the entry, keeping the keyboard down once an amount is in.
  *
+ * With two or more ledgers the form's title row has a chip with the ledger it goes to: the
+ * active one, unless that can't take an entry today. It swaps in "Add to"; picking a ledger
+ * swaps the categories for that ledger's (the picked one is kept if it has one of the same
+ * name). An edit that changes the ledger moves the expense there and closes the sheet.
+ *
  * Driven by `useEntrySheetStore` (`openAddExpense`, `openExpenseDetail`); mounted once through
  * `EntrySheets`.
  */
@@ -275,12 +299,16 @@ export function ExpenseSheet() {
 
   const today = useToday();
   const expense = useExpense(editId ?? undefined);
-  const allCategories = useCategories();
-  const recentIds = useRecentCategoryIds(RECENT_LOOKUP);
-  const earliestDate = useEarliestEntryDate();
+  const activeId = useActiveLedger().id;
+  const ledgers = useLedgers(today);
   const editing = editId !== null;
 
-  const [form, setForm] = useState<ExpenseForm>(() => blankForm(today));
+  const [form, setForm] = useState<ExpenseForm>(() =>
+    blankForm(activeId, today),
+  );
+  const allCategories = useCategories({ ledgerId: form.ledgerId });
+  const recentIds = useRecentCategoryIds(RECENT_LOOKUP, form.ledgerId);
+  const earliestDate = useEarliestEntryDate(form.ledgerId);
   const [pane, setPane] = useState<ExpenseSheetPane>("entry");
   const [focusAmount, setFocusAmount] = useState(true);
   const [pickingDate, setPickingDate] = useState(false);
@@ -309,7 +337,11 @@ export function ExpenseSheet() {
   if (session !== shownSession) {
     setShownSession(session);
     if (session) {
-      setForm(expense && editId ? formFromExpense(expense) : blankForm(today));
+      setForm(
+        expense && editId
+          ? formFromExpense(expense)
+          : blankForm(defaultTarget(ledgers, activeId), today),
+      );
       setPane(editId ? "detail" : "entry");
       setFocusAmount(!editId);
       setPickingDate(false);
@@ -324,7 +356,10 @@ export function ExpenseSheet() {
 
   // Pickable: visible categories, plus the edited expense's own if it was hidden since.
   const visible: PickerCategory[] = allCategories.filter((c) => !c.isHidden);
-  const current = editing ? expense?.category : undefined;
+  const current =
+    editing && expense?.ledgerId === form.ledgerId
+      ? expense.category
+      : undefined;
   const categories =
     current && !visible.some((c) => c.id === current.id)
       ? [...visible, current]
@@ -375,6 +410,8 @@ export function ExpenseSheet() {
     saveConfirm.reset();
     Keyboard.dismiss();
     setPickingDate(false);
+    // The details' own steps (Move to…) offer the categories of the ledger it's in.
+    if (expense) update({ ledgerId: expense.ledgerId });
     setPane("detail");
   };
 
@@ -392,6 +429,31 @@ export function ExpenseSheet() {
     }
   };
 
+  const target = ledgers.find((l) => l.ledger.id === form.ledgerId)?.ledger;
+
+  /** Another ledger has its own categories and dates, so the form is fitted to it. */
+  const pickLedger = (ledgerId: string) => {
+    if (ledgerId !== form.ledgerId) {
+      const name = categories.find((c) => c.id === form.categoryId)?.name;
+      const categoryId =
+        ledgerId === expense?.ledgerId
+          ? expense.categoryId
+          : name &&
+            findCategoryByName(
+              listCategories({ ledgerId, includeHidden: false }),
+              name,
+            )?.id;
+      const earliest = getEarliestEntryDate(ledgerId);
+      update({
+        ledgerId,
+        categoryId: categoryId || null,
+        date: earliest && earliest > form.date ? earliest : form.date,
+      });
+      categoryRow.current.selected = null;
+    }
+    showPane("entry");
+  };
+
   // The colour a new category gets (the first one no category uses yet); the icon row shows it.
   const newColor = nextCategoryColor(allCategories, CATEGORY_COLOR_KEYS);
 
@@ -406,6 +468,7 @@ export function ExpenseSheet() {
           name,
           icon: newIcon,
           color: newColor,
+          ledgerId: form.ledgerId,
         });
       } catch {
         showSnackbar({ message: "Couldn't add that category", tone: "error" });
@@ -433,12 +496,14 @@ export function ExpenseSheet() {
       return;
     }
     const input: ExpenseInput = {
+      ledgerId: form.ledgerId,
       amountPaise: form.amountPaise,
       date: form.date,
       categoryId: form.categoryId,
       paymentMethod: form.paymentMethod,
       note: form.note,
     };
+    const moved = editing && expense?.ledgerId !== form.ledgerId;
     try {
       if (editId && expense) {
         // Send the category only when it changed: an expense may keep one deleted since.
@@ -455,7 +520,7 @@ export function ExpenseSheet() {
     if (another) {
       const name = categories.find((c) => c.id === input.categoryId)?.name;
       setLastAdded(addedExpenseLabel(input.amountPaise, name ?? ""));
-      setForm(blankForm(form.date, form.paymentMethod));
+      setForm(blankForm(form.ledgerId, form.date, form.paymentMethod));
       amountRef.current?.focus();
       return;
     }
@@ -464,14 +529,31 @@ export function ExpenseSheet() {
       const { open, expenseId } = useEntrySheetStore.getState();
       if (open !== "expense") return;
       if (editing) {
-        if (expenseId === editId) backToDetail();
+        if (expenseId !== editId) return;
+        if (!moved) {
+          backToDetail();
+          return;
+        }
+        // It has left the list behind the sheet, so there are no details to go back to.
+        Keyboard.dismiss();
+        hide();
+        showSnackbar({
+          message: movedToLedgerMessage(target?.name ?? "another ledger"),
+          tone: "success",
+        });
         return;
       }
       Keyboard.dismiss();
       // Empty the form as the sheet slides away, like Save & add another.
-      setForm(blankForm(today));
+      setForm(blankForm(form.ledgerId, today));
       hide();
-      showSnackbar({ message: "Expense added", tone: "success" });
+      showSnackbar({
+        message:
+          target && target.id !== activeId
+            ? addedToLedgerMessage(target.name)
+            : "Expense added",
+        tone: "success",
+      });
     });
   };
 
@@ -640,6 +722,16 @@ export function ExpenseSheet() {
       );
       break;
 
+    case "ledger":
+      content = (
+        <LedgerTargets
+          ledgers={targetChoices(ledgers, [form.ledgerId, expense?.ledgerId])}
+          value={form.ledgerId}
+          onPick={pickLedger}
+        />
+      );
+      break;
+
     case "date":
       content = (
         <DatePicker
@@ -652,6 +744,16 @@ export function ExpenseSheet() {
       break;
 
     default:
+      headerActions =
+        target && ledgers.length > 1 ? (
+          <LedgerChip
+            ledger={target}
+            besideBack={editing}
+            onPress={() => {
+              if (!saveConfirm.saved) showPane("ledger");
+            }}
+          />
+        ) : null;
       content = (
         <>
           <AmountInput
@@ -781,7 +883,13 @@ export function ExpenseSheet() {
     <Sheet
       {...sheet}
       title={expenseSheetTitle(pane, editing)}
-      subtitle={pane === "entry" ? (lastAdded ?? undefined) : undefined}
+      subtitle={
+        pane === "ledger"
+          ? ADD_TO_SUBTITLE
+          : pane === "entry"
+            ? (lastAdded ?? undefined)
+            : undefined
+      }
       onBack={
         pane === "detail" || (pane === "entry" && !editing)
           ? undefined

@@ -2,6 +2,7 @@
  * Copy for the Income list and the Add / Edit income sheet, as pure functions so every state
  * is unit-tested.
  */
+import { ADD_TO_TITLE } from "@/components/ledgers/labels";
 import { formatDayMonth, formatWeekdayDayMonth } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import type { IncomeSheetPane, ListedIncome } from "@/types";
@@ -57,5 +58,6 @@ export function incomeSheetTitle(
   editing: boolean,
 ): string {
   if (pane === "date") return "Pick a date";
+  if (pane === "ledger") return ADD_TO_TITLE;
   return editing ? "Edit income" : "Add income";
 }

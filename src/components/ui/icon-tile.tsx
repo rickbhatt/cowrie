@@ -18,6 +18,8 @@ export const SIZES = {
   sm: { box: "size-8 rounded-[10px]", icon: 18 },
   /** Home's ledger pill: 30, r10, 16 px glyph. */
   pill: { box: "size-[30px] rounded-[10px]", icon: 16 },
+  /** The add sheets' ledger chip: 26, r8, 14 px glyph. */
+  chip: { box: "size-[26px] rounded-lg", icon: 14 },
 } as const;
 
 /**

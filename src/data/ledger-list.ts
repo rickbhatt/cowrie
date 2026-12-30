@@ -22,11 +22,16 @@ function overviewOf(
     ? getCycleForDate(db, ledger.id, today)
     : getLatestPeriod(db, ledger.id);
   const end = period?.endDate ?? null;
+  const hasEnded = !ledger.usesCycles && end !== null && end < today;
   return {
     ledger,
     isActive: ledger.id === activeId,
     period,
-    hasEnded: !ledger.usesCycles && end !== null && end < today,
+    hasEnded,
+    // With Cycles on, today always has a cycle (`ensureCycles` adds a missing one).
+    takesEntries:
+      ledger.usesCycles ||
+      (period !== undefined && period.startDate <= today && !hasEnded),
     incomePaise: period
       ? sumIncomes(db, ledger.id, {
           from: period.startDate,

@@ -308,20 +308,33 @@ export function useCycles(): Cycle[] {
   );
 }
 
+function readEarliestEntryDate(
+  db: Executor,
+  ledgerId = getSession(db).ledgerId,
+): CalendarDate | undefined {
+  return getLedger(db, ledgerId)?.usesCycles
+    ? queries.listCycles(db, ledgerId).at(-1)?.startDate
+    : queries.getLatestPeriod(db, ledgerId)?.startDate;
+}
+
 /**
- * The earliest date an entry shows on: the first cycle's start, or with Cycles off the
- * period's. Live; undefined before there's a cycle.
+ * The earliest date an entry shows on in a ledger (the active one by default): the first
+ * cycle's start, or with Cycles off the period's. Undefined before there's a cycle.
  */
-export function useEarliestEntryDate(): CalendarDate | undefined {
+export function getEarliestEntryDate(
+  ledgerId?: string,
+): CalendarDate | undefined {
+  return readEarliestEntryDate(getDatabase(), ledgerId);
+}
+
+/** `getEarliestEntryDate`, live. */
+export function useEarliestEntryDate(
+  ledgerId?: string,
+): CalendarDate | undefined {
   return useLiveQuery(
     ["ledgers", "cycles", "settings"],
-    (db) => {
-      const { id, usesCycles } = readActiveLedger(db);
-      return usesCycles
-        ? queries.listCycles(db, id).at(-1)?.startDate
-        : queries.getLatestPeriod(db, id)?.startDate;
-    },
-    [],
+    (db) => readEarliestEntryDate(db, ledgerId),
+    [ledgerId],
   );
 }
 

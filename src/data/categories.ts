@@ -10,10 +10,12 @@ import type {
   CategoryInput,
   CategoryQuery,
   Executor,
+  LedgerOption,
 } from "@/types";
 
 import { getDatabase, write } from "./database";
 import { NotFoundError } from "./errors";
+import { readMemberLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
@@ -36,37 +38,43 @@ function assertColor(color: string): void {
 }
 
 /**
- * A live category of the active ledger, for new or edited expenses. Hidden ones are
- * allowed (an expense may keep a category the user later hid).
+ * A live category of a ledger, for its new or edited expenses. Hidden ones are allowed (an
+ * expense may keep a category the user later hid).
  */
-export function assertUsableCategory(db: Executor, categoryId: string): void {
+export function assertUsableCategory(
+  db: Executor,
+  categoryId: string,
+  ledgerId: string,
+): void {
   const category = queries.getCategory(db, categoryId);
-  if (
-    !category ||
-    category.deletedAt ||
-    category.ledgerId !== getSession(db).ledgerId
-  ) {
+  if (!category || category.deletedAt || category.ledgerId !== ledgerId) {
     throw new NotFoundError("Category", categoryId);
   }
 }
 
-export function listCategories(query?: CategoryQuery): Category[] {
+/** The active ledger's categories, or another's with `ledgerId`. */
+export function listCategories({
+  ledgerId,
+  ...query
+}: CategoryQuery & LedgerOption = {}): Category[] {
   const db = getDatabase();
-  return queries.listCategories(db, getSession(db).ledgerId, query);
+  return queries.listCategories(db, ledgerId ?? getSession(db).ledgerId, query);
 }
 
 export function getCategory(id: string): Category | undefined {
   return queries.getCategory(getDatabase(), id);
 }
 
-/** Adds a category at the end of the list. Returns its id. */
-export function addCategory(input: CategoryInput): string {
+/** Adds a category at the end of the active ledger's list, or another's. Returns its id. */
+export function addCategory(input: CategoryInput & LedgerOption): string {
   const name = cleanName(input.name);
   assertIcon(input.icon);
   assertColor(input.color);
   const id = newId();
   write(["categories"], (tx) => {
-    const { ledgerId } = getSession(tx);
+    const ledgerId = input.ledgerId
+      ? readMemberLedger(tx, input.ledgerId).id
+      : getSession(tx).ledgerId;
     mutations.insertCategory(tx, {
       id,
       ledgerId,
@@ -131,15 +139,16 @@ export function deleteCategory(id: string): void {
 export function useCategories({
   includeHidden = true,
   includeDeleted = false,
-}: CategoryQuery = {}): Category[] {
+  ledgerId,
+}: CategoryQuery & LedgerOption = {}): Category[] {
   return useLiveQuery(
     ["categories", "settings"],
     (db) =>
-      queries.listCategories(db, getSession(db).ledgerId, {
+      queries.listCategories(db, ledgerId ?? getSession(db).ledgerId, {
         includeHidden,
         includeDeleted,
       }),
-    [includeHidden, includeDeleted],
+    [includeHidden, includeDeleted, ledgerId],
   );
 }
 
@@ -161,10 +170,13 @@ export function getRecentCategoryIds(limit: number): string[] {
  * Category ids by when an expense was last added in them, most recent first, live (the Add
  * expense sheet's quick row). May name hidden or deleted categories; filter by the list.
  */
-export function useRecentCategoryIds(limit: number): string[] {
+export function useRecentCategoryIds(
+  limit: number,
+  ledgerId?: string,
+): string[] {
   return useLiveQuery(
     ["expenses", "settings"],
-    (db) => recentCategoryIds(db, getSession(db).ledgerId, limit),
-    [limit],
+    (db) => recentCategoryIds(db, ledgerId ?? getSession(db).ledgerId, limit),
+    [limit, ledgerId],
   );
 }

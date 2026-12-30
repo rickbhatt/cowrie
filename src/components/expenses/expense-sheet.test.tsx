@@ -9,11 +9,15 @@ import {
 import { PortalHost } from "@rn-primitives/portal";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import type { LedgerInput } from "@/types";
 import {
+  addCategory,
   addExpense,
+  createLedger,
   getExpense,
   listCategories,
   listExpenses,
+  setActiveLedger,
   updateCategory,
 } from "@/data";
 import { setupData } from "@/data/test-utils";
@@ -416,5 +420,129 @@ describe("ExpenseSheet: edit", () => {
     await fireEvent.press(screen.getByText("Delete"));
     expect(getExpense(id)?.deletedAt).not.toBeNull();
     expect(useEntrySheetStore.getState().open).toBeNull();
+  });
+});
+
+const trip = (input: Partial<LedgerInput> = {}) =>
+  createLedger(
+    {
+      name: "Goa trip",
+      icon: "plane",
+      color: "blue",
+      usesCycles: false,
+      tracksIncome: false,
+      tracksBudget: true,
+      startDate: "2026-11-10",
+      endDate: null,
+      budgetPaise: null,
+      ...input,
+    },
+    "2026-11-16",
+  );
+
+describe("ExpenseSheet: ledger chip", () => {
+  const chip = (name: string) =>
+    screen.queryByLabelText(`Ledger: ${name}. Change`);
+  const pick = async (from: string, to: RegExp) => {
+    await fireEvent.press(chip(from)!);
+    await fireEvent.press(screen.getByLabelText(to));
+  };
+  const open = async () => {
+    await renderSheet();
+    await act(async () => openAddExpense());
+  };
+
+  it("is hidden with one ledger", async () => {
+    await setupData();
+    await open();
+    expect(chip("Personal")).toBeNull();
+  });
+
+  it("adds to the picked ledger, keeping the category by name", async () => {
+    await setupData();
+    const id = trip();
+    await open();
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "50");
+    await fireEvent.press(screen.getByLabelText("Groceries"));
+    await fireEvent.press(chip("Personal")!);
+    expect(screen.getByText("Add to")).toBeTruthy();
+    expect(screen.getByText("Ledgers you can add to today")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Goa trip/));
+
+    expect(chip("Goa trip")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Save"));
+    expect(listExpenses()).toHaveLength(0);
+    await waitFor(() =>
+      expect(useSnackbarStore.getState().current?.message).toBe(
+        "Added to Goa trip",
+      ),
+    );
+    await act(async () => setActiveLedger(id, "2026-11-16"));
+    expect(listExpenses()).toMatchObject([
+      { ledgerId: id, amountPaise: 5000, category: { name: "Groceries" } },
+    ]);
+  });
+
+  it("asks for a category again when the ledger has none of that name", async () => {
+    await setupData();
+    trip();
+    addCategory({ name: "Pets", icon: "paw", color: "blue" });
+    await open();
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "50");
+    await fireEvent.press(screen.getByLabelText("More categories"));
+    await fireEvent.press(screen.getByLabelText("Pets"));
+    await pick("Personal", /^Goa trip/);
+    expect(screen.queryByLabelText("Pets")).toBeNull();
+    await fireEvent.press(screen.getByText("Save"));
+    expect(screen.queryByLabelText("Saved")).toBeNull();
+  });
+
+  it("moves the date up to the ledger's first day", async () => {
+    await setupData();
+    trip({ startDate: "2026-11-16" });
+    await open();
+    await fireEvent.press(screen.getByText("Today · Mon, 16 Nov"));
+    await fireEvent.press(screen.getByText("Pick 10 Nov"));
+    await pick("Personal", /^Goa trip/);
+    expect(screen.getByText("Today · Mon, 16 Nov")).toBeTruthy();
+  });
+
+  it("leaves out ended ledgers, and doesn't open on one", async () => {
+    await setupData();
+    const ended = trip({ endDate: "2026-11-12" });
+    trip({ name: "Flat" });
+    setActiveLedger(ended, "2026-11-16");
+    await open();
+    expect(chip("Personal")).toBeTruthy();
+    await fireEvent.press(chip("Personal")!);
+    expect(screen.getByLabelText(/^Flat/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Goa trip/)).toBeNull();
+  });
+
+  it("moves an edited expense and closes", async () => {
+    await setupData();
+    const tripId = trip();
+    const category = listCategories()[0];
+    const id = addExpense({
+      amountPaise: 5000,
+      date: "2026-11-16",
+      categoryId: category.id,
+      paymentMethod: "cash",
+    });
+    await renderSheet();
+    await act(async () => openExpenseDetail(id));
+    expect(chip("Personal")).toBeNull(); // the details have no chip
+    await fireEvent.press(screen.getByLabelText("Edit expense"));
+    await pick("Personal", /^Goa trip/);
+    await fireEvent.press(screen.getByText("Save changes"));
+
+    const moved = getExpense(id)!;
+    expect(moved.ledgerId).toBe(tripId);
+    expect(moved.category.name).toBe(category.name);
+    expect(moved.categoryId).not.toBe(category.id);
+    await waitFor(() => expect(useEntrySheetStore.getState().open).toBeNull());
+    expect(useSnackbarStore.getState().current?.message).toBe(
+      "Moved to Goa trip",
+    );
   });
 });

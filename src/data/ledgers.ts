@@ -4,6 +4,7 @@ import { ledgerView } from "@/domain/ledger-view";
 import type { Executor, Ledger, LedgerView } from "@/types";
 
 import { getDatabase } from "./database";
+import { NotFoundError } from "./errors";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
@@ -11,6 +12,14 @@ export function readActiveLedger(db: Executor): Ledger {
   const { ledgerId } = getSession(db);
   const ledger = queries.getLedger(db, ledgerId);
   if (!ledger) throw new Error(`The active ledger ${ledgerId} is missing`);
+  return ledger;
+}
+
+/** A live ledger the local user is in, to write an entry to. Throws a NotFoundError if not. */
+export function readMemberLedger(db: Executor, id: string): Ledger {
+  const { userId } = getSession(db);
+  const ledger = queries.listMemberLedgers(db, userId).find((l) => l.id === id);
+  if (!ledger) throw new NotFoundError("Ledger", id);
   return ledger;
 }
 

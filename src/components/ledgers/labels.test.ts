@@ -8,6 +8,7 @@ import {
   ledgerRowCaption,
   ledgersRowCaption,
   ledgerSwitchCaption,
+  ledgerTargetCaption,
   periodNote,
   tracksLabel,
   turnOffCyclesDescription,
@@ -41,6 +42,7 @@ function make(
           } as CycleRow),
     isActive: false,
     hasEnded: false,
+    takesEntries: true,
     incomePaise: 0,
     ...rest,
   };
@@ -79,6 +81,15 @@ describe("list captions", () => {
     );
     expect(ledgerRowCaption(trip({}, { hasEnded: true }))).toBe(
       "Ended 9 Dec · Not shared",
+    );
+  });
+
+  it("says when a period ends in Add to", () => {
+    expect(ledgerTargetCaption(make())).toBe("Only you");
+    expect(ledgerTargetCaption(trip())).toBe("Only you · ends 9 Dec");
+    expect(ledgerTargetCaption(trip({ endDate: null }))).toBe("Only you");
+    expect(ledgerTargetCaption(trip({}, { hasEnded: true }))).toBe(
+      "Only you · ended 9 Dec",
     );
   });
 

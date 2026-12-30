@@ -3,7 +3,7 @@ import { SETTING_KEYS } from "@/db/models/settings.models";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import * as mutations from "@/db/mutations/ledgers.mutations";
 import { setSetting } from "@/db/mutations/settings.mutations";
-import { getLedger, listMemberLedgers } from "@/db/queries/ledgers.queries";
+import { getLedger } from "@/db/queries/ledgers.queries";
 import { insertDefaultCategories } from "@/db/seed";
 import {
   changePeriodEnd,
@@ -26,7 +26,7 @@ import { insertMissingCycles, movePeriodEnd } from "./cycles";
 import { write } from "./database";
 import { assertBudget, assertDate, NotFoundError } from "./errors";
 import { applySwitches } from "./ledger-switches";
-import { readPersonalLedger } from "./ledgers";
+import { readMemberLedger, readPersonalLedger } from "./ledgers";
 import { getSession } from "./session";
 
 /** Checks the fields that are there; returns them with the name trimmed. */
@@ -155,9 +155,7 @@ export function updateLedger(
 export function setActiveLedger(id: string, today: CalendarDate): void {
   assertDate(today);
   write(["settings", "cycles"], (tx) => {
-    const { userId } = getSession(tx);
-    const ledger = listMemberLedgers(tx, userId).find((l) => l.id === id);
-    if (!ledger) throw new NotFoundError("Ledger", id);
+    const ledger = readMemberLedger(tx, id);
     setSetting(tx, SETTING_KEYS.activeLedgerId, id);
     insertMissingCycles(tx, ledger, today);
   });

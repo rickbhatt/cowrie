@@ -29,7 +29,8 @@ export default function IncomeScreen() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const data = useCycleIncomes(selectedCycleId, today);
-  const usesCycles = useLedgerView().period === "cycles";
+  const { period, tracksIncome } = useLedgerView();
+  const usesCycles = period === "cycles";
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -52,7 +53,8 @@ export default function IncomeScreen() {
         contentContainerClassName="grow gap-3 px-screen"
         contentContainerStyle={{
           paddingTop: top + 4,
-          paddingBottom: bottom + ADD_INCOME_BAR_HEIGHT + 24,
+          paddingBottom:
+            bottom + (tracksIncome ? ADD_INCOME_BAR_HEIGHT : 0) + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -85,7 +87,7 @@ export default function IncomeScreen() {
         className="absolute inset-x-0 top-0 bg-background"
         style={{ height: top }}
       />
-      <AddIncomeBar onPress={addIncome} />
+      {tracksIncome ? <AddIncomeBar onPress={addIncome} /> : null}
     </View>
   );
 }

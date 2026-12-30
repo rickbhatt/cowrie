@@ -45,6 +45,7 @@ export {
   getCycle,
   getCycleForDate,
   getCycleRepeat,
+  getEarliestEntryDate,
   getPeriod,
   listCycles,
   needsFirstCycle,

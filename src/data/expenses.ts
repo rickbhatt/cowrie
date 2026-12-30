@@ -13,6 +13,7 @@ import type {
 import { assertUsableCategory } from "./categories";
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
+import { readMemberLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
@@ -38,15 +39,19 @@ export function sumExpenses(range?: DateRange): Paise {
   return queries.sumExpenses(db, getSession(db).ledgerId, range);
 }
 
-/** Records an expense in the active ledger. Returns its id. */
+/** Records an expense in the active ledger, or in `ledgerId`. Returns its id. */
 export function addExpense(input: ExpenseInput): string {
   assertAmount(input.amountPaise);
   assertDate(input.date);
   assertPaymentMethod(input.paymentMethod);
   const id = newId();
   write(["expenses"], (tx) => {
-    assertUsableCategory(tx, input.categoryId);
-    const { ledgerId, userId } = getSession(tx);
+    const session = getSession(tx);
+    const { userId } = session;
+    const ledgerId = input.ledgerId
+      ? readMemberLedger(tx, input.ledgerId).id
+      : session.ledgerId;
+    assertUsableCategory(tx, input.categoryId, ledgerId);
     mutations.insertExpense(tx, {
       id,
       ledgerId,
@@ -61,7 +66,10 @@ export function addExpense(input: ExpenseInput): string {
   return id;
 }
 
-/** Edits an expense. Changing its date moves it to that date's cycle. */
+/**
+ * Edits an expense. Changing its date moves it to that date's cycle; changing its ledger needs
+ * a category of the new one.
+ */
 export function updateExpense(
   id: string,
   changes: Partial<ExpenseInput>,
@@ -72,13 +80,17 @@ export function updateExpense(
     assertPaymentMethod(changes.paymentMethod);
   const { note, ...rest } = changes;
   write(["expenses"], (tx) => {
-    if (rest.categoryId !== undefined)
-      assertUsableCategory(tx, rest.categoryId);
+    const expense = queries.getExpense(tx, id);
+    if (!expense) throw new NotFoundError("Expense", id);
+    const ledgerId = rest.ledgerId ?? expense.ledgerId;
+    const moves = ledgerId !== expense.ledgerId;
+    if (moves) readMemberLedger(tx, ledgerId);
+    if (moves || rest.categoryId !== undefined) {
+      assertUsableCategory(tx, rest.categoryId ?? expense.categoryId, ledgerId);
+    }
     const values =
       note === undefined ? rest : { ...rest, note: cleanNote(note) };
-    if (!mutations.updateExpense(tx, id, values)) {
-      throw new NotFoundError("Expense", id);
-    }
+    mutations.updateExpense(tx, id, values);
   });
 }
 
@@ -92,10 +104,11 @@ export function moveCategoryExpenses(
 ): number {
   if (fromCategoryId === toCategoryId) return 0;
   return write(["expenses"], (tx) => {
-    assertUsableCategory(tx, toCategoryId);
+    const { ledgerId } = getSession(tx);
+    assertUsableCategory(tx, toCategoryId, ledgerId);
     return mutations.moveCategoryExpenses(
       tx,
-      getSession(tx).ledgerId,
+      ledgerId,
       fromCategoryId,
       toCategoryId,
     );

@@ -2,6 +2,7 @@
  * Copy for the Expenses list, as pure functions of the data so every state is unit-tested.
  */
 import { money } from "@/components/home/labels";
+import { ADD_TO_TITLE } from "@/components/ledgers/labels";
 import { formatDayMonth, formatWeekdayDayMonth } from "@/domain/dates";
 import { PAYMENT_METHOD_LABELS } from "@/domain/entries";
 import { formatINR } from "@/domain/money";
@@ -133,6 +134,8 @@ export function expenseSheetTitle(
       return "Pick a date";
     case "move":
       return "Move to…";
+    case "ledger":
+      return ADD_TO_TITLE;
     default:
       return editing ? "Edit expense" : "Add expense";
   }
