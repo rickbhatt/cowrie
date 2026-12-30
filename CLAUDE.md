@@ -2,7 +2,8 @@
 
 # Cowrie
 
-An offline-first, single-user Expo app for tracking personal expenses against income.
+An offline-first Expo app for tracking personal expenses against income, with optional shared
+ledgers.
 Design canvas: https://claude.ai/artifact/CkJovxiQHzqKhRmBxZ2bSB (boards under `project/`,
 tokens on `Components.dc.html`; blue sticky notes = motion, orange note = extra entry points).
 Match layout, spacing, radii, colours, typography and copy closely. Never guess a design: if
@@ -12,7 +13,29 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 
 - Not a budget app. **Expenses** are the main data, **income** is the baseline for analysis,
   **budget** is a soft ceiling that only warns.
-- Money is tracked in **cycles**: date ranges with both ends included (e.g. 14 Nov – 13 Dec).
+- **Ledgers:** every entry belongs to one ledger. A trip or an event is just a ledger, not a
+  separate entity.
+  - Each ledger has three switches, controlled by its owner: **Cycles**, **Income** and
+    **Budget**. Turning one off hides its data and never deletes it.
+  - **Income off:** no income UI, no income-based metrics and no "Add income" prompt.
+    **Budget off:** no budget UI.
+  - Each ledger has its own chain of cycles. Only the owner changes its cycle dates and
+    switches.
+  - The **Personal ledger** is marked by `ledgers.is_personal`: set at seed, never changed.
+    Never identify it by name or member count. One per user, never shared, never deleted.
+    Renaming it and changing its switches are allowed.
+  - Never roll a ledger's total into Personal. Users add any such expense to Personal
+    themselves.
+- **Shared ledgers:**
+  - Members add entries, and edit or delete **only their own**. The owner can't edit or
+    delete other people's entries either.
+  - Sharing needs **Cowrie Plus** on the owner. Members join free; the limit is the owner + 5.
+  - When the owner's Plus lapses, the shared ledger is read-only for everyone and nothing is
+    deleted.
+  - Everything the app did before shared ledgers stays free.
+- With Cycles on, money is tracked in **cycles**: date ranges with both ends included (e.g.
+  14 Nov – 13 Dec). The rules below apply to ledgers with Cycles on, except where they say
+  otherwise.
   Never assume the income is a salary: no "salary day" in code or copy. (Decided 2026-11-21.)
   - **First cycle:** the user picks its start and end dates on first launch (the
     `first-cycle` screen, shown while no cycle exists). The start can be in the past; the
@@ -38,23 +61,36 @@ the canvas can't be opened, ask for screenshots or exported HTML.
     change. Its income, budget and expenses stay editable.
   - No bridge cycles and no gaps: every cycle starts the day after the previous one ends.
   - Cycles are stored as rows, created on demand. Entries belong to a cycle by **date**,
-    never by foreign key.
-- Income entries are plain credits with no type; a cycle's income is their sum. With no
-  income, income-based metrics show an "Add income" prompt and never divide by zero.
+    never by foreign key. (Cycles on or off.)
+- With **Cycles off**, a ledger has one period: a start date and an optional end date. It never
+  rolls over.
+  - It closes on its own on the end date; there's no "close" action.
+  - The end date stays editable after it has passed, and moving it past today reopens the
+    ledger. This is the one exception to "finished cycles are locked".
+  - Turning Cycles off makes the current cycle the last one. Turning Cycles on repeats from
+    the period's range.
+- Income entries are plain credits with no type; a cycle's income is their sum. With
+  Income on and no income yet, income-based metrics show an "Add income" prompt. Never divide
+  by zero.
 - **Projection** = (spent so far ÷ days elapsed) × days in cycle. Current cycle only, from
-  day 4. Before that: "Not enough data yet".
-- Running cycle summary label: "Left so far". Finished cycles: "Saved".
+  day 4. Before that: "Not enough data yet". With Cycles off, the period counts as the cycle,
+  and there's a projection only when it has an end date.
+- With Income on, the running cycle's summary label is "Left so far" and a finished cycle's is
+  "Saved".
 - Currency is INR with Indian grouping (₹1,25,000). Store all money as **integer paise**.
 - Payment methods: UPI, Cash, Card, Bank.
 - Every input uses the **system keyboard** (`decimal-pad` for amounts). Never build a custom
   keypad. Sheets sit on top of the keyboard with their action row pinned directly above it.
 - Adding an expense is one tap on the **centre "+" in the tab bar**, from any tab. No long-press
   menu on it (income is added from the Income screen). No floating action buttons.
-- Offline-first, single user. **No backend in Phase 1.**
+- Offline-first: the app works fully without an account. Only shared ledgers use the backend and
+  sync; the Personal ledger and goals stay on the device (+ Drive backup).
 - **Goals belong to the user, never to a ledger**, and are never shared (shared ledgers share
   income and spending only). Only the user's **Personal ledger** (`is_personal`) fills goals
   automatically: each finished Personal cycle's savings count in full toward every open goal
   (no splitting). Money from any other ledger goes in by hand. One pinned goal per user.
+  With Cycles or Income off on Personal, goals stop filling automatically; they stay visible,
+  and manual deposits and Take out still work.
 
 ## Phase 2 readiness (schema now, no features)
 
