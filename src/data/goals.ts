@@ -9,6 +9,7 @@ import { toCalendarDate } from "@/domain/dates";
 import {
   cycleSavings,
   defaultCountsFrom,
+  finishedInPause,
   goalProgress,
   goalTrack,
   projectFinish,
@@ -33,7 +34,7 @@ import type {
 import { readCycleList } from "./cycle-list";
 import { getDatabase, write } from "./database";
 import { assertAmount, assertDate, cleanNote, NotFoundError } from "./errors";
-import { readPersonalLedger } from "./ledgers";
+import { fillsGoals, readPersonalLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
@@ -42,6 +43,8 @@ import { getSession } from "./session";
  * the local user, not to a ledger: it shows the same whichever ledger is active, and is
  * never shared. Only the user's Personal ledger fills goals automatically: every finished
  * Personal cycle from a goal's `countsFrom` on counts toward it until it's marked achieved.
+ * With Cycles or Income off on Personal, goals keep the savings counted so far but nothing is
+ * added, and there's no pace or projection; cycles that finish meanwhile never count.
  * Money from any other ledger goes in by hand. A goal can override one cycle's amount for
  * itself (a `cycle` entry, one per goal and cycle) and take manual deposits and withdrawals
  * (`manual` entries). One goal can be pinned to Home; the pin is a setting, cleared when the
@@ -159,12 +162,15 @@ function unpinIfPinned(tx: Executor, goalId: string): void {
 // ── Reads ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * Everything goal views share: the Personal ledger's cycles with totals, the pace, today's
- * cycle, the pin.
+ * Everything goal views share: the Personal ledger's cycles with totals (without those that
+ * finished while goals weren't being filled), the pace, today's cycle, the pin. While Personal isn't filling goals there's no pace and no running cycle.
  */
 function readGoalContext(db: Executor, today: CalendarDate) {
   const personal = readPersonalLedger(db);
-  const items = readCycleList(db, today, undefined, personal.id);
+  const fills = fillsGoals(personal);
+  const items = readCycleList(db, today, undefined, personal.id).filter(
+    (item) => !finishedInPause(item.cycle, personal.goalPauses),
+  );
   const cycles: GoalCycleRow[] = items.map((item) => ({
     ...item.cycle,
     incomePaise: item.incomePaise,
@@ -172,9 +178,9 @@ function readGoalContext(db: Executor, today: CalendarDate) {
   }));
   return {
     cycles,
-    current: cycles.find((_, i) => items[i].isCurrent),
+    current: fills ? cycles.find((_, i) => items[i].isCurrent) : undefined,
     monthDay: personal.cycleStartDay,
-    pace: savingsPace(cycles, today),
+    pace: fills ? savingsPace(cycles, today) : null,
     pinnedId: readPinnedGoalId(db),
   };
 }
@@ -498,9 +504,7 @@ export function setGoalCycleAmount(
   write(["goal_entries"], (tx) => {
     openGoal(tx, goalId);
     const personalId = readPersonalLedger(tx).id;
-    if (
-      getCycleForDate(tx, personalId, cycleStart)?.startDate !== cycleStart
-    ) {
+    if (getCycleForDate(tx, personalId, cycleStart)?.startDate !== cycleStart) {
       throw new NotFoundError("Cycle starting", cycleStart);
     }
     const existing = queries.getCycleOverride(tx, goalId, cycleStart);

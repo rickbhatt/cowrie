@@ -9,6 +9,7 @@ import { changeCycleEnd } from "./cycles";
 import { addExpense } from "./expenses";
 import { addGoal, markGoalAchieved } from "./goals";
 import { addIncome } from "./incomes";
+import { getActiveLedger, setLedgerSwitches } from "./ledgers";
 import { setCycleCloseNotice } from "./settings";
 import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 
@@ -20,7 +21,10 @@ jest.mock("./today", () => ({ useToday: () => "2026-11-16" }));
  */
 
 const goal = (name: string, today: string) =>
-  addGoal({ name, icon: "plane", color: "teal", targetPaise: 1_00_000_00 }, today);
+  addGoal(
+    { name, icon: "plane", color: "teal", targetPaise: 1_00_000_00 },
+    today,
+  );
 
 function spend(amountPaise: number, date: string) {
   const [food] = listCategories().map((c) => c.id);
@@ -114,6 +118,51 @@ describe("takeCycleClose", () => {
     addIncome({ amountPaise: 10_000_00, date: "2026-10-01" });
     coverCycles("2026-11-01");
     expect(takeCycleClose("2026-11-01")?.savedPaise).toBe(10_000_00);
+  });
+
+  it.each(["usesCycles", "tracksIncome"] as const)(
+    "tells nothing about a cycle that finished with %s off, also once it's back on",
+    async (name) => {
+      await setup();
+      const personal = getActiveLedger().id;
+      goal("Phone", "2026-09-02");
+      addIncome({ amountPaise: 10_000_00, date: "2026-09-01" });
+      addIncome({ amountPaise: 20_000_00, date: "2026-10-01" });
+      setLedgerSwitches(personal, { [name]: false }, "2026-09-20");
+      coverCycles("2026-10-01");
+      // Back on before the app checked: still not told.
+      setLedgerSwitches(personal, { [name]: true }, "2026-10-01");
+      expect(takeCycleClose("2026-10-01")).toBeNull();
+
+      coverCycles("2026-11-01");
+      expect(takeCycleClose("2026-11-01")?.savedPaise).toBe(20_000_00);
+    },
+  );
+
+  it("still tells about a cycle that finished before the switch went off", async () => {
+    await setup();
+    goal("Phone", "2026-09-02");
+    addIncome({ amountPaise: 10_000_00, date: "2026-09-01" });
+    coverCycles("2026-10-01");
+    setLedgerSwitches(
+      getActiveLedger().id,
+      { tracksIncome: false },
+      "2026-10-01",
+    );
+    expect(takeCycleClose("2026-10-01")?.savedPaise).toBe(10_000_00);
+  });
+
+  it("ignores another ledger's switches", async () => {
+    const { raw } = await setup();
+    goal("Phone", "2026-09-02");
+    addIncome({ amountPaise: 10_000_00, date: "2026-09-01" });
+    coverCycles("2026-10-01");
+    setLedgerSwitches(
+      activateOtherLedger(raw),
+      { usesCycles: false, tracksIncome: false },
+      "2026-09-20",
+    );
+    expect(takeCycleClose("2026-10-01")?.savedPaise).toBe(10_000_00);
   });
 
   it("doesn't tell about cycles that finished before the first check", async () => {

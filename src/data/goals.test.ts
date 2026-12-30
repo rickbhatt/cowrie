@@ -32,7 +32,7 @@ import {
   usePinnedGoal,
 } from "./goals";
 import { addIncome } from "./incomes";
-import { getActiveLedger } from "./ledgers";
+import { getActiveLedger, setLedgerSwitches } from "./ledgers";
 import { getSession } from "./session";
 import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 
@@ -501,6 +501,85 @@ describe("goals belong to the user, not a ledger", () => {
     expect(() => pinGoal("g2")).toThrow(NotFoundError);
     expect(() => reorderGoals(["g2", mine])).toThrow(NotFoundError);
     expect(() => deleteGoal("g2")).toThrow(NotFoundError);
+  });
+});
+
+describe("Personal ledger switches", () => {
+  it.each(["usesCycles", "tracksIncome"] as const)(
+    "keeps what was counted while %s is off, and never counts cycles that finish then",
+    async (name) => {
+      await setup();
+      const personal = getActiveLedger().id;
+      const id = addGoal(
+        fields({
+          countsFrom: AUG,
+          startingPaise: 5_000_00,
+          targetDate: "2027-06-30",
+        }),
+        TODAY,
+      );
+      pinGoal(id);
+      addIncome({ amountPaise: 9_000_00, date: OCT });
+      expect(saved(id)).toBe(35_000_00);
+
+      setLedgerSwitches(personal, { [name]: false }, TODAY);
+      expect(getPinnedGoal(TODAY)?.goal.id).toBe(id);
+      expect(view(id)).toMatchObject({
+        progress: { savedPaise: 35_000_00 },
+        running: null,
+        pace: null,
+        plan: null,
+        finish: null,
+        track: null,
+      });
+      expect(view(id).progress.counted).toHaveLength(2);
+      addGoalEntry(id, { amountPaise: 3_000_00, date: TODAY });
+      addGoalEntry(id, { amountPaise: -1_000_00, date: TODAY });
+      expect(saved(id)).toBe(37_000_00);
+
+      // The running cycle finishes on 24 Nov, while it's off.
+      const later = "2026-12-01";
+      coverCycles(later);
+      expect(getGoal(id, later)?.progress.savedPaise).toBe(37_000_00);
+
+      setLedgerSwitches(personal, { [name]: true }, later);
+      expect(getGoal(id, later)?.progress.savedPaise).toBe(37_000_00);
+      expect(getGoal(id, later)?.running?.cycle.startDate).toBe("2026-11-25");
+
+      // The one running when it came back on counts once it finishes.
+      addIncome({ amountPaise: 4_000_00, date: "2026-12-02" });
+      coverCycles("2026-12-25");
+      expect(getGoal(id, "2026-12-25")?.progress.savedPaise).toBe(41_000_00);
+    },
+  );
+
+  it("changes nothing when it's off and on again within a cycle", async () => {
+    await setup();
+    const personal = getActiveLedger().id;
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    addIncome({ amountPaise: 9_000_00, date: OCT });
+    setLedgerSwitches(personal, { tracksIncome: false }, "2026-11-10");
+    setLedgerSwitches(personal, { tracksIncome: true }, TODAY);
+    coverCycles("2026-11-25");
+    expect(getGoal(id, "2026-11-25")?.progress.savedPaise).toBe(39_000_00);
+  });
+
+  it("ignores Budget, and any other ledger's switches", async () => {
+    const { raw } = await setup();
+    const personal = getActiveLedger().id;
+    const id = addGoal(fields({ countsFrom: AUG }), TODAY);
+    setLedgerSwitches(personal, { tracksBudget: false }, AUG);
+    const other = activateOtherLedger(raw);
+    setLedgerSwitches(other, { usesCycles: false, tracksIncome: false }, AUG);
+    expect(getActiveLedger()).toMatchObject({
+      usesCycles: false,
+      tracksIncome: false,
+      tracksBudget: true,
+      goalPauses: [],
+    });
+    expect(saved(id)).toBe(30_000_00);
+    expect(view(id).pace).not.toBeNull();
+    expect(() => setLedgerSwitches("nope", {}, TODAY)).toThrow(NotFoundError);
   });
 });
 

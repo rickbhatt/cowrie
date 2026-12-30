@@ -1,0 +1,1 @@
+ALTER TABLE `ledgers` ADD `goal_pauses` text DEFAULT '[]' NOT NULL;

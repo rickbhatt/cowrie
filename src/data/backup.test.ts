@@ -28,7 +28,7 @@ import {
   takeRestoreNotice,
 } from "./backup";
 import { addCategory, listCategories } from "./categories";
-import { listCycles } from "./cycles";
+import { getCycleForDate, listCycles } from "./cycles";
 import { getDatabase } from "./database";
 import {
   addExpense,
@@ -310,6 +310,38 @@ describe("restore", () => {
     expect(goal.deposits.map((d) => d.id)).toEqual(["e1"]);
     expect(goal.isPinned).toBe(true);
     expect(getPinnedGoal(TODAY)?.goal.id).toBe("g1");
+  });
+
+  it("keeps cycles and turns every ledger switch on (before 0006)", async () => {
+    const { file, raw, seed } = await oldBackup("switches.db", 6);
+    raw
+      .prepare(
+        `INSERT INTO cycles (id, ledger_id, start_date, end_date, budget_paise, created_at, updated_at)
+         VALUES ('c1', ?, '2026-11-14', '2026-12-13', 3000000, 0, 0)`,
+      )
+      .run(seed.ledgerId);
+    // Up to 0005 the ledger was already marked Personal.
+    raw.exec("UPDATE ledgers SET is_personal = 1");
+    raw.close();
+
+    await setupData();
+    applyRestore(await prepareRestore(file));
+    expect(getActiveLedger()).toMatchObject({
+      id: seed.ledgerId,
+      isPersonal: true,
+      usesCycles: true,
+      tracksIncome: true,
+      tracksBudget: true,
+      icon: "user",
+      color: "indigo",
+      goalPauses: [],
+    });
+    expect(getCycleForDate("2026-11-20")).toMatchObject({
+      id: "c1",
+      startDate: "2026-11-14",
+      endDate: "2026-12-13",
+      budgetPaise: 30_000_00,
+    });
   });
 
   it("rejects a backup from a newer version", async () => {

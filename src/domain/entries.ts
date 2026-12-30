@@ -12,6 +12,24 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 
 export const LEDGER_ROLES = ["owner", "member"] as const;
 
+/** Ledger icons offered by the design (Edit ledger → Icon grid), in its order. */
+export const LEDGER_ICON_KEYS = [
+  "user",
+  "home",
+  "plane",
+  "people",
+  "cart",
+  "cutlery",
+  "gift",
+  "school",
+  "work",
+  "car",
+  "bolt",
+  "ticket",
+  "game",
+  "paw",
+] as const;
+
 /**
  * Category icons offered by the design (Manage categories → Icon grid), as stable keys.
  * The DB stores the key; `src/theme/category-icons.ts` maps it to a glyph.

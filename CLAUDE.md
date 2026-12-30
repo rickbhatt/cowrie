@@ -89,8 +89,9 @@ the canvas can't be opened, ask for screenshots or exported HTML.
   income and spending only). Only the user's **Personal ledger** (`is_personal`) fills goals
   automatically: each finished Personal cycle's savings count in full toward every open goal
   (no splitting). Money from any other ledger goes in by hand. One pinned goal per user.
-  With Cycles or Income off on Personal, goals stop filling automatically; they stay visible,
-  and manual deposits and Take out still work.
+  With Cycles or Income off on Personal, goals stop filling automatically: savings already
+  counted stay, and cycles that finish while it's off never count, even once it's back on.
+  Goals stay visible, and manual deposits and Take out still work.
 
 ## Phase 2 readiness (schema now, no features)
 
@@ -105,9 +106,10 @@ the canvas can't be opened, ask for screenshots or exported HTML.
 
 ```
 users(id, name, ...timestamps)
-ledgers(id, name, owner_id, is_personal, cycle_start_day, currency, ...timestamps)
+ledgers(id, name, owner_id, is_personal, uses_cycles, tracks_income, tracks_budget, icon, color,
+        cycle_start_day, currency, ...timestamps)
 ledger_members(ledger_id, user_id, role, joined_at)
-cycles(id, ledger_id, start_date, end_date, budget_paise, ...timestamps)
+cycles(id, ledger_id, start_date, end_date, budget_paise, ...timestamps)  -- end_date null: open-ended (Cycles off)
 incomes(id, ledger_id, amount_paise, date, note, created_by, ...timestamps)
 expenses(id, ledger_id, amount_paise, date, category_id, payment_method, note, created_by, ...timestamps)
 categories(id, ledger_id, name, icon, color, sort_order, is_hidden, ...timestamps)

@@ -27,6 +27,7 @@ import type { listExpenses } from "@/db/queries/expenses.queries";
 import type * as schema from "@/db/schema";
 import type {
   CATEGORY_ICON_KEYS,
+  LEDGER_ICON_KEYS,
   LEDGER_ROLES,
   PAYMENT_METHODS,
 } from "@/domain/entries";
@@ -276,6 +277,8 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export type LedgerRole = (typeof LEDGER_ROLES)[number];
 
+export type LedgerIcon = (typeof LEDGER_ICON_KEYS)[number];
+
 export type CategoryIcon = (typeof CATEGORY_ICON_KEYS)[number];
 
 // ── domain/expense-list ───────────────────────────────────────────────────────────────────
@@ -339,6 +342,12 @@ export type GoalEntryInput = {
 };
 
 /** A cycle with its totals, as goal logic reads it. */
+/**
+ * A stretch when goals weren't filled (Cycles or Income off on Personal): the day it was
+ * turned off and the day it was back on, null while it's still off.
+ */
+export type GoalPause = { from: CalendarDate; to: CalendarDate | null };
+
 export type GoalCycle = CycleRange & { incomePaise: Paise; spentPaise: Paise };
 
 /** A finished cycle that counts toward a goal. */
@@ -632,9 +641,16 @@ export type NewCategory = typeof categories.$inferInsert;
 
 // ── db/models/cycles.models ───────────────────────────────────────────────────────────────
 
-export type Cycle = typeof cycles.$inferSelect;
+/** A cycle row as stored: an open-ended period (Cycles off) has no end date. */
+export type CycleRow = typeof cycles.$inferSelect;
 
-export type NewCycle = typeof cycles.$inferInsert;
+/** A cycle with an end date, which is what the queries return. */
+export type Cycle = CycleRow & CycleRange;
+
+/** `endDate` is spelled out: null only for an open-ended period (Cycles off). */
+export type NewCycle = typeof cycles.$inferInsert & {
+  endDate: CalendarDate | null;
+};
 
 // ── db/models/expenses.models ─────────────────────────────────────────────────────────────
 
@@ -735,7 +751,26 @@ export type IncomeChanges = Partial<
 
 // ── db/mutations/ledgers.mutations ────────────────────────────────────────────────────────
 
-export type LedgerChanges = Partial<Pick<NewLedger, "name" | "cycleStartDay">>;
+/** Everything an owner can change. Not `isPersonal`: it's set at seed and never changes. */
+export type LedgerChanges = Partial<
+  Pick<
+    NewLedger,
+    | "name"
+    | "icon"
+    | "color"
+    | "usesCycles"
+    | "tracksIncome"
+    | "tracksBudget"
+    | "goalPauses"
+    | "cycleStartDay"
+  >
+>;
+
+/** What a ledger tracks (Edit ledger → What it tracks). */
+export type LedgerSwitches = Pick<
+  Ledger,
+  "usesCycles" | "tracksIncome" | "tracksBudget"
+>;
 
 // ── db/mutations/soft-delete ──────────────────────────────────────────────────────────────
 

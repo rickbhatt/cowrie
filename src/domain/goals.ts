@@ -7,6 +7,9 @@
  *   goal; savings aren't split between goals.
  * - Counted cycles: finished cycles that start on or after the goal's `countsFrom` date and
  *   finished before the goal was achieved.
+ * - Pauses: with Cycles or Income off on the Personal ledger, goals aren't filled. What was
+ *   counted before stays; a cycle that finishes during a pause never counts, also once
+ *   filling is back on.
  * - A `cycle` entry replaces one counted cycle's amount for that goal only. It's keyed by
  *   the cycle's start date (entries belong to cycles by date, never by foreign key).
  * - A `manual` entry is a one-off deposit, or a withdrawal (negative).
@@ -29,6 +32,7 @@ import type {
   GoalCycle,
   GoalEntryInput,
   GoalInput,
+  GoalPause,
   GoalProgress,
   GoalTrack,
   Paise,
@@ -49,6 +53,37 @@ export const MAX_PROJECTED_CYCLES = 600;
 /** What a finished cycle saved toward goals: income − spent, never below 0. */
 export function cycleSavings(cycle: GoalCycle): Paise {
   return Math.max(0, cycle.incomePaise - cycle.spentPaise);
+}
+
+/**
+ * The pauses after filling is turned on or off on `today`. Unchanged when it already was.
+ */
+export function updateGoalPauses(
+  pauses: readonly GoalPause[],
+  filling: boolean,
+  today: CalendarDate,
+): GoalPause[] {
+  const open = pauses.some((pause) => pause.to === null);
+  if (open !== filling) return [...pauses];
+  return filling
+    ? pauses.map((pause) =>
+        pause.to === null ? { ...pause, to: today } : pause,
+      )
+    : [...pauses, { from: today, to: null }];
+}
+
+/**
+ * Whether a cycle finished (its end date passed) during a pause. One that had already
+ * finished when the pause began, or is still running when it ends, counts as usual.
+ */
+export function finishedInPause(
+  cycle: { endDate: CalendarDate },
+  pauses: readonly GoalPause[],
+): boolean {
+  return pauses.some(
+    ({ from, to }) =>
+      cycle.endDate >= from && (to === null || cycle.endDate < to),
+  );
 }
 
 /**

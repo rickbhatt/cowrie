@@ -5,12 +5,14 @@ import { CATEGORY_COLOR_KEYS } from "@/theme/categories";
 import { isCategoryIcon } from "@/theme/category-icons";
 
 import { newId } from "./id";
+import { insertCycles } from "./mutations/cycles.mutations";
 import {
   insertGoal,
   insertGoalEntry,
   softDeleteGoal,
   updateGoal,
 } from "./mutations/goals.mutations";
+import { getCycle, listCycles } from "./queries/cycles.queries";
 import {
   getCycleOverride,
   listGoalEntries,
@@ -160,6 +162,11 @@ describe("seedDatabase", () => {
       name: DEFAULT_LEDGER_NAME,
       ownerId: seed.userId,
       isPersonal: true,
+      usesCycles: true,
+      tracksIncome: true,
+      tracksBudget: true,
+      icon: "user",
+      color: "indigo",
       currency: "INR",
       cycleStartDay: 1,
       deletedAt: null,
@@ -358,6 +365,29 @@ describe("smoke: entries", () => {
         })
         .run(),
     ).toThrow(/CHECK/);
+  });
+});
+
+describe("open-ended periods", () => {
+  it("are stored without an end date and left out of the cycle queries", async () => {
+    const { db, seed } = await seededDb();
+    const id = newId();
+    insertCycles(db, [
+      {
+        id,
+        ledgerId: seed.ledgerId,
+        startDate: "2026-12-03",
+        endDate: null,
+        budgetPaise: 60_000_00,
+      },
+    ]);
+    expect(db.select().from(schema.cycles).get()).toMatchObject({
+      id,
+      endDate: null,
+      budgetPaise: 60_000_00,
+    });
+    expect(listCycles(db, seed.ledgerId)).toEqual([]);
+    expect(getCycle(db, id)).toBeUndefined();
   });
 });
 

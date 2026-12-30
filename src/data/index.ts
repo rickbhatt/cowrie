@@ -127,7 +127,7 @@ export {
   useIncomes,
   useIncomeTotal,
 } from "./incomes";
-export { getActiveLedger, useActiveLedger } from "./ledgers";
+export { getActiveLedger, setLedgerSwitches, useActiveLedger } from "./ledgers";
 export { sendFeedback } from "./feedback";
 export {
   getReviewPromptState,

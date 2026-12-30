@@ -7,11 +7,13 @@ import {
   cycleCloseSummary,
   cycleSavings,
   defaultCountsFrom,
+  finishedInPause,
   goalProgress,
   goalTrack,
   projectFinish,
   savingsPace,
   targetPlan,
+  updateGoalPauses,
 } from "./goals";
 
 const cycle = (
@@ -118,9 +120,7 @@ describe("countedCycles", () => {
   it("lists finished cycles oldest first, leaving out the running one", () => {
     const counted = countedCycles(goal(), CYCLES, [], TODAY);
     expect(counted.map((c) => c.cycle)).toEqual([AUG, SEP, OCT]);
-    expect(counted.map((c) => c.amountPaise)).toEqual([
-      30_000_00, 0, 0,
-    ]);
+    expect(counted.map((c) => c.amountPaise)).toEqual([30_000_00, 0, 0]);
     expect(counted.every((c) => !c.overridden)).toBe(true);
   });
 
@@ -527,5 +527,42 @@ describe("goalTrack", () => {
 
   it("is reached once the target is", () => {
     expect(goalTrack(withDate, { kind: "reached" })).toBe("reached");
+  });
+});
+
+describe("pauses", () => {
+  it("opens one when filling stops and closes it when it's back on", () => {
+    expect(updateGoalPauses([], true, "2026-10-01")).toEqual([]);
+    const off = updateGoalPauses([], false, "2026-10-01");
+    expect(off).toEqual([{ from: "2026-10-01", to: null }]);
+    // Turning the other switch off too doesn't restart it.
+    expect(updateGoalPauses(off, false, "2026-10-05")).toEqual(off);
+    const on = updateGoalPauses(off, true, "2026-11-20");
+    expect(on).toEqual([{ from: "2026-10-01", to: "2026-11-20" }]);
+    expect(updateGoalPauses(on, true, "2026-11-25")).toEqual(on);
+    expect(updateGoalPauses(on, false, "2026-12-01")).toEqual([
+      ...on,
+      { from: "2026-12-01", to: null },
+    ]);
+  });
+
+  it("covers only cycles that finished during one", () => {
+    const pauses = [{ from: "2026-10-01", to: "2026-11-20" }];
+    const ends = (endDate: string) => finishedInPause({ endDate }, pauses);
+    expect(ends("2026-09-30")).toBe(false); // finished before it
+    expect(ends("2026-10-01")).toBe(true); // still running that day
+    expect(ends("2026-11-19")).toBe(true);
+    expect(ends("2026-11-20")).toBe(false); // still running when it's back on
+    expect(
+      finishedInPause({ endDate: "2027-01-01" }, [
+        { from: "2026-12-01", to: null },
+      ]),
+    ).toBe(true);
+    expect(finishedInPause({ endDate: "2026-10-01" }, [])).toBe(false);
+  });
+
+  it("is empty when it's off and on again the same day", () => {
+    const pauses = [{ from: "2026-10-01", to: "2026-10-01" }];
+    expect(finishedInPause({ endDate: "2026-10-01" }, pauses)).toBe(false);
   });
 });

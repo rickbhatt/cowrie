@@ -70,6 +70,11 @@ export function seedDatabase(db: Db): SeedResult {
         name: DEFAULT_LEDGER_NAME,
         ownerId: newUserId,
         isPersonal: true,
+        usesCycles: true,
+        tracksIncome: true,
+        tracksBudget: true,
+        icon: "user",
+        color: "indigo",
         currency: "INR",
         ...stamps,
       })
