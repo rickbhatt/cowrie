@@ -99,6 +99,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:rls": "node scripts/test-rls.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

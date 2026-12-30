@@ -51,3 +51,8 @@ decision.md
 modules/*/android/build/
 modules/*/android/.gradle/
 modules/*/android/.cxx/
+
+# Supabase CLI state and secrets
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
