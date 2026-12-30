@@ -73,8 +73,8 @@ describe("goal icons and colours", () => {
 });
 
 describe("goal card copy", () => {
-  it("shows whole rupees", () => {
-    expect(goalAmount(9_206_240)).toBe("₹92,062");
+  it("shows exact amounts, with paise only when there are some", () => {
+    expect(goalAmount(9_206_240)).toBe("₹92,062.40");
     expect(goalAmount(15_000_000)).toBe("₹1,50,000");
     expect(goalAmount(-200_000)).toBe("-₹2,000");
   });

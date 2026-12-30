@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { money } from "@/components/home/labels";
+import { money, wholeRupees } from "@/components/home/labels";
 import { Card, StatCard } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -74,7 +74,7 @@ export function HistorySpendingRow({
     <View className="flex-row gap-2">
       <StatCard
         label="Avg per cycle"
-        value={empty ? "—" : money(averagePaise)}
+        value={empty ? "—" : wholeRupees(averagePaise)}
         valueClassName={tone}
         flat
         className="border-[1.5px] px-4"

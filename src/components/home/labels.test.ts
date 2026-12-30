@@ -2,12 +2,14 @@ import { cycleProgress, cycleSummary } from "@/domain/analytics";
 
 import {
   budgetBadge,
+  countingMoney,
   daysLeftLabel,
   expenseMeta,
   headerSubtitle,
   heroDayLabel,
   money,
   timeGone,
+  wholeRupees,
 } from "./labels";
 
 describe("daysLeftLabel", () => {
@@ -115,6 +117,12 @@ describe("budgetBadge", () => {
       label: "Over by ₹1,450",
       tone: "destructive",
     });
+    expect(budgetBadge({ kind: "over", overPaise: 40 }).label).toBe(
+      "Over by ₹0.40",
+    );
+    expect(
+      budgetBadge({ kind: "on-track", projectedPaise: 2_780_049 }).label,
+    ).toBe("On track for ₹27,800");
     expect(budgetBadge({ kind: "not-enough-data" })).toEqual({
       label: "Not enough data yet",
       tone: "neutral",
@@ -141,9 +149,25 @@ describe("expenseMeta", () => {
 });
 
 describe("money", () => {
-  it("rounds to whole rupees with Indian grouping", () => {
+  it("is exact, with paise only when there are some", () => {
     expect(money(4_600_000)).toBe("₹46,000");
-    expect(money(12_345)).toBe("₹123");
+    expect(money(12_345)).toBe("₹123.45");
+    expect(money(29_850)).toBe("₹298.50");
     expect(money(-145_000)).toBe("-₹1,450");
+  });
+});
+
+describe("wholeRupees", () => {
+  it("rounds an estimate to the nearest rupee", () => {
+    expect(wholeRupees(12_345)).toBe("₹123");
+    expect(wholeRupees(12_350)).toBe("₹124");
+  });
+});
+
+describe("countingMoney", () => {
+  it("counts in whole rupees and lands on the exact amount", () => {
+    expect(countingMoney(6_172.4, 12_345)).toBe("₹62");
+    expect(countingMoney(12_344.9, 12_345)).toBe("₹123");
+    expect(countingMoney(12_345, 12_345)).toBe("₹123.45");
   });
 });

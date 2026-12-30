@@ -8,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
 
-import { money } from "@/components/home/labels";
+import { wholeRupees } from "@/components/home/labels";
 import { Badge } from "@/components/ui/chip";
 import { Text } from "@/components/ui/text";
 import { formatINRCompact } from "@/domain/money";
@@ -83,7 +83,7 @@ export function DailySpendingChart({
   const badge =
     projection.kind === "ready" ? (
       <Badge tone="brand" className="shrink-0" labelClassName="text-[13px]">
-        {`Projected ${money(projection.projectedPaise)}`}
+        {`Projected ${wholeRupees(projection.projectedPaise)}`}
       </Badge>
     ) : projection.kind === "not-enough-data" ? (
       <Badge tone="neutral" className="shrink-0" labelClassName="text-[13px]">
@@ -99,7 +99,7 @@ export function DailySpendingChart({
     `Daily spending over ${days.length} ${days.length === 1 ? "day" : "days"}`,
     averageLabel,
     projection.kind === "ready"
-      ? `projected ${money(projection.projectedPaise)} by the end`
+      ? `projected ${wholeRupees(projection.projectedPaise)} by the end`
       : null,
   ]
     .filter(Boolean)

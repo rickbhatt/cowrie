@@ -6,7 +6,7 @@ import { summaryMetricLabel } from "@/domain/ledger-view";
 import { useTween } from "@/lib/use-tween";
 import type { CycleOverview, Paise, SummaryMetric } from "@/types";
 
-import { money } from "./labels";
+import { countingMoney } from "./labels";
 
 /** A stat card whose amount counts up on first load and when switching cycles (canvas). */
 function CountingStat({
@@ -29,7 +29,7 @@ function CountingStat({
   return (
     <StatCard
       label={label}
-      value={paise === null ? "—" : money(Math.round(shown))}
+      value={paise === null ? "—" : countingMoney(shown, paise)}
       valueClassName={valueClassName}
       onPress={onPress}
       className={className}

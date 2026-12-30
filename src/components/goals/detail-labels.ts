@@ -2,6 +2,7 @@
  * Copy for the goal detail screen (canvas Goal detail) and its two sheets (canvas Goal ·
  * Cycle amount, Goal · Add money), as pure functions so every state is unit-tested.
  */
+import { wholeRupees } from "@/components/home/labels";
 import {
   formatDateRange,
   formatDayMonth,
@@ -73,7 +74,7 @@ function planLine(
   switch (plan.kind) {
     case "per-cycle": {
       const per = plan.cyclesLeft === 1 ? "this cycle" : "per cycle";
-      return `Save ${goalAmount(plan.perCyclePaise)} ${per} to reach it by ${by}.`;
+      return `Save ${wholeRupees(plan.perCyclePaise)} ${per} to reach it by ${by}.`;
     }
     case "no-cycles-left":
       return `No cycle ends by ${by}. Move the date to keep saving toward it.`;
@@ -86,7 +87,7 @@ function planLine(
 function paceLine(pace: SavingsPace | null): string {
   if (!pace) return "Your average shows once a cycle with income ends.";
   if (pace.averagePaise <= 0) return "You haven't saved in your recent cycles.";
-  return `You've saved ${goalAmount(pace.averagePaise)} a cycle on average.`;
+  return `You've saved ${wholeRupees(pace.averagePaise)} a cycle on average.`;
 }
 
 /** The line under "Show on Home". */

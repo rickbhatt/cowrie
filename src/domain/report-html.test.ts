@@ -170,11 +170,11 @@ describe("renderReportHtml", () => {
     expect(first).toContain("Income vs spent");
     expect(first).toContain("By category");
     expect(first).toContain("<th>Category</th><th class=\"r\">Amount</th><th class=\"r\">Of spending</th><th class=\"r\">Of income</th>");
-    expect(first).toContain("<td>Total spent</td><td class=\"r\">₹42,288</td><td class=\"r\">100%</td><td class=\"r\">88%</td>");
+    expect(first).toContain("<td>Total spent</td><td class=\"r\">₹42,288.00</td><td class=\"r\">100%</td><td class=\"r\">88%</td>");
     // Transactions start on a new page.
     expect(first).not.toContain("Transactions");
     expect(second).toContain("<h2>Transactions</h2><span class=\"sub\">2 expenses · 2 incomes · oldest first</span>");
-    expect(second).toContain('<td class="r">₹42,288</td><td class="r cr">₹48,000</td><td class="r">₹5,712</td></tr></tfoot>');
+    expect(second).toContain('<td class="r">₹42,288.00</td><td class="r cr">₹48,000.00</td><td class="r">₹5,712.00</td></tr></tfoot>');
     // No closing "Income − Spent" card: page 1's cards already show it.
     expect(second).not.toContain("Income − Spent");
     expect(second).toContain("Amounts in Indian rupees.");
@@ -192,8 +192,8 @@ describe("renderReportHtml", () => {
       ],
       incomes: [income(1_000, "2026-11-03"), income(550, "2026-11-06")],
     });
-    expect(balances(html)).toEqual(["-₹300", "₹700", "-₹550", "₹0"]);
-    expect(html).toContain('<td class="r cr">₹1,550</td><td class="r">₹0</td></tr></tfoot>');
+    expect(balances(html)).toEqual(["-₹300.00", "₹700.00", "-₹550.00", "₹0.00"]);
+    expect(html).toContain('<td class="r cr">₹1,550.00</td><td class="r">₹0.00</td></tr></tfoot>');
   });
 
   it("keeps the balance without income", () => {
@@ -201,7 +201,7 @@ describe("renderReportHtml", () => {
       expenses: [expense(500, "2026-11-01"), expense(250, "2026-11-02")],
     });
     expect(html).toContain('<th class="r">Balance</th>');
-    expect(balances(html)).toEqual(["-₹500", "-₹750"]);
+    expect(balances(html)).toEqual(["-₹500.00", "-₹750.00"]);
   });
 
   it("carries the balance across pages", () => {
@@ -209,7 +209,7 @@ describe("renderReportHtml", () => {
     const all = balances(html);
     expect(all).toHaveLength(41);
     // 40 expenses of ₹100 to ₹139: ₹4,780.
-    expect(all[40]).toBe("₹45,220");
+    expect(all[40]).toBe("₹45,220.00");
     expect(balances(pages(html)[2])).toHaveLength(13);
   });
 
@@ -217,6 +217,36 @@ describe("renderReportHtml", () => {
     const line = "Balance starts at ₹0 each cycle";
     expect(render({})).not.toContain(line);
     expect(render({ expenses: [expense(1, "2026-11-01")] })).toContain(line);
+  });
+
+  it("shows paise: always in tables, elsewhere only when there are some", () => {
+    const html = render({
+      expenses: [expense(99.5, "2026-11-01"), expense(99.5, "2026-11-02")],
+      incomes: [income(500.25, "2026-10-30")],
+    });
+    expect(html).toContain('<span class="cl">Spent</span><span class="cv">₹199</span>');
+    expect(html).toContain('<span class="cl">Income</span><span class="cv">₹500.25</span>');
+    expect(html).toContain('<td class="r">₹99.50</td>');
+    expect(html).toContain('<td class="r">₹199.00</td><td class="r cr">₹500.25</td><td class="r">₹301.25</td></tr></tfoot>');
+    // Estimates stay whole.
+    expect(html).toContain("Avg ₹6 a day");
+  });
+
+  it("shrinks an amount too wide for its column instead of cutting it", () => {
+    const wide = render({ expenses: [expense(12_50_000.5, "2026-11-01")] });
+    expect(wide).toMatch(/<td class="r" style="font-size:[\d.]+px">₹12,50,000\.50<\/td>/);
+    const narrow = render({ expenses: [expense(500.5, "2026-11-01")] });
+    expect(narrow).toContain('<td class="r">₹500.50</td>');
+  });
+
+  it("puts legend amounts under their labels only when they're too wide", () => {
+    const legend = (rupees: number) =>
+      render({
+        expenses: [expense(100, "2026-11-01")],
+        incomes: [income(rupees, "2026-11-01")],
+      });
+    expect(legend(48_000)).not.toContain('class="ac stack"');
+    expect(legend(48_000.5)).toContain('class="ac stack"');
   });
 
   it("groups amounts the Indian way", () => {
@@ -238,11 +268,11 @@ describe("renderReportHtml", () => {
       incomes: [income(5_000, "2026-11-03")],
     });
     expect(html).toContain('<td class="m">1 Nov</td><td class="ds">Rent</td>');
-    expect(html).toContain('<td class="m">Bank</td><td class="r">₹100</td>');
+    expect(html).toContain('<td class="m">Bank</td><td class="r">₹100.00</td>');
     expect(html).toContain('<td class="m">2 Nov</td><td class="ds">Chai</td>');
     expect(html).toContain('<td class="m">Cash</td>');
     expect(html).toContain('<td class="m">3 Nov</td><td class="ds">Income</td>');
-    expect(html).toContain('<td class="m">—</td><td class="r"></td><td class="r cr">₹5,000</td>');
+    expect(html).toContain('<td class="m">—</td><td class="r"></td><td class="r cr">₹5,000.00</td>');
   });
 
   it("leaves out income figures without income", () => {
@@ -255,7 +285,7 @@ describe("renderReportHtml", () => {
     expect(html).toContain("By category");
     expect(html).toContain("<h2>Transactions</h2><span class=\"sub\">1 expense · oldest first</span>");
     // No credits: the credit total stays empty.
-    expect(html).toContain('<td class="r">₹500</td><td class="r cr"></td><td class="r">-₹500</td></tr></tfoot>');
+    expect(html).toContain('<td class="r">₹500.00</td><td class="r cr"></td><td class="r">-₹500.00</td></tr></tfoot>');
     expect(html).toContain("grid-template-columns:repeat(1,minmax(0,1fr))\"><section class=\"ac cats\">");
   });
 

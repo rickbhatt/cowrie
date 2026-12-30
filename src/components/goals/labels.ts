@@ -81,9 +81,9 @@ export function newGoalColor(
   return nextCategoryColor(goals, rotated);
 }
 
-/** Whole rupees, as goal cards show them: ₹92,062. */
+/** A goal's money, exact: "₹92,062", with paise when there are some: "₹92,062.40". */
 export function goalAmount(paise: Paise): string {
-  return formatINR(paise, { decimals: "never" });
+  return formatINR(paise);
 }
 
 /** The card's caption: "By 30 Jun 2027" or "No target date". */

@@ -13,7 +13,13 @@ import { cn } from "@/lib/utils";
 import { useColorScheme } from "@/theme";
 import type { BadgeTone, CycleOverview, LedgerView, Paise } from "@/types";
 
-import { budgetBadge, heroDayLabel, money, timeGone } from "./labels";
+import {
+  budgetBadge,
+  countingMoney,
+  heroDayLabel,
+  money,
+  timeGone,
+} from "./labels";
 
 const DOT: Record<BadgeTone, string> = {
   success: "bg-success",
@@ -73,7 +79,7 @@ function TotalHero({
       numberOfLines={1}
       adjustsFontSizeToFit
     >
-      {money(Math.round(shown))}
+      {countingMoney(shown, totalPaise)}
     </Text>
   );
 }
@@ -373,10 +379,10 @@ export function SummaryCard({
             accessibilityLabel={barLabel}
           />
           <View className="flex-row justify-between gap-2">
-            <Text className={cn("text-xs tabular-nums", detail)}>
+            <Text className={cn("min-w-0 shrink text-xs tabular-nums", detail)}>
               {money(summary.spentPaise)} of {money(basePaise)}
             </Text>
-            <Text className={cn("text-xs", detail)}>{time.label}</Text>
+            <Text className={cn("shrink-0 text-xs", detail)}>{time.label}</Text>
           </View>
         </>
       ) : (

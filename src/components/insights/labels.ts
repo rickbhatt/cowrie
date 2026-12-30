@@ -1,7 +1,7 @@
 /*
  * Copy for the Insights screen, as pure functions of the data so every state is unit-tested.
  */
-import { money } from "@/components/home/labels";
+import { money, wholeRupees } from "@/components/home/labels";
 import { budgetUse, formatPercent, formatPoints } from "@/domain/analytics";
 import { formatMonthSpan } from "@/domain/dates";
 import { ledgerView, summaryMetricLabel } from "@/domain/ledger-view";
@@ -203,7 +203,7 @@ export function dailyAverageLabel(
   finished: boolean,
 ): string | null {
   if (averagePaise === null) return null;
-  return `Avg ${money(averagePaise)} a day${finished ? "" : " so far"}`;
+  return `Avg ${wholeRupees(averagePaise)} a day${finished ? "" : " so far"}`;
 }
 
 /** The trend chart's right-hand labels: "Income ₹46k", "Spent ₹18.4k → ₹27.8k". */

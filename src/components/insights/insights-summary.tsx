@@ -73,7 +73,7 @@ export function InsightsSummary({
                   "text-[13px] font-bold tabular-nums",
                   TONE_TEXT[item.delta.tone],
                 )}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {item.delta.text}
               </Text>

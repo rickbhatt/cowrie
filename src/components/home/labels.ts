@@ -9,6 +9,7 @@ import type {
   CycleOverview,
   CycleStatus,
   LedgerView,
+  Paise,
   PaymentMethod,
 } from "@/types";
 
@@ -110,12 +111,12 @@ export function budgetBadge(status: BudgetStatus): {
       return { label: "Not enough data yet", tone: "neutral" };
     case "on-track":
       return {
-        label: `On track for ${money(status.projectedPaise)}`,
+        label: `On track for ${wholeRupees(status.projectedPaise)}`,
         tone: "success",
       };
     case "heading-over":
       return {
-        label: `Heading to ${money(status.projectedPaise)}`,
+        label: `Heading to ${wholeRupees(status.projectedPaise)}`,
         tone: "warning",
       };
     case "under":
@@ -134,7 +135,22 @@ export function expenseMeta(
   return `${formatRelativeDay(date, today)} · ${method}`;
 }
 
-/** Whole rupees, as the summary shows them: ₹18,400. */
-export function money(paise: number): string {
+/** A real amount, exact: "₹18,400", with paise when there are some: "₹18,400.50". */
+export function money(paise: Paise): string {
+  return formatINR(paise);
+}
+
+/** An estimate (an average, a projection), in whole rupees: paise would look too precise. */
+export function wholeRupees(paise: Paise): string {
   return formatINR(paise, { decimals: "never" });
+}
+
+/**
+ * An amount counting up to `targetPaise`: whole rupees on the way, so the decimals don't
+ * flicker, then the exact amount once it gets there.
+ */
+export function countingMoney(shownPaise: number, targetPaise: Paise): string {
+  return shownPaise === targetPaise
+    ? money(targetPaise)
+    : wholeRupees(Math.round(shownPaise));
 }

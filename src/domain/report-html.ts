@@ -11,6 +11,7 @@
 
 import type {
   CalendarDate,
+  Paise,
   ReportFontWeight,
   ReportHtmlData,
   ReportHtmlExpense,
@@ -46,6 +47,8 @@ const PAGE_WIDTH = 794;
 const PAGE_HEIGHT = 1122;
 const PAD_TOP = 48;
 const PAD_X = 52;
+/** Between the side paddings. */
+const CONTENT_WIDTH = PAGE_WIDTH - 2 * PAD_X;
 const GAP = 20;
 /** Content stops here: the footer's rule sits at about 1063, with some air above it. */
 const CONTENT_BOTTOM = 1044;
@@ -297,7 +300,7 @@ function summaryCards(report: ReportHtmlData): string {
   const { summary } = report;
   const expenseCount = report.statement.filter((r) => r.kind === "debit").length;
   const incomeCount = report.statement.length - expenseCount;
-  const cards: string[] = [];
+  const cards: ((room: number) => string)[] = [];
 
   if (summary.incomePaise > 0) {
     cards.push(card("Income", money(summary.incomePaise), count(incomeCount, "entry", "entries")));
@@ -323,12 +326,16 @@ function summaryCards(report: ReportHtmlData): string {
     );
   }
 
-  return `<div class="cards" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.join("")}</div>`;
+  // What a card's amount gets: its share of the row, less its padding and border.
+  const room = (CONTENT_WIDTH - 12 * (cards.length - 1)) / cards.length - 31;
+  return `<div class="cards" style="grid-template-columns:repeat(${cards.length},minmax(0,1fr))">${cards.map((render) => render(room)).join("")}</div>`;
 }
 
-function card(label: string, value: string, sub: string, color?: string): string {
-  const style = color ? ` style="color:${color}"` : "";
-  return `<div class="card"><span class="cl">${escapeHtml(label)}</span><span class="cv"${style}>${value}</span><span class="cs">${escapeHtml(sub)}</span></div>`;
+function card(label: string, value: string, sub: string, color?: string) {
+  return (room: number): string => {
+    const style = styleAttr(color && `color:${color}`, shrinkToFit(value, room, 22));
+    return `<div class="card"><span class="cl">${escapeHtml(label)}</span><span class="cv"${style}>${value}</span><span class="cs">${escapeHtml(sub)}</span></div>`;
+  };
 }
 
 /** How far the cycle has got: "Running cycle, day 12 of 31", "Finished cycle · 31 days". */
@@ -380,6 +387,10 @@ function summaryNote(report: ReportHtmlData): string {
 
 const RADIUS = 54;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+/** Room for the amount inside the ring (the hole is 90 px across). */
+const DONUT_HOLE = 82;
+/** The widest legend amount that fits beside its label and share. */
+const LEGEND_AMOUNT = 52;
 /** The space between donut segments, along the ring. */
 const SEGMENT_GAP = 2;
 
@@ -403,6 +414,12 @@ function analysisCards(report: ReportHtmlData): string | null {
   const cards: string[] = [];
   const split = report.incomeSplit;
   if (split) {
+    const stacked = [
+      split.spentPaise,
+      split.overspentPaise,
+      split.leftPaise,
+      split.incomePaise,
+    ].some((paise) => amountWidth(money(paise), 12.5) > LEGEND_AMOUNT);
     const legend = [
       legendRow(INK, "Spent", money(split.spentPaise), formatSpentOfIncome(split.spentPaise / split.incomePaise)),
       split.overspentPaise > 0
@@ -424,6 +441,7 @@ function analysisCards(report: ReportHtmlData): string | null {
         ),
         formatSpentOfIncome(split.spentPaise / split.incomePaise),
         legend,
+        stacked ? "stack" : undefined,
       ),
     );
   }
@@ -468,10 +486,13 @@ function analysisCard(
   donut: string,
   centre: string,
   legend: string[],
-  /** "cats": user-named rows, cut with an ellipsis when too long. */
-  variant?: "cats",
+  /**
+   * "cats": user-named rows, cut with an ellipsis when too long. "stack": each amount under
+   * its label, when they don't fit side by side.
+   */
+  variant?: "cats" | "stack",
 ): string {
-  return `<section class="ac${variant ? ` ${variant}` : ""}"><div class="col"><h3>${escapeHtml(title)}</h3><span class="sub">${escapeHtml(subtitle)}</span></div><div class="ab"><div class="donut">${donut}<div class="centre"><span class="cv2">${centre}</span><span class="cl2">spent</span></div></div><div class="legend">${legend.join("")}</div></div></section>`;
+  return `<section class="ac${variant ? ` ${variant}` : ""}"><div class="col"><h3>${escapeHtml(title)}</h3><span class="sub">${escapeHtml(subtitle)}</span></div><div class="ab"><div class="donut">${donut}<div class="centre"><span class="cv2"${styleAttr(shrinkToFit(centre, DONUT_HOLE, 17))}>${centre}</span><span class="cl2">spent</span></div></div><div class="legend">${legend.join("")}</div></div></section>`;
 }
 
 /** A legend line: dot, label, amount, share. A null colour draws a hollow ink dot. */
@@ -491,7 +512,7 @@ function categoryTable(report: ReportHtmlData): Omit<TableParts, "continuedTitle
   const rows = report.categories.map((c) => {
     const cells = [
       `<td><span class="cat"><span class="dot" style="background:${hue(c.category.color)}"></span>${escapeHtml(c.category.name)}</span></td>`,
-      `<td class="r">${money(c.amountPaise)}</td>`,
+      `<td class="r">${tableMoney(c.amountPaise)}</td>`,
       `<td class="r">${formatPercent(c.shareOfSpending)}</td>`,
       ...(withIncome
         ? [`<td class="r">${c.shareOfIncome === null ? "" : formatPercent(c.shareOfIncome)}</td>`]
@@ -501,7 +522,7 @@ function categoryTable(report: ReportHtmlData): Omit<TableParts, "continuedTitle
   });
 
   const { spentOfIncome } = report.summary;
-  const foot = `<tfoot><tr><td>Total spent</td><td class="r">${money(report.summary.spentPaise)}</td><td class="r">100%</td>${withIncome ? `<td class="r">${spentOfIncome === null ? "" : formatSpentOfIncome(spentOfIncome)}</td>` : ""}</tr></tfoot>`;
+  const foot = `<tfoot><tr><td>Total spent</td><td class="r">${tableMoney(report.summary.spentPaise)}</td><td class="r">100%</td>${withIncome ? `<td class="r">${spentOfIncome === null ? "" : formatSpentOfIncome(spentOfIncome)}</td>` : ""}</tr></tfoot>`;
 
   return { head, rows, foot };
 }
@@ -519,12 +540,15 @@ function transactionsTitle(report: ReportHtmlData): string {
   return `<div class="tt"><h2>Transactions</h2><span class="sub">${counts.join(" · ")}</span></div>`;
 }
 
+/** Room for an amount in the transactions table's columns (see its widths), less padding. */
+const TX_ROOM = { amount: 84, balance: 92 } as const;
+
 function transactionsTable(report: ReportHtmlData): Omit<TableParts, "continuedTitle"> {
   // With Income off there's nothing to credit or balance: just what was spent.
   const withIncome = report.summary.tracksIncome;
   const head = withIncome
     ? tableHead(
-        [9, 23.2, 18.5, 9.9, 12.75, 12.75, 13.9],
+        [9, 18.1, 18, 9.9, 14.6, 14.6, 15.8],
         ["Date", "Description", "Category", "Method", "Debit", "Credit", "Balance"],
         4,
       )
@@ -542,7 +566,7 @@ function transactionsTable(report: ReportHtmlData): Omit<TableParts, "continuedT
     else credit += row.amountPaise;
     return statementRow(row, withIncome ? credit - debit : null);
   });
-  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td><td class="r">${debit > 0 ? money(debit) : ""}</td>${withIncome ? `<td class="r cr">${credit > 0 ? money(credit) : ""}</td><td class="r">${money(credit - debit)}</td>` : ""}</tr></tfoot>`;
+  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td>${debit > 0 ? amountCell("r", debit, TX_ROOM.amount, 14) : '<td class="r"></td>'}${withIncome ? `${credit > 0 ? amountCell("r cr", credit, TX_ROOM.amount, 14) : '<td class="r cr"></td>'}${amountCell("r", credit - debit, TX_ROOM.balance, 14)}` : ""}</tr></tfoot>`;
 
   return { className: "tx", head, rows, foot };
 }
@@ -552,15 +576,15 @@ function statementRow(
   /** Null with Income off: no Credit and Balance cells. */
   balancePaise: number | null,
 ): string {
-  const balance = balancePaise === null ? "" : `<td class="r b">${money(balancePaise)}</td>`;
+  const balance = balancePaise === null ? "" : amountCell("r b", balancePaise, TX_ROOM.balance);
   const date = `<td class="m">${formatDayMonth(row.date)}</td>`;
   if (row.kind === "credit") {
     const description = row.entry.note?.trim() || "Income";
-    return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat in"><span class="dot" style="background:${C.success}"></span>Income</span></td><td class="m">—</td><td class="r"></td><td class="r cr">${money(row.amountPaise)}</td>${balance}</tr>`;
+    return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat in"><span class="dot" style="background:${C.success}"></span>Income</span></td><td class="m">—</td><td class="r"></td>${amountCell("r cr", row.amountPaise, TX_ROOM.amount)}${balance}</tr>`;
   }
   const { category } = row.entry;
   const description = row.entry.note?.trim() || category.name;
-  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td>${balancePaise === null ? "" : '<td class="r cr"></td>'}${balance}</tr>`;
+  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td>${amountCell("r", row.amountPaise, TX_ROOM.amount)}${balancePaise === null ? "" : '<td class="r cr"></td>'}${balance}</tr>`;
 }
 
 function endNoteLines(report: ReportHtmlData): string[] {
@@ -594,8 +618,44 @@ function tableHead(widths: number[], labels: string[], rightFrom: number): strin
   return `<colgroup>${cols}</colgroup><thead><tr>${ths}</tr></thead>`;
 }
 
-function money(paise: number): string {
-  return formatINR(paise, { decimals: "never" });
+/**
+ * About how wide an amount prints in Manrope ExtraBold (measured: digits and ₹ 0.624 em,
+ * comma and point 0.32 em, minus 0.27 em). The lighter weights are slightly narrower.
+ */
+function amountWidth(text: string, size: number): number {
+  let em = 0;
+  for (const char of text) {
+    em += char === "," || char === "." ? 0.32 : char === "-" ? 0.27 : 0.624;
+  }
+  return em * size;
+}
+
+/** `font-size` for an amount too wide for `room` at `size`, so it's never cut; "" if it fits. */
+function shrinkToFit(text: string, room: number, size: number): string {
+  const width = amountWidth(text, size);
+  if (width <= room) return "";
+  return `font-size:${(Math.floor((size * room * 10) / width) / 10).toFixed(1)}px`;
+}
+
+function styleAttr(...styles: (string | undefined)[]): string {
+  const css = styles.filter(Boolean).join(";");
+  return css ? ` style="${css}"` : "";
+}
+
+/** A right-aligned amount cell of the transactions table. */
+function amountCell(className: string, paise: Paise, room: number, size = 13): string {
+  const text = tableMoney(paise);
+  return `<td class="${className}"${styleAttr(shrinkToFit(text, room, size))}>${text}</td>`;
+}
+
+/** A real amount, exact, with paise only when there are some (cards, donuts, legends). */
+function money(paise: Paise): string {
+  return formatINR(paise);
+}
+
+/** The same in a table: always two decimals, so the columns line up. */
+function tableMoney(paise: Paise): string {
+  return formatINR(paise, { decimals: "always" });
 }
 
 function count(n: number, one: string, many: string): string {
@@ -659,7 +719,7 @@ body{font-family:"Manrope",system-ui,sans-serif;color:${INK};font-variant-numeri
 .cards{display:grid;gap:12px}
 .card{border:1.5px solid ${INK};border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;background:${C.card}}
 .cl{font-size:12px;font-weight:700;color:${TEXT_2}}
-.cv{font-size:22px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.cv{font-size:22px;font-weight:800;line-height:30px;letter-spacing:-.5px;white-space:nowrap}
 .cs{font-size:11.5px;font-weight:700;color:${TEXT_2}}
 .note{margin:-4px 0 0;font-size:12px;font-weight:600;color:${TEXT_2}}
 .st{margin:4px 0 0;font-size:20px;font-weight:800;letter-spacing:-.3px}
@@ -681,6 +741,9 @@ body{font-family:"Manrope",system-ui,sans-serif;color:${INK};font-variant-numeri
 .ln{flex:1;font-weight:700;white-space:nowrap}
 .cats .ln{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .la{font-weight:600;color:${TEXT_2}}
+.stack .lr{display:grid;grid-template-columns:8px 1fr auto;column-gap:8px;row-gap:0}
+.stack .la{grid-column:2/4;grid-row:2}
+.stack .lp{grid-column:3;grid-row:1}
 .lp{min-width:32px;text-align:right;font-weight:800}
 .rule{height:1px;background:${C.hairline}}
 .t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
