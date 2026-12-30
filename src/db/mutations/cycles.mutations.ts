@@ -24,7 +24,10 @@ export function updateCycle(
   );
 }
 
-/** Deletes cycle rows outright. Dev sample history only: users never delete cycles. */
+/**
+ * Deletes cycle rows outright: dev sample history, and a restore replacing a ledger's cycles
+ * with this phone's. Users never delete cycles.
+ */
 export function purgeCycles(db: Executor, ids: readonly string[]): void {
   if (ids.length === 0) return;
   db.delete(cycles)

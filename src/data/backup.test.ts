@@ -17,7 +17,9 @@ import {
 } from "@/db/queries/goals.queries";
 import { DEFAULT_CATEGORIES } from "@/db/seed";
 import { openTestDbFile } from "@/db/test-db";
-import type { ExpenseInput } from "@/types";
+import { SETTING_KEYS } from "@/db/models/settings.models";
+import { setSetting } from "@/db/mutations/settings.mutations";
+import type { ExpenseInput, LedgerInput } from "@/types";
 
 import {
   applyRestore,
@@ -28,8 +30,8 @@ import {
   takeRestoreNotice,
 } from "./backup";
 import { addCategory, listCategories } from "./categories";
-import { getCycleForDate, listCycles } from "./cycles";
-import { getDatabase } from "./database";
+import { getCycleForDate, getPeriod, listCycles } from "./cycles";
+import { getDatabase, setDatabase } from "./database";
 import {
   addExpense,
   deleteExpense,
@@ -41,6 +43,8 @@ import {
 import { addIncome, deleteIncome, getIncome, listIncomes } from "./incomes";
 import { getGoals, getPinnedGoal, pinGoal } from "./goals";
 import { getActiveLedger } from "./ledgers";
+import { createLedger, deleteLedger, updateLedger } from "./ledger-edits";
+import { listLedgers } from "./ledger-list";
 import { getSession } from "./session";
 import { getThemePreference, setThemePreference } from "./settings";
 import { coverCycles, setupData, tempPath } from "./test-utils";
@@ -90,6 +94,11 @@ function editedBackup(file: string, statements: string): string {
   raw.exec(statements);
   raw.close();
   return copy;
+}
+
+/** Makes a copy of a backup the data layer's database, as a phone holding that data. */
+function setDatabaseTo(file: string): void {
+  setDatabase(openTestDbFile(picked(file)).db);
 }
 
 function settingIn(file: string, key: string): string | undefined {
@@ -572,5 +581,138 @@ describe("restore merges this phone's data", () => {
     await restore(file);
     expect(goalsNow().map((g) => g.name)).toEqual(["Goa trip 2027"]);
     expect(listGoalEntries(getDatabase(), deleted.goalId)).toEqual([]);
+  });
+
+  describe("with more than one ledger", () => {
+    const TRIP: LedgerInput = {
+      name: "Goa trip",
+      icon: "plane",
+      color: "blue",
+      usesCycles: false,
+      tracksIncome: false,
+      tracksBudget: true,
+      startDate: "2026-11-20",
+      endDate: "2026-11-30",
+      budgetPaise: 60_000_00,
+    };
+    const activate = (id: string) =>
+      setSetting(getDatabase(), SETTING_KEYS.activeLedgerId, id);
+    const spend = (note: string) =>
+      addExpense({
+        amountPaise: 5_000,
+        date: TODAY,
+        categoryId: categoryId("Groceries"),
+        paymentMethod: "upi",
+        note,
+      });
+    const names = () => listLedgers(TODAY).map((l) => l.ledger.name);
+    /** Edits land in the same millisecond as the export in a fast test; make them later. */
+    const makeLater = (
+      raw: Awaited<ReturnType<typeof setupData>>["raw"],
+      ...tables: string[]
+    ) => {
+      for (const table of tables)
+        raw.exec(`UPDATE ${table} SET updated_at = updated_at + 1000`);
+    };
+
+    it("adds a ledger only this phone has, whole", async () => {
+      const original = await exportWithData();
+      await setupData();
+      coverCycles(TODAY);
+      const personalExpense = spend("Personal");
+      const trip = createLedger(TRIP, TODAY);
+      activate(trip);
+      const order = listCategories().map((c) => c.id);
+      const tripExpense = spend("Trip");
+      await restore(original.file);
+
+      // The backup's active ledger (its Personal) stays active.
+      expect(getActiveLedger().id).toBe(original.ledgerId);
+      expect(names()).toEqual(["Personal", "Goa trip"]);
+      expect(getExpense(personalExpense)?.ledgerId).toBe(original.ledgerId);
+      expect(getExpense(tripExpense)).toMatchObject({
+        ledgerId: trip,
+        createdBy: original.userId,
+      });
+      expect(getPeriod(trip)).toMatchObject({
+        startDate: "2026-11-20",
+        endDate: "2026-11-30",
+        budgetPaise: 60_000_00,
+      });
+      activate(trip);
+      expect(getActiveLedger().ownerId).toBe(original.userId);
+      expect(listCategories().map((c) => c.id)).toEqual(order);
+      expect(listExpenses().map((e) => e.note)).toEqual(["Trip"]);
+    });
+
+    it("merges Personal into Personal when another ledger is active in the backup", async () => {
+      const original = await setupData();
+      coverCycles(TODAY);
+      const trip = createLedger(TRIP, TODAY);
+      activate(trip);
+      const file = exportBackup(TODAY, EXPORTED_AT);
+
+      await setupData();
+      coverCycles(TODAY);
+      const mine = spend("Personal");
+      await restore(file);
+
+      expect(getActiveLedger().id).toBe(trip);
+      expect(getExpense(mine)?.ledgerId).toBe(original.ledgerId);
+      expect(listExpenses()).toHaveLength(0);
+    });
+
+    it("takes a shared id's row and cycles from the side that changed last", async () => {
+      const { raw } = await setupData();
+      coverCycles(TODAY);
+      const trip = createLedger(TRIP, TODAY);
+      const older = exportBackup(TODAY, EXPORTED_AT);
+      updateLedger(
+        trip,
+        {
+          name: "Goa and Hampi",
+          period: { endDate: "2026-12-05", budgetPaise: null },
+        },
+        TODAY,
+      );
+      makeLater(raw, "ledgers", "cycles");
+      const newer = exportBackup(TODAY, EXPORTED_AT);
+
+      await restore(older);
+      const edited = { endDate: "2026-12-05", budgetPaise: null };
+      expect(names()).toEqual(["Personal", "Goa and Hampi"]);
+      expect(getPeriod(trip)).toMatchObject(edited);
+
+      // The other way round: this phone holds the older copy.
+      setDatabaseTo(older);
+      expect(names()).toEqual(["Personal", "Goa trip"]);
+      await restore(newer);
+      expect(names()).toEqual(["Personal", "Goa and Hampi"]);
+      expect(getPeriod(trip)).toMatchObject(edited);
+    });
+
+    it("keeps a later deletion, and falls back to Personal if it was active", async () => {
+      const { raw, ledgerId } = await setupData();
+      coverCycles(TODAY);
+      const trip = createLedger(TRIP, TODAY);
+      activate(trip);
+      const file = exportBackup(TODAY, EXPORTED_AT);
+      deleteLedger(trip);
+      makeLater(raw, "ledgers");
+      await restore(file);
+
+      expect(names()).toEqual(["Personal"]);
+      expect(getActiveLedger().id).toBe(ledgerId);
+    });
+
+    it("restores a ledger only the backup has", async () => {
+      await setupData();
+      coverCycles(TODAY);
+      createLedger(TRIP, TODAY);
+      const file = exportBackup(TODAY, EXPORTED_AT);
+      await setupData();
+      await restore(file);
+      expect(names()).toEqual(["Personal", "Goa trip"]);
+    });
   });
 });

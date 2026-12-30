@@ -7,6 +7,7 @@ import type {
   Goal,
   GoalEntry,
   Income,
+  Ledger,
   RawExecutor,
 } from "@/types";
 
@@ -14,11 +15,19 @@ import { categories } from "../models/categories.models";
 import { expenses } from "../models/expenses.models";
 import { goalEntries, goals } from "../models/goals.models";
 import { incomes } from "../models/incomes.models";
+import { ledgers } from "../models/ledgers.models";
 
 /*
  * Merging rows into a restored backup: each row is written whole, timestamps included (an
  * explicit `updated_at` isn't replaced by "now"), inserted or replacing the row with its id.
  */
+
+export function putLedger(db: Executor, row: Ledger): void {
+  db.insert(ledgers)
+    .values(row)
+    .onConflictDoUpdate({ target: ledgers.id, set: row })
+    .run();
+}
 
 export function putCategory(db: Executor, row: Category): void {
   db.insert(categories)

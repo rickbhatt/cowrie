@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 
-import type { Executor } from "@/types";
+import type { DeletedOption, Executor } from "@/types";
 
 import { ledgerMembers, ledgers } from "../models/ledgers.models";
 
@@ -35,12 +35,21 @@ export function listMemberLedgers(db: Executor, userId: string) {
     .map((row) => row.ledger);
 }
 
-/** The live ledgers a user owns, oldest first. */
-export function listOwnedLedgers(db: Executor, ownerId: string) {
+/** The ledgers a user owns, oldest first; live ones only unless asked. */
+export function listOwnedLedgers(
+  db: Executor,
+  ownerId: string,
+  { includeDeleted = false }: DeletedOption = {},
+) {
   return db
     .select()
     .from(ledgers)
-    .where(and(eq(ledgers.ownerId, ownerId), isNull(ledgers.deletedAt)))
+    .where(
+      and(
+        eq(ledgers.ownerId, ownerId),
+        includeDeleted ? undefined : isNull(ledgers.deletedAt),
+      ),
+    )
     .orderBy(asc(ledgers.createdAt))
     .all();
 }

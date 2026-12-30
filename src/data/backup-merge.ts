@@ -6,15 +6,17 @@ import {
 } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
+import { insertLedgerMember } from "@/db/mutations/ledgers.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/backup.queries";
 import { nextCategorySortOrder } from "@/db/queries/categories.queries";
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import { nextGoalSortOrder } from "@/db/queries/goals.queries";
-import { getLedger } from "@/db/queries/ledgers.queries";
+import { getLedger, listOwnedLedgers } from "@/db/queries/ledgers.queries";
 import { previousCycleBefore } from "@/domain/cycles";
-import type { Db, Executor, Period, SettingKey } from "@/types";
+import type { Db, Executor, Ledger, Period, SettingKey } from "@/types";
 
+import { readPersonalLedger } from "./ledgers";
 import { getSession } from "./session";
 
 /*
@@ -22,18 +24,23 @@ import { getSession } from "./session";
  * this phone's data is added to it.
  * - A row on both sides (same id, e.g. this phone's own older backup): the one updated last
  *   wins, deletions included.
- * - Expenses and incomes only on this phone: added, moved onto the backup's ledger and user.
+ * - Ledgers: this phone's Personal merges into the backup's Personal, whichever ledger is
+ *   active on either side. Any other ledger keeps its id: one only on this phone is added
+ *   whole; for one on both sides, its row and cycles come together from the side that
+ *   changed last (its switches and its dates depend on each other).
+ * - Expenses and incomes only on this phone: added to their ledger, under the backup's user.
  * - Categories only on this phone: matched to the backup's by name, else added at the end.
  * - Goals only on this phone: added at the end of the backup user's goals (never matched by
  *   name: two goals can share one). Their entries come along. Goals have no ledger, so only
  *   their user moves.
- * - Cycles: the backup's (they must run back to back). This phone's entries fall into them
- *   by date; earlier cycles are added for any entry older than them all. A backup without
- *   cycles takes this phone's.
+ * - Personal's cycles: the backup's (they must run back to back). This phone's entries fall
+ *   into them by date; earlier cycles are added for any entry older than them all. A backup
+ *   without cycles takes this phone's.
  * - Settings: the backup's; keys only this phone has are added. The Drive backup state is
  *   always this phone's (which account it backs up to, and when it last did). This phone's
  *   pinned goal is kept if the backup has none pinned.
- * - This phone's seeded user and ledger are left out: their entries have moved.
+ * - This phone's user and Personal ledger are left out: their entries have moved.
+ * - The backup's active ledger stays active, or Personal if that one ends up deleted.
  */
 
 /** Settings that belong to the database they're in, never carried over. */
@@ -50,12 +57,65 @@ const OWN_SETTINGS: readonly SettingKey[] = [
 const isNewer = (mine: { updatedAt: Date }, theirs: { updatedAt: Date }) =>
   mine.updatedAt.getTime() > theirs.updatedAt.getTime();
 
-/** Merges `live`'s categories in; returns where each of its category ids now points. */
+/** When a ledger last changed: its own row or any of its cycles. */
+const ledgerChangedAt = (db: Executor, ledger: Ledger): number =>
+  Math.max(
+    ledger.updatedAt.getTime(),
+    ...cycleQueries
+      .listPeriods(db, ledger.id, { includeDeleted: true })
+      .map((cycle) => cycle.updatedAt.getTime()),
+  );
+
+/**
+ * Brings one of this phone's other ledgers (not Personal) into the backup under the same id,
+ * with its cycles, unless the backup's copy changed last. Returns true if it's new there.
+ */
+function mergeLedger(
+  tx: Executor,
+  live: Executor,
+  ledger: Ledger,
+  userId: string,
+): boolean {
+  const existing = getLedger(tx, ledger.id);
+  if (
+    existing &&
+    ledgerChangedAt(live, ledger) <= ledgerChangedAt(tx, existing)
+  ) {
+    return false;
+  }
+  mutations.putLedger(tx, {
+    ...ledger,
+    ownerId: existing?.ownerId ?? userId,
+  });
+  const all = { includeDeleted: true };
+  cycleMutations.purgeCycles(
+    tx,
+    cycleQueries.listPeriods(tx, ledger.id, all).map((cycle) => cycle.id),
+  );
+  cycleMutations.insertCycles(
+    tx,
+    cycleQueries.listPeriods(live, ledger.id, all),
+  );
+  if (existing) return false;
+  insertLedgerMember(tx, {
+    ledgerId: ledger.id,
+    userId,
+    role: "owner",
+    joinedAt: ledger.createdAt,
+  });
+  return true;
+}
+
+/**
+ * Merges the categories of `live`'s ledger `from` into `to`; returns where each of their ids
+ * now points. A ledger new to the backup keeps their order.
+ */
 function mergeCategories(
   tx: Executor,
   live: Executor,
   from: string,
   to: string,
+  isNewLedger: boolean,
 ): Map<string, string> {
   const ids = new Map<string, string>();
   const byName = new Map(
@@ -81,7 +141,9 @@ function mergeCategories(
     mutations.putCategory(tx, {
       ...category,
       ledgerId: to,
-      sortOrder: nextCategorySortOrder(tx, to),
+      sortOrder: isNewLedger
+        ? category.sortOrder
+        : nextCategorySortOrder(tx, to),
     });
     ids.set(category.id, category.id);
   }
@@ -89,7 +151,7 @@ function mergeCategories(
 }
 
 /**
- * Gives the merged entries cycles: this phone's when the backup has none, else earlier
+ * Gives Personal's merged entries cycles: this phone's when the backup has none, else earlier
  * cycles before the backup's first until the oldest entry is covered.
  */
 function coverEntries(
@@ -121,35 +183,57 @@ function coverEntries(
   }
 }
 
+/** Merges the expenses and incomes of `live`'s ledger `from` into `to`. */
+function mergeEntries(
+  tx: Executor,
+  live: Executor,
+  from: string,
+  to: string,
+  userId: string,
+  categoryIds: Map<string, string>,
+): void {
+  const carried = <T extends { ledgerId: string; createdBy: string }>(
+    row: T,
+    existing: T | undefined,
+  ): T => ({
+    ...row,
+    ledgerId: to,
+    createdBy: existing?.createdBy ?? userId,
+  });
+
+  for (const expense of queries.listLedgerExpenses(live, from)) {
+    const existing = queries.getExpenseById(tx, expense.id);
+    if (existing && !isNewer(expense, existing)) continue;
+    mutations.putExpense(tx, {
+      ...carried(expense, existing),
+      categoryId: categoryIds.get(expense.categoryId) ?? expense.categoryId,
+    });
+  }
+  for (const income of queries.listLedgerIncomes(live, from)) {
+    const existing = queries.getIncomeById(tx, income.id);
+    if (existing && !isNewer(income, existing)) continue;
+    mutations.putIncome(tx, carried(income, existing));
+  }
+}
+
 /** Adds the live database's data to `restored` (a checked, migrated backup), in place. */
 export function mergeLiveData(restored: Db, live: Db): void {
   const mine = getSession(live);
   const theirs = getSession(restored);
-  const to = theirs.ledgerId;
+  const from = readPersonalLedger(live).id;
+  const to = readPersonalLedger(restored).id;
 
   restored.transaction((tx) => {
-    const categoryIds = mergeCategories(tx, live, mine.ledgerId, to);
-    const carried = <T extends { ledgerId: string; createdBy: string }>(
-      row: T,
-      existing: T | undefined,
-    ): T => ({
-      ...row,
-      ledgerId: existing?.ledgerId ?? to,
-      createdBy: existing?.createdBy ?? theirs.userId,
+    // Deleted ledgers too: a deletion made after the backup counts, like any other row's.
+    const ledgers = listOwnedLedgers(live, mine.userId, {
+      includeDeleted: true,
     });
-
-    for (const expense of queries.listLedgerExpenses(live, mine.ledgerId)) {
-      const existing = queries.getExpenseById(tx, expense.id);
-      if (existing && !isNewer(expense, existing)) continue;
-      mutations.putExpense(tx, {
-        ...carried(expense, existing),
-        categoryId: categoryIds.get(expense.categoryId) ?? expense.categoryId,
-      });
-    }
-    for (const income of queries.listLedgerIncomes(live, mine.ledgerId)) {
-      const existing = queries.getIncomeById(tx, income.id);
-      if (existing && !isNewer(income, existing)) continue;
-      mutations.putIncome(tx, carried(income, existing));
+    for (const ledger of ledgers) {
+      const target = ledger.isPersonal ? to : ledger.id;
+      const isNew =
+        !ledger.isPersonal && mergeLedger(tx, live, ledger, theirs.userId);
+      const categoryIds = mergeCategories(tx, live, ledger.id, target, isNew);
+      mergeEntries(tx, live, ledger.id, target, theirs.userId, categoryIds);
     }
 
     const owned = <T extends { createdBy: string }>(
@@ -172,15 +256,18 @@ export function mergeLiveData(restored: Db, live: Db): void {
       mutations.putGoalEntry(tx, owned(entry, existing));
     }
 
-    coverEntries(tx, live, mine.ledgerId, to);
+    coverEntries(tx, live, from, to);
+
+    if (getLedger(tx, theirs.ledgerId)?.deletedAt) {
+      settingMutations.setSetting(tx, SETTING_KEYS.activeLedgerId, to);
+    }
 
     for (const key of DRIVE_SETTING_KEYS)
       settingMutations.deleteSetting(tx, key);
     const theirKeys = new Set(queries.listSettings(tx).map((s) => s.key));
     for (const setting of queries.listSettings(live)) {
       const own = setting.key as SettingKey;
-      const key =
-        own === cycleCloseToldKey(mine.ledgerId) ? cycleCloseToldKey(to) : own;
+      const key = own === cycleCloseToldKey(from) ? cycleCloseToldKey(to) : own;
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }

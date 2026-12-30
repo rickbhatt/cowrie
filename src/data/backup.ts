@@ -5,7 +5,7 @@ import { DRIVE_SETTING_KEYS, SETTING_KEYS } from "@/db/models/settings.models";
 import * as mutations from "@/db/mutations/backup.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
 import * as queries from "@/db/queries/backup.queries";
-import { getLedger } from "@/db/queries/ledgers.queries";
+import { getLedger, getPersonalLedger } from "@/db/queries/ledgers.queries";
 import { getSetting } from "@/db/queries/settings.queries";
 import type {
   BackupPreview,
@@ -107,7 +107,8 @@ async function checkAndMigrate(db: Db): Promise<void> {
   }
   if (
     !getLedger(db, session.ledgerId) ||
-    !queries.userExists(db, session.userId)
+    !queries.userExists(db, session.userId) ||
+    !getPersonalLedger(db, session.userId)
   ) {
     throw new BackupError(DAMAGED);
   }
