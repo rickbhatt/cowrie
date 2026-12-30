@@ -18,8 +18,10 @@ import type {
   SettingKey,
 } from "@/types";
 
+import { signInToServer, signOutOfServer, trySignInToServer } from "./account";
 import { exportBackup, prepareRestore } from "./backup";
 import {
+  getAccountServer,
   getBackupCloud,
   getBackupFiles,
   getBackupNotifier,
@@ -155,7 +157,11 @@ function recordAccount(email: string): void {
   writeDriveState((tx) => {
     const previous = getSetting(tx, SETTING_KEYS.googleAccountEmail);
     if (previous !== email) {
-      saveIn(tx, { ...NO_FILE, [SETTING_KEYS.autoBackupOff]: null });
+      saveIn(tx, {
+        ...NO_FILE,
+        [SETTING_KEYS.autoBackupOff]: null,
+        [SETTING_KEYS.accountUserId]: null,
+      });
     }
     saveIn(tx, { [SETTING_KEYS.googleAccountEmail]: email });
   });
@@ -172,7 +178,8 @@ export async function getGoogleAccount(): Promise<GoogleAccount | null> {
 
 /**
  * Opens Google's account picker, asking for Drive access. Returns the account, or null if
- * the user backed out. Also asks to show backup notifications.
+ * the user backed out. Also signs in to the server for shared ledgers (a failure there is
+ * only reported), and asks to show backup notifications.
  */
 export async function connectGoogleAccount(): Promise<GoogleAccount | null> {
   const account = await asBackupError(
@@ -181,6 +188,7 @@ export async function connectGoogleAccount(): Promise<GoogleAccount | null> {
   );
   if (!account) return null;
   recordAccount(account.email);
+  await trySignInToServer(account);
   await getBackupNotifier().setup();
   return account;
 }
@@ -191,14 +199,15 @@ export async function connectGoogleAccount(): Promise<GoogleAccount | null> {
  */
 export async function disconnectGoogleAccount(): Promise<void> {
   await waitForBackup();
+  await signOutOfServer();
   await getBackupCloud().signOut();
   save(Object.fromEntries(DRIVE_SETTING_KEYS.map((key) => [key, null])));
 }
 
 /**
  * Settings › Account › Delete account, after the user confirmed: signs in with Google again
- * to confirm it's them, deletes the backup on Drive, then signs out. The data on this phone
- * stays. Returns false if the user backed out of the sign-in (nothing changed). Picking a
+ * to confirm it's them, deletes the account on the server (their shared ledgers with it) and
+ * the backup on Drive, then signs out. The data on this phone stays. Returns false if the user backed out of the sign-in (nothing changed). Picking a
  * different account deletes nothing; that account is then the signed-in one. Throws a
  * BackupError.
  */
@@ -215,11 +224,16 @@ export async function deleteGoogleAccount(): Promise<boolean> {
   if (!confirmed) return false;
   if (confirmed.email !== current.email) {
     recordAccount(confirmed.email);
+    await trySignInToServer(confirmed);
     throw new BackupError(
       `Nothing was deleted: you chose ${confirmed.email}, which is now signed in.`,
     );
   }
   await asBackupError(async () => {
+    // The server first: if it can't be reached, nothing has been deleted yet.
+    if (await signInToServer(confirmed)) {
+      await getAccountServer().deleteAccount();
+    }
     const cloud = getBackupCloud();
     const fileId =
       getDriveBackupState().fileId ?? (await cloud.findBackup())?.id;

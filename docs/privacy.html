@@ -11,7 +11,7 @@
     <header>
       <p class="back"><a href="index.html">← Cowrie</a></p>
       <h1>Privacy policy</h1>
-      <p class="muted">Last updated: 28 November 2026</p>
+      <p class="muted">Last updated: 30 December 2026</p>
     </header>
 
     <section>
@@ -20,15 +20,16 @@
 
     <section>
       <h2>Data stored on your device</h2>
-      <p>The expenses, income, budgets, cycles, categories and settings you enter are saved in a database on your device. Cowrie doesn't run any servers, so none of this data is sent to the developer or anyone else.</p>
+      <p>The expenses, income, budgets, cycles, categories and settings you enter are saved in a database on your device. None of this data is sent to the developer or anyone else.</p>
       <p>Cowrie contains no analytics, advertising or tracking code.</p>
     </section>
 
     <section>
       <h2>Google sign-in and Drive backup (optional)</h2>
-      <p>You can use Cowrie without a Google account. If you choose to sign in with Google to back up your data:</p>
+      <p>You can use Cowrie without a Google account. If you choose to sign in with Google:</p>
       <ul>
-        <li>Cowrie receives your Google account's name, email address and profile photo. They are used only to show which account is signed in, inside the app.</li>
+        <li>Cowrie receives your Google account's name, email address and profile photo. They are shown inside the app, and used to create your Cowrie account.</li>
+        <li>Your Cowrie account holds your name, email address, a link to your profile photo, and your Google account's ID. It is stored on Supabase, the hosting provider for Cowrie's server, in Mumbai, India. Your expenses, income and goals are not part of it.</li>
         <li>Cowrie asks only for the <code>drive.appdata</code> permission. This lets it create, read and delete its own backup file in a hidden, app-specific folder in <em>your</em> Google Drive. Cowrie can't see, open or change any of your other Drive files.</li>
         <li>The backup is a copy of the app's database. It is sent directly from your device to your Google Drive and is never sent to the developer.</li>
       </ul>
@@ -43,13 +44,14 @@
 
     <section>
       <h2>Sharing</h2>
-      <p>Cowrie doesn't sell, rent or share your data with anyone.</p>
+      <p>Cowrie doesn't sell or rent your data, or share it with anyone, other than storing your Cowrie account with Supabase as described above.</p>
     </section>
 
     <section>
       <h2>Deleting your data</h2>
       <ul>
         <li><strong>On your device:</strong> uninstalling Cowrie or clearing its storage deletes all of the app's data.</li>
+        <li><strong>Your Cowrie account:</strong> in the app, open Settings → Account → <em>Delete account</em>. This deletes your account on the server and your backup in Google Drive. The data on your device stays.</li>
         <li><strong>In Google Drive:</strong> open Google Drive → Settings → Manage apps, find Cowrie and choose <em>Delete hidden app data</em>. You can also revoke Cowrie's access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
       </ul>
     </section>

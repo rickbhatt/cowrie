@@ -242,6 +242,44 @@ select tests.refused('lapsed: owner can''t create one', $$
 select tests.rows('lapsed: owner can still remove a member', 1,
   $$update public.ledger_members set deleted_at = now() where user_id = tests.id('bina')$$);
 
+-- Deleting an account. Dev owns a ledger with Farah in it; Esha only ever signed in.
+select tests.admin();
+insert into auth.users (id) values (tests.id('esha')), (tests.id('farah'));
+insert into public.ledger_members (ledger_id, user_id, role)
+  values (tests.id('dev-l'), tests.id('farah'), 'member');
+
+select tests.login(null);
+select tests.refused('signed out: can''t delete an account', 'select public.delete_account()');
+
+select tests.login('esha');
+select public.delete_account();
+select tests.admin();
+select tests.rows('deleting an unused account leaves nothing', 0, $$
+  select id from public.users where id = tests.id('esha')
+  union all select id from auth.users where id = tests.id('esha')$$);
+
+select tests.login('bina');
+select public.delete_account();
+select tests.admin();
+select tests.rows('a deleted member can''t sign in again', 0,
+  $$select 1 from auth.users where id = tests.id('bina')$$);
+select tests.login('asha');
+select tests.rows('their entries stay in other people''s ledgers', 1,
+  $$select 1 from public.expenses where id = tests.id('e-bina') and deleted_at is null$$);
+select tests.rows('with their name', 1,
+  $$select 1 from public.users where name = 'Bina R' and deleted_at is not null$$);
+select tests.rows('and the ledger isn''t touched', 1,
+  $$select 1 from public.ledgers where id = tests.id('goa') and deleted_at is null$$);
+
+select tests.login('dev');
+select public.delete_account();
+select tests.login('farah');
+select tests.rows('a deleted owner''s ledger is deleted for its members', 1,
+  $$select 1 from public.ledgers where id = tests.id('dev-l') and deleted_at is not null$$);
+select tests.rows('who can still read that the owner left', 1, $$
+  select 1 from public.ledger_members
+  where user_id = tests.id('dev') and deleted_at is not null$$);
+
 -- Setup that must not drift
 select tests.admin();
 select tests.rows('every public table has RLS', 0, $$

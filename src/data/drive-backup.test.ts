@@ -1,7 +1,10 @@
 import { copyFileSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { eq } from "drizzle-orm";
+
 import type {
+  AccountServer,
   BackupCloud,
   BackupNotifier,
   DriveFile,
@@ -10,10 +13,19 @@ import type {
 } from "@/types";
 
 import { setSetting } from "@/db/mutations/settings.mutations";
+import {
+  expenses,
+  goalEntries,
+  goals,
+  incomes,
+  ledgerMembers,
+  ledgers,
+} from "@/db/schema";
+import { getUser } from "@/db/queries/users.queries";
 
-import { applyRestore, exportBackup } from "./backup";
+import { applyRestore, exportBackup, prepareRestore } from "./backup";
 import { listCategories } from "./categories";
-import { getDatabase, setBackupCloud } from "./database";
+import { getDatabase, setAccountServer, setBackupCloud } from "./database";
 import {
   autoBackupIfDue,
   checkDriveAfterConnect,
@@ -33,6 +45,9 @@ import {
 } from "./drive-backup";
 import { addExpense, deleteExpense, listExpenses } from "./expenses";
 import { getThemePreference, setThemePreference } from "./settings";
+import { addGoal, addGoalEntry } from "./goals";
+import { addIncome } from "./incomes";
+import { getSession } from "./session";
 import { coverCycles, setupData, tempPath } from "./test-utils";
 
 const TODAY = "2026-11-28";
@@ -52,7 +67,7 @@ function fakeCloud() {
   let nextId = 1;
   let clock = NOW.getTime();
   let pickerResult: GoogleAccount | null = ME;
-  const flags = { online: true, failUpload: false };
+  const flags = { online: true, failUpload: false, serverSignIn: true };
   const cloud = {
     files,
     flags,
@@ -73,6 +88,8 @@ function fakeCloud() {
     api: {
       isSignedIn: () => account !== null,
       getAccount: async () => account,
+      getIdToken: async () =>
+        flags.serverSignIn && account ? `token:${account.email}` : null,
       // Backing out of the picker leaves the current sign-in as it was.
       signIn: async () => {
         if (pickerResult) account = pickerResult;
@@ -129,6 +146,37 @@ function fakeCloud() {
 const strip = ({ path: _path, ...file }: DriveFile & { path: string | null }) =>
   file;
 
+/** The server's accounts: "user:<email>" is the id of the one for that Google account. */
+function fakeServer() {
+  const accounts = new Set<string>();
+  const flags = { reachable: true };
+  let session: string | null = null;
+  const reach = () => {
+    if (!flags.reachable) throw new Error("Network request failed");
+  };
+  return {
+    accounts,
+    flags,
+    session: () => session,
+    api: {
+      signIn: async (idToken: string) => {
+        reach();
+        session = idToken.replace("token:", "user:");
+        accounts.add(session);
+        return session;
+      },
+      signOut: async () => {
+        session = null;
+        reach();
+      },
+      deleteAccount: async () => {
+        reach();
+        accounts.delete(session!);
+      },
+    } satisfies AccountServer,
+  };
+}
+
 function fakeNotifier() {
   return {
     setup: jest.fn(async () => {}),
@@ -162,9 +210,32 @@ async function setup({ signedIn = true } = {}) {
   coverCycles(TODAY);
   const cloud = fakeCloud();
   const notifier = fakeNotifier();
+  const server = fakeServer();
   setBackupCloud(cloud.api, notifier);
+  setAccountServer(server.api);
   if (signedIn) await connectGoogleAccount();
-  return { cloud, notifier };
+  return { cloud, notifier, server };
+}
+
+/** How many rows of each kind belong to a user, deleted ones included. */
+function countUserRows(userId: string): Record<string, number> {
+  const db = getDatabase();
+  const owned = { expenses, incomes, goals, goalEntries };
+  return {
+    ledgers: db.select().from(ledgers).where(eq(ledgers.ownerId, userId)).all()
+      .length,
+    members: db
+      .select()
+      .from(ledgerMembers)
+      .where(eq(ledgerMembers.userId, userId))
+      .all().length,
+    ...Object.fromEntries(
+      Object.entries(owned).map(([kind, table]) => [
+        kind,
+        db.select().from(table).where(eq(table.createdBy, userId)).all().length,
+      ]),
+    ),
+  };
 }
 
 describe("runBackup", () => {
@@ -576,7 +647,152 @@ describe("Google account", () => {
     });
   });
 
+  describe("on the server", () => {
+    const userId = () => getSession(getDatabase()).userId;
+    const MY_ID = `user:${ME.email}`;
+    const OTHER = { email: "other@example.com", name: null, photo: null };
+
+    it("gives the local user and everything they made the account's id", async () => {
+      await setup({ signedIn: false });
+      const before = userId();
+      const id = addExpense(expense());
+      deleteExpense(addExpense(expense()));
+      addIncome({ amountPaise: 50_000, date: TODAY });
+      const goal = addGoal(
+        { name: "Goa", icon: "plane", color: "teal", targetPaise: 1_00_000 },
+        TODAY,
+      );
+      addGoalEntry(goal, { amountPaise: 10_000, date: TODAY });
+      const rows = countUserRows(before);
+      expect(rows).toEqual({
+        ledgers: 1,
+        members: 1,
+        expenses: 2,
+        incomes: 1,
+        goals: 1,
+        goalEntries: 1,
+      });
+      const created = getUser(getDatabase(), before)!.createdAt;
+      const [{ updatedAt }] = listExpenses().filter((e) => e.id === id);
+
+      await connectGoogleAccount();
+
+      expect(userId()).toBe(MY_ID);
+      // Nothing can still point at the old user: its row is gone (foreign keys).
+      expect(countUserRows(MY_ID)).toEqual(rows);
+      expect(getUser(getDatabase(), before)).toBeUndefined();
+      // The install date (the rating prompt reads it) and edit times stay.
+      expect(getUser(getDatabase(), MY_ID)).toMatchObject({
+        name: "Me",
+        createdAt: created,
+      });
+      expect(listExpenses().find((e) => e.id === id)!.updatedAt).toEqual(
+        updatedAt,
+      );
+    });
+
+    it("signs in to Drive only while the server can't be reached", async () => {
+      const { server } = await setup({ signedIn: false });
+      const before = userId();
+      server.flags.reachable = false;
+
+      expect(await connectGoogleAccount()).toEqual(ME);
+
+      expect(userId()).toBe(before);
+      expect(await runBackup()).toEqual({ ok: true });
+    });
+
+    it("makes no account in a build without server sign-in", async () => {
+      const { cloud, server } = await setup({ signedIn: false });
+      const before = userId();
+      cloud.flags.serverSignIn = false;
+
+      expect(await connectGoogleAccount()).toEqual(ME);
+      expect(userId()).toBe(before);
+      expect(await deleteGoogleAccount()).toBe(true);
+      expect(server.accounts.size).toBe(0);
+    });
+
+    it("signs out even if the server can't be told, keeping the data", async () => {
+      const { cloud, server } = await setup();
+      addExpense(expense());
+      server.flags.reachable = false;
+
+      await disconnectGoogleAccount();
+
+      expect(server.session()).toBeNull();
+      expect(cloud.api.isSignedIn()).toBe(false);
+      expect(userId()).toBe(MY_ID);
+      expect(listExpenses()).toHaveLength(1);
+    });
+
+    it("moves the data to another account signed in later", async () => {
+      const { cloud } = await setup();
+      addExpense(expense());
+      await disconnectGoogleAccount();
+      cloud.setPicker(OTHER);
+
+      await connectGoogleAccount();
+
+      expect(userId()).toBe(`user:${OTHER.email}`);
+      expect(listExpenses()).toHaveLength(1);
+      // Google gave no name, so the old one stays.
+      expect(getUser(getDatabase(), userId())!.name).toBe("Me");
+    });
+
+    it("keeps the account's id after restoring a backup from before it", async () => {
+      await setup({ signedIn: false });
+      addExpense(expense());
+      const old = exportBackup(TODAY, NOW);
+      const { cloud } = await setup({ signedIn: false });
+      cloud.put(old, NOW);
+      await connectGoogleAccount();
+      const found = await findDriveBackup();
+
+      applyRestore(await prepareDriveRestore(found.file!));
+
+      expect(userId()).toBe(MY_ID);
+      expect(listExpenses()).toHaveLength(1);
+      expect(listExpenses()[0].createdBy).toBe(MY_ID);
+    });
+
+    it("leaves a backup's user alone while signed out", async () => {
+      await setup({ signedIn: false });
+      const original = userId();
+      const old = exportBackup(TODAY, NOW);
+      await setup({ signedIn: false });
+
+      applyRestore(await prepareRestore(old));
+
+      expect(userId()).toBe(original);
+    });
+  });
+
   describe("deleting the account", () => {
+    it("deletes it on the server", async () => {
+      const { server } = await setup();
+      expect(server.accounts.size).toBe(1);
+
+      expect(await deleteGoogleAccount()).toBe(true);
+
+      expect(server.accounts.size).toBe(0);
+      expect(server.session()).toBeNull();
+    });
+
+    it("deletes nothing if the server can't be reached", async () => {
+      const { cloud, server } = await setup();
+      await runBackup();
+      server.flags.reachable = false;
+
+      await expect(deleteGoogleAccount()).rejects.toThrow(
+        "Couldn’t delete your account right now. Try again later.",
+      );
+
+      expect(cloud.files.size).toBe(1);
+      expect(server.accounts.size).toBe(1);
+      expect(cloud.api.isSignedIn()).toBe(true);
+    });
+
     it("signs in again, deletes the Drive backup and signs out", async () => {
       const { cloud } = await setup();
       await runBackup();

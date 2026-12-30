@@ -1,6 +1,12 @@
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 
-import { setBackupCloud, setBackupFiles, setDatabase } from "@/data";
+import {
+  setAccountServer,
+  setBackupCloud,
+  setBackupFiles,
+  setDatabase,
+} from "@/data";
+import { supabaseAccountServer } from "@/lib/account-server";
 import { backupNotifier } from "@/lib/backup-notifications";
 import { googleDriveCloud } from "@/lib/google-drive";
 
@@ -26,6 +32,7 @@ export function prepareCore(): Promise<{ seeded: boolean }> {
     setDatabase(db);
     setBackupFiles(deviceBackupFiles);
     setBackupCloud(googleDriveCloud, backupNotifier);
+    setAccountServer(supabaseAccountServer);
     return { seeded };
   })().catch((error: unknown) => {
     prepared = null;

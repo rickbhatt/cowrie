@@ -990,6 +990,11 @@ export type BackupCloud = {
   /** The connected account, restoring the session silently; null if none. */
   getAccount: () => Promise<GoogleAccount | null>;
   /**
+   * A fresh token proving to the server who is signed in to Google; null if this build has
+   * no server sign-in set up. Throws if Google doesn't give one.
+   */
+  getIdToken: () => Promise<string | null>;
+  /**
    * Google's account picker, asking for Drive access; null if the user backs out. Failures
    * the user can act on throw a BackupError.
    */
@@ -1008,6 +1013,19 @@ export type BackupCloud = {
   deleteBackup: (fileId: string) => Promise<void>;
   /** Whether Google is reachable (to tell "you're offline" from other failures). */
   isOnline: () => Promise<boolean>;
+};
+
+/**
+ * The user's account on the server (shared ledgers), set by DatabaseGate (Supabase) and by
+ * tests. Every call throws if it fails.
+ */
+export type AccountServer = {
+  /** Signs in with a Google ID token, creating the account the first time; its user id. */
+  signIn: (idToken: string) => Promise<string>;
+  /** Signs out this phone only. The session here is gone even if the server isn't told. */
+  signOut: () => Promise<void>;
+  /** Leaves every shared ledger, deletes the ones the user owns, then the account. */
+  deleteAccount: () => Promise<void>;
 };
 
 /** System notifications for a backup in progress and its result (best effort). */

@@ -11,6 +11,8 @@ import { Directory, File, Paths } from "expo-file-system";
 import { BackupError } from "@/data/errors";
 import type { BackupCloud, DriveFile, GoogleAccount } from "@/types";
 
+import { GOOGLE_WEB_CLIENT_ID } from "./supabase-config";
+
 /*
  * Google sign-in and the Drive REST calls behind `BackupCloud` (ported from PassCrate).
  * Sign-in asks only for the app-private Drive folder (appDataFolder): the backup is
@@ -33,7 +35,10 @@ let isConfigured = false;
 /** Safe to call repeatedly; `GoogleSignin.configure` only runs once. */
 function configure(): void {
   if (isConfigured) return;
-  GoogleSignin.configure({ scopes: [DRIVE_APPDATA_SCOPE] });
+  GoogleSignin.configure({
+    scopes: [DRIVE_APPDATA_SCOPE],
+    webClientId: GOOGLE_WEB_CLIENT_ID ?? undefined,
+  });
   isConfigured = true;
 }
 
@@ -54,6 +59,16 @@ async function getAccount(): Promise<GoogleAccount | null> {
   if (cached) return toAccount(cached);
   const response = await GoogleSignin.signInSilently();
   return response.type === "success" ? toAccount(response.data) : null;
+}
+
+async function getIdToken(): Promise<string | null> {
+  if (!GOOGLE_WEB_CLIENT_ID) return null;
+  configure();
+  // Not the cached user: its token may have expired.
+  const response = await GoogleSignin.signInSilently();
+  const idToken = response.type === "success" ? response.data.idToken : null;
+  if (!idToken) throw new Error("Google gave no ID token");
+  return idToken;
 }
 
 async function signIn(): Promise<GoogleAccount | null> {
@@ -212,6 +227,7 @@ async function isOnline(): Promise<boolean> {
 export const googleDriveCloud: BackupCloud = {
   isSignedIn,
   getAccount,
+  getIdToken,
   signIn,
   signOut,
   findBackup,

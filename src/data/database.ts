@@ -1,6 +1,7 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
 import { deleteSetting } from "@/db/mutations/settings.mutations";
 import type {
+  AccountServer,
   BackupCloud,
   BackupFiles,
   BackupNotifier,
@@ -60,6 +61,18 @@ export function setBackupCloud(
 export function getBackupCloud(): BackupCloud {
   if (!backupCloud) throw new Error("Google Drive isn't set up yet");
   return backupCloud;
+}
+
+let accountServer: AccountServer | null = null;
+
+/** The account on the server (Supabase in the app, in memory in tests). */
+export function setAccountServer(server: AccountServer | null): void {
+  accountServer = server;
+}
+
+export function getAccountServer(): AccountServer {
+  if (!accountServer) throw new Error("The account server isn't set up yet");
+  return accountServer;
 }
 
 const SILENT: BackupNotifier = {

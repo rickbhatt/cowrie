@@ -5,6 +5,20 @@ import {
 } from "./supabase";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-config";
 
+const mockStored = new Map<string, string>();
+jest.mock("expo-sqlite/kv-store", () => ({
+  __esModule: true,
+  default: {
+    getItem: async (key: string) => mockStored.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      mockStored.set(key, value);
+    },
+    removeItem: async (key: string) => {
+      mockStored.delete(key);
+    },
+  },
+}));
+
 const WORKER = "https://cowrie-api.example.workers.dev";
 
 describe("supabase config", () => {
@@ -72,6 +86,25 @@ describe("createSupabaseClient with another server URL", () => {
     expect(sockets[0]).toMatch(
       /^wss:\/\/cowrie-api\.example\.workers\.dev\/realtime\/v1\/websocket\?/,
     );
+  });
+
+  it("finds the saved session after a restart, at the new address too", async () => {
+    const session = {
+      access_token: "access",
+      refresh_token: "refresh",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: "me" },
+    };
+    mockStored.set(SUPABASE_STORAGE_KEY, JSON.stringify(session));
+
+    for (const url of [SUPABASE_URL, WORKER]) {
+      const { auth } = createSupabaseClient(url);
+      const { data } = await auth.getSession();
+      await auth.stopAutoRefresh();
+      expect(data.session?.user.id).toBe("me");
+    }
   });
 
   it("keeps the same session key, so a switch doesn't sign anyone out", () => {

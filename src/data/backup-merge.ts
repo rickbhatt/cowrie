@@ -16,6 +16,7 @@ import { getLedger, listOwnedLedgers } from "@/db/queries/ledgers.queries";
 import { previousCycleBefore } from "@/domain/cycles";
 import type { Db, Executor, Ledger, Period, SettingKey } from "@/types";
 
+import { adoptRestoredUser } from "./account";
 import { readPersonalLedger } from "./ledgers";
 import { getSession } from "./session";
 
@@ -40,6 +41,7 @@ import { getSession } from "./session";
  *   always this phone's (which account it backs up to, and when it last did). This phone's
  *   pinned goal is kept if the backup has none pinned.
  * - This phone's user and Personal ledger are left out: their entries have moved.
+ * - While this phone is signed in, the backup's user then becomes the account's user.
  * - The backup's active ledger stays active, or Personal if that one ends up deleted.
  */
 
@@ -271,5 +273,6 @@ export function mergeLiveData(restored: Db, live: Db): void {
       if (OWN_SETTINGS.includes(key) || theirKeys.has(key)) continue;
       settingMutations.setSetting(tx, key, setting.value);
     }
+    adoptRestoredUser(tx, live);
   });
 }

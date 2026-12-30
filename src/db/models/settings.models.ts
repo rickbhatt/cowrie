@@ -26,6 +26,11 @@ export const SETTING_KEYS = {
   backupRestored: "backup_restored",
   /** The Google account backups go to (its email); absent = none connected. */
   googleAccountEmail: "google_account_email",
+  /**
+   * That account's user id on the server, once this phone's data was adopted by it; absent =
+   * no server account. Kept apart from `local_user_id`, which stays after signing out.
+   */
+  accountUserId: "account_user_id",
   /** The backup file in that account's Drive appDataFolder this phone backs up to. */
   driveFileId: "drive_file_id",
   /** When the Drive file was last written (ISO), and its size in bytes. */
@@ -94,11 +99,12 @@ export const cycleCloseToldKey = (ledgerId: string) =>
   `cycle_close_told:${ledgerId}` as const;
 
 /**
- * The Google Drive backup state. It describes this phone, not the data: a backup file never
+ * The Google Drive backup state and the signed-in account. It describes this phone, not the data: a backup file never
  * carries it (it's taken out of the copy), and a restore keeps this phone's.
  */
 export const DRIVE_SETTING_KEYS = [
   SETTING_KEYS.googleAccountEmail,
+  SETTING_KEYS.accountUserId,
   SETTING_KEYS.driveFileId,
   SETTING_KEYS.driveBackupAt,
   SETTING_KEYS.driveBackupSize,

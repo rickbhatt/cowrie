@@ -58,7 +58,12 @@ export {
   useEarliestEntryDate,
   useNeedsFirstCycle,
 } from "./cycles";
-export { setBackupCloud, setBackupFiles, setDatabase } from "./database";
+export {
+  setAccountServer,
+  setBackupCloud,
+  setBackupFiles,
+  setDatabase,
+} from "./database";
 export {
   autoBackupIfDue,
   checkDriveAfterConnect,
