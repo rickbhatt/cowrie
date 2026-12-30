@@ -13,6 +13,11 @@
  * Finished cycles never change. There are never bridge cycles or gaps. Entries belong to a
  * cycle by date only, so moving a boundary moves entries between cycles with no extra work.
  *
+ * A ledger with Cycles off has one period instead, with an optional end date (null =
+ * open-ended). It never repeats: callers don't plan cycles for it (`planMissingCycles`). It
+ * closes on its own once its end passes, and its end can move at any time, also after that
+ * (`changePeriodEnd`). Turning Cycles on carries on from it (`firstCycleFromPeriod`).
+ *
  * Pure functions: callers pass "today" and the month day.
  */
 
@@ -23,6 +28,7 @@ import type {
   CycleRepeat,
   FirstCycle,
   Paise,
+  Period,
   PlannedCycle,
 } from "@/types";
 
@@ -174,7 +180,7 @@ export function nextCycleAfter(
  * before that day. Used to back-fill earlier cycles (dev sample history).
  */
 export function previousCycleBefore(
-  next: CycleRange,
+  next: Pick<CycleRange, "startDate">,
   startDay: number,
 ): CycleRange {
   const endDate = addDays(next.startDate, -1);
@@ -186,8 +192,11 @@ export function cycleLength(cycle: CycleRange): number {
   return daysBetween(cycle.startDate, cycle.endDate) + 1;
 }
 
-export function cycleContains(cycle: CycleRange, date: CalendarDate): boolean {
-  return cycle.startDate <= date && date <= cycle.endDate;
+/** True if a date falls in a cycle or period. An open-ended period has no last day. */
+export function cycleContains(cycle: Period, date: CalendarDate): boolean {
+  return (
+    cycle.startDate <= date && (cycle.endDate === null || date <= cycle.endDate)
+  );
 }
 
 /** The cycle a date falls in, if any. This is how entries are matched to cycles. */
@@ -199,10 +208,13 @@ export function findCycleForDate<T extends CycleRange>(
 }
 
 /** Days elapsed in a cycle as of `today`, counting today (day 1 is the start date). */
-export function daysElapsed(cycle: CycleRange, today: CalendarDate): number {
+export function daysElapsed(cycle: Period, today: CalendarDate): number {
   if (today < cycle.startDate) return 0;
-  if (today > cycle.endDate) return cycleLength(cycle);
-  return daysBetween(cycle.startDate, today) + 1;
+  const { startDate, endDate } = cycle;
+  if (endDate !== null && today > endDate) {
+    return cycleLength({ startDate, endDate });
+  }
+  return daysBetween(startDate, today) + 1;
 }
 
 /** Days left after today (0 on the last day and once the cycle is over). */
@@ -350,5 +362,56 @@ export function changeCycleEnd(
     repeat,
     monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
     endedEarly: false,
+  };
+}
+
+/**
+ * Moves the end of a period (Cycles off), or removes it with null. Any end from its start on
+ * is fine, also once the period is over: an end of today or later reopens it.
+ * Throws a RangeError for an end before the start.
+ */
+export function changePeriodEnd(
+  period: Period,
+  newEnd: CalendarDate | null,
+): Period {
+  if (newEnd !== null && newEnd < period.startDate) {
+    throw new RangeError(
+      `The period can't end before it starts (${newEnd} < ${period.startDate})`,
+    );
+  }
+  return { startDate: period.startDate, endDate: newEnd };
+}
+
+/**
+ * Turning Cycles on: the period becomes the first cycle and the next ones repeat its range,
+ * from the day after it ends (`planMissingCycles` adds those up to today). An open-ended
+ * period has no range to repeat, so it's cut into calendar months from its start. Throws a
+ * RangeError for a period that hasn't started: today must have a cycle.
+ */
+export function firstCycleFromPeriod(
+  period: Period,
+  today: CalendarDate,
+  monthDay: number,
+): FirstCycle {
+  assertCycleStartDay(monthDay);
+  const { startDate, endDate } = period;
+  if (startDate > today) {
+    throw new RangeError(
+      `Cycles can't start before the period does (${startDate} > ${today})`,
+    );
+  }
+  const cycle =
+    endDate === null
+      ? monthFrom(startDate, parseDate(startDate).day)
+      : { startDate, endDate };
+  // An open-ended period repeats from its own start day, whatever the ledger had before.
+  const repeat = cycleRepeat(
+    cycle,
+    endDate === null ? parseDate(startDate).day : monthDay,
+  );
+  return {
+    cycle,
+    repeat,
+    monthDay: repeat.kind === "monthly" ? repeat.monthDay : monthDay,
   };
 }

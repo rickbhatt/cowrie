@@ -111,7 +111,9 @@ export type Projection =
   /** Days 1–3, or a cycle that hasn't started: "Not enough data yet". */
   | { kind: "not-enough-data" }
   /** Finished cycles have actual figures, not a projection. */
-  | { kind: "finished" };
+  | { kind: "finished" }
+  /** A period with no end date (Cycles off): there's nothing to project to. */
+  | { kind: "open-ended" };
 
 // ─── Budget and cycle progress ──────────────────────────────────────────────
 
@@ -126,7 +128,7 @@ export type BudgetStatus =
   | { kind: "on-track"; projectedPaise: Paise }
   /** Running, projected past the budget but not there yet: "Heading to ₹31,200". */
   | { kind: "heading-over"; projectedPaise: Paise }
-  /** Finished within the budget: "Under by ₹2,000". */
+  /** Within the budget, finished or in a period with no end date: "Under by ₹2,000". */
   | { kind: "under"; underPaise: Paise };
 
 export type CycleProgress = {
@@ -227,6 +229,9 @@ export type PickableCategory = { id: string; name: string; color: string };
 // ── domain/cycles ─────────────────────────────────────────────────────────────────────────
 
 export type CycleRange = { startDate: CalendarDate; endDate: CalendarDate };
+
+/** A ledger's one period with Cycles off: its end date is optional (null = open-ended). */
+export type Period = { startDate: CalendarDate; endDate: CalendarDate | null };
 
 /** A cycle row to create: its dates plus the budget carried into it (null = none). */
 export type PlannedCycle = CycleRange & { budgetPaise: Paise | null };
@@ -701,7 +706,7 @@ export type NewCategory = typeof categories.$inferInsert;
 /** A cycle row as stored: an open-ended period (Cycles off) has no end date. */
 export type CycleRow = typeof cycles.$inferSelect;
 
-/** A cycle with an end date, which is what the queries return. */
+/** A cycle with an end date: every repeating cycle, and a period that has one. */
 export type Cycle = CycleRow & CycleRange;
 
 /** `endDate` is spelled out: null only for an open-ended period (Cycles off). */

@@ -12,7 +12,12 @@ import {
   softDeleteGoal,
   updateGoal,
 } from "./mutations/goals.mutations";
-import { getCycle, listCycles } from "./queries/cycles.queries";
+import {
+  getCycle,
+  getLatestPeriod,
+  listCycles,
+  listPeriods,
+} from "./queries/cycles.queries";
 import {
   getCycleOverride,
   listGoalEntries,
@@ -369,7 +374,7 @@ describe("smoke: entries", () => {
 });
 
 describe("open-ended periods", () => {
-  it("are stored without an end date and left out of the cycle queries", async () => {
+  it("are stored without an end date; only the period queries return them", async () => {
     const { db, seed } = await seededDb();
     const id = newId();
     insertCycles(db, [
@@ -386,6 +391,8 @@ describe("open-ended periods", () => {
       endDate: null,
       budgetPaise: 60_000_00,
     });
+    expect(listPeriods(db, seed.ledgerId)).toHaveLength(1);
+    expect(getLatestPeriod(db, seed.ledgerId)?.id).toBe(id);
     expect(listCycles(db, seed.ledgerId)).toEqual([]);
     expect(getCycle(db, id)).toBeUndefined();
   });

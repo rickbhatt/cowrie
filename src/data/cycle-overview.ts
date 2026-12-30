@@ -1,6 +1,7 @@
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
+import { getLedger } from "@/db/queries/ledgers.queries";
 import {
   budgetStatus,
   categoryBreakdown,
@@ -15,7 +16,11 @@ import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
-/** A live cycle by id, or the one containing today when there's no id (or it's gone). */
+/**
+ * A live cycle by id, or the one containing today when there's no id (or it's gone). With
+ * Cycles off it's the ledger's period, also before it starts and after it ends. An open-ended
+ * period isn't returned: the screens still need an end date.
+ */
 export function resolveCycle(
   db: Executor,
   ledgerId: string,
@@ -25,6 +30,10 @@ export function resolveCycle(
   const chosen = cycleId ? cycleQueries.getCycle(db, cycleId) : undefined;
   if (chosen && !chosen.deletedAt && chosen.ledgerId === ledgerId) {
     return chosen;
+  }
+  if (getLedger(db, ledgerId)?.usesCycles === false) {
+    const period = cycleQueries.getLatestPeriod(db, ledgerId);
+    return period && cycleQueries.getCycle(db, period.id);
   }
   return cycleQueries.getCycleForDate(db, ledgerId, today);
 }

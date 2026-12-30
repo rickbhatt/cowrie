@@ -799,3 +799,35 @@ describe("suggestedIncome", () => {
     expect(suggestedIncome([], PREVIOUS)).toBeNull();
   });
 });
+
+describe("open-ended periods (Cycles off, no end date)", () => {
+  const open = { startDate: "2026-12-03", endDate: null };
+
+  it("run from their start and never finish", () => {
+    expect(cycleStatus(open, "2026-12-02")).toBe("upcoming");
+    expect(cycleStatus(open, "2026-12-03")).toBe("running");
+    expect(cycleStatus(open, "2030-01-01")).toBe("running");
+  });
+
+  it("have no projection; the budget still warns once it's passed", () => {
+    const projection = projectSpending(open, "2026-12-20", 40_000);
+    expect(projection).toEqual({ kind: "open-ended" });
+    expect(budgetStatus(50_000, 40_000, projection)).toEqual({
+      kind: "under",
+      underPaise: 10_000,
+    });
+    expect(budgetStatus(50_000, 60_000, projection)).toEqual({
+      kind: "over",
+      overPaise: 10_000,
+    });
+    expect(budgetStatus(null, 40_000, projection)).toEqual({ kind: "none" });
+  });
+
+  it("count every entry from their start", () => {
+    const entries = ["2026-12-02", "2026-12-03", "2027-06-01"].map((date) => ({
+      date,
+      amountPaise: 100,
+    }));
+    expect(sumInRange(entries, open)).toBe(200);
+  });
+});

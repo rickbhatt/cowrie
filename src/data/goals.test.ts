@@ -32,7 +32,8 @@ import {
   usePinnedGoal,
 } from "./goals";
 import { addIncome } from "./incomes";
-import { getActiveLedger, setLedgerSwitches } from "./ledgers";
+import { setLedgerSwitches } from "./ledger-switches";
+import { getActiveLedger } from "./ledgers";
 import { getSession } from "./session";
 import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 

@@ -1,8 +1,9 @@
-import type { CycleRange } from "@/types";
+import type { CycleRange, Period } from "@/types";
 
 import {
   calendarMonthDay,
   changeCycleEnd,
+  changePeriodEnd,
   cycleRepeat,
   cycleContains,
   cycleLength,
@@ -11,6 +12,7 @@ import {
   defaultFirstCycleEnd,
   daysLeft,
   findCycleForDate,
+  firstCycleFromPeriod,
   isCycleStartDate,
   isCycleStartDay,
   naturalCycleFor,
@@ -552,5 +554,107 @@ describe("changeCycleEnd", () => {
     const change = changeCycleEnd(current, "2025-11-21", "2025-11-21", 14);
     expect(change.endedEarly).toBe(false);
     expect(change.next).toEqual(range("2025-11-22", "2025-11-29"));
+  });
+});
+
+describe("periods (Cycles off)", () => {
+  const open: Period = { startDate: "2026-12-03", endDate: null };
+
+  it("an open-ended period contains every day from its start", () => {
+    expect(cycleContains(open, "2026-12-02")).toBe(false);
+    expect(cycleContains(open, "2026-12-03")).toBe(true);
+    expect(cycleContains(open, "2030-01-01")).toBe(true);
+    expect(daysElapsed(open, "2026-12-02")).toBe(0);
+    expect(daysElapsed(open, "2026-12-03")).toBe(1);
+    expect(daysElapsed(open, "2027-01-02")).toBe(31);
+  });
+
+  describe("changePeriodEnd", () => {
+    const trip = range("2026-12-03", "2026-12-09");
+
+    it.each([
+      ["extends", "2026-12-20"],
+      ["trims", "2026-12-05"],
+      ["trims to a single day", "2026-12-03"],
+      ["removes the end", null],
+    ])("%s", (_, end) => {
+      expect(changePeriodEnd(trip, end)).toEqual({
+        startDate: "2026-12-03",
+        endDate: end,
+      });
+    });
+
+    it("sets an end on an open-ended period", () => {
+      expect(changePeriodEnd(open, "2026-12-09")).toEqual(trip);
+    });
+
+    it("refuses an end before the start", () => {
+      expect(() => changePeriodEnd(trip, "2026-12-02")).toThrow(RangeError);
+    });
+  });
+
+  describe("firstCycleFromPeriod", () => {
+    it("repeats a calendar month monthly, from its own day", () => {
+      expect(
+        firstCycleFromPeriod(
+          range("2026-11-14", "2026-12-13"),
+          "2026-12-01",
+          1,
+        ),
+      ).toEqual({
+        cycle: range("2026-11-14", "2026-12-13"),
+        repeat: { kind: "monthly", monthDay: 14 },
+        monthDay: 14,
+      });
+    });
+
+    it("repeats any other range by its days, also once it's over", () => {
+      expect(
+        firstCycleFromPeriod(
+          range("2026-12-03", "2026-12-09"),
+          "2026-12-30",
+          5,
+        ),
+      ).toEqual({
+        cycle: range("2026-12-03", "2026-12-09"),
+        repeat: { kind: "days", days: 7 },
+        monthDay: 5,
+      });
+    });
+
+    it("cuts an open-ended period into calendar months from its start", () => {
+      expect(firstCycleFromPeriod(open, "2027-03-01", 25)).toEqual({
+        cycle: range("2026-12-03", "2027-01-02"),
+        repeat: { kind: "monthly", monthDay: 3 },
+        monthDay: 3,
+      });
+      expect(
+        firstCycleFromPeriod(
+          { startDate: "2027-01-31", endDate: null },
+          "2027-01-31",
+          1,
+        ),
+      ).toMatchObject({
+        cycle: range("2027-01-31", "2027-02-27"),
+        monthDay: 31,
+      });
+      // The ledger's own day doesn't win over the period's start day.
+      expect(
+        firstCycleFromPeriod(
+          { startDate: "2027-02-28", endDate: null },
+          "2027-03-01",
+          31,
+        ),
+      ).toMatchObject({
+        cycle: range("2027-02-28", "2027-03-27"),
+        monthDay: 28,
+      });
+    });
+
+    it("refuses a period that hasn't started", () => {
+      expect(() => firstCycleFromPeriod(open, "2026-12-02", 1)).toThrow(
+        RangeError,
+      );
+    });
   });
 });

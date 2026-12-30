@@ -73,6 +73,20 @@ export function updateGoalPauses(
 }
 
 /**
+ * Pulls the pause that's still on back to a period's new end. With Cycles off on Personal its
+ * period was running when the pause began, so an end moved to before that day must not make
+ * it look like a cycle that had finished by then.
+ */
+export function pauseFromPeriodEnd(
+  pauses: readonly GoalPause[],
+  end: CalendarDate,
+): GoalPause[] {
+  return pauses.map((pause) =>
+    pause.to === null && end < pause.from ? { ...pause, from: end } : pause,
+  );
+}
+
+/**
  * Whether a cycle finished (its end date passed) during a pause. One that had already
  * finished when the pause began, or is still running when it ends, counts as usual.
  */

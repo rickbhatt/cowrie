@@ -39,10 +39,12 @@ export {
 export { getCycleOverview, useCycleOverview } from "./cycle-overview";
 export {
   changeCycleEnd,
+  changePeriodEnd,
   ensureCycles,
   getCycle,
   getCycleForDate,
   getCycleRepeat,
+  getPeriod,
   listCycles,
   needsFirstCycle,
   setCycleBudget,
@@ -127,7 +129,8 @@ export {
   useIncomes,
   useIncomeTotal,
 } from "./incomes";
-export { getActiveLedger, setLedgerSwitches, useActiveLedger } from "./ledgers";
+export { setLedgerSwitches } from "./ledger-switches";
+export { getActiveLedger, useActiveLedger } from "./ledgers";
 export { sendFeedback } from "./feedback";
 export {
   getReviewPromptState,

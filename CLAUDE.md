@@ -68,7 +68,8 @@ the canvas can't be opened, ask for screenshots or exported HTML.
   - The end date stays editable after it has passed, and moving it past today reopens the
     ledger. This is the one exception to "finished cycles are locked".
   - Turning Cycles off makes the current cycle the last one. Turning Cycles on repeats from
-    the period's range.
+    the period's range. A period with no end date is split into calendar months from its start
+    date.
 - Income entries are plain credits with no type; a cycle's income is their sum. With
   Income on and no income yet, income-based metrics show an "Add income" prompt. Never divide
   by zero.

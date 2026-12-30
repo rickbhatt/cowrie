@@ -13,7 +13,7 @@ import * as cycleQueries from "@/db/queries/cycles.queries";
 import { nextGoalSortOrder } from "@/db/queries/goals.queries";
 import { getLedger } from "@/db/queries/ledgers.queries";
 import { previousCycleBefore } from "@/domain/cycles";
-import type { CycleRange, Db, Executor, SettingKey } from "@/types";
+import type { Db, Executor, Period, SettingKey } from "@/types";
 
 import { getSession } from "./session";
 
@@ -98,12 +98,12 @@ function coverEntries(
   from: string,
   to: string,
 ): void {
-  const cycles = cycleQueries.listCycles(tx, to);
+  const cycles = cycleQueries.listPeriods(tx, to);
   if (cycles.length === 0) {
     cycleMutations.insertCycles(
       tx,
       cycleQueries
-        .listCycles(live, from)
+        .listPeriods(live, from)
         .map((cycle) => ({ ...cycle, ledgerId: to })),
     );
     return;
@@ -111,7 +111,7 @@ function coverEntries(
   const earliest = queries.earliestEntryDate(tx, to);
   const ledger = getLedger(tx, to);
   if (!earliest || !ledger) return;
-  let first: CycleRange = cycles[cycles.length - 1];
+  let first: Period = cycles[cycles.length - 1];
   while (earliest < first.startDate) {
     const range = previousCycleBefore(first, ledger.cycleStartDay);
     cycleMutations.insertCycles(tx, [

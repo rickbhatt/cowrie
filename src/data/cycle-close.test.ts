@@ -9,7 +9,8 @@ import { changeCycleEnd } from "./cycles";
 import { addExpense } from "./expenses";
 import { addGoal, markGoalAchieved } from "./goals";
 import { addIncome } from "./incomes";
-import { getActiveLedger, setLedgerSwitches } from "./ledgers";
+import { setLedgerSwitches } from "./ledger-switches";
+import { getActiveLedger } from "./ledgers";
 import { setCycleCloseNotice } from "./settings";
 import { activateOtherLedger, coverCycles, setupData } from "./test-utils";
 

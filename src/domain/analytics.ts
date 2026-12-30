@@ -29,6 +29,7 @@ import type {
   Paise,
   PaymentMethod,
   PaymentMethodShare,
+  Period,
   Projection,
   SummaryDeltas,
   Totals,
@@ -44,18 +45,15 @@ type Amount = { amountPaise: Paise };
 /** Projection starts on this day of the cycle (day 1 is the start date). */
 export const PROJECTION_FROM_DAY = 4;
 
-export function cycleStatus(
-  cycle: CycleRange,
-  today: CalendarDate,
-): CycleStatus {
+export function cycleStatus(cycle: Period, today: CalendarDate): CycleStatus {
   if (today < cycle.startDate) return "upcoming";
-  if (today > cycle.endDate) return "finished";
+  if (cycle.endDate !== null && today > cycle.endDate) return "finished";
   return "running";
 }
 
 export function entriesInRange<T extends Dated>(
   entries: readonly T[],
-  range: CycleRange,
+  range: Period,
 ): T[] {
   return entries.filter((entry) => cycleContains(range, entry.date));
 }
@@ -63,7 +61,7 @@ export function entriesInRange<T extends Dated>(
 /** Total of the entries dated inside `range`. */
 export function sumInRange(
   entries: readonly (Dated & Amount)[],
-  range: CycleRange,
+  range: Period,
 ): Paise {
   let total = 0;
   for (const entry of entries) {
@@ -78,7 +76,7 @@ function ratio(part: number, whole: number): number | null {
 }
 
 export function totalsForRange(
-  range: CycleRange,
+  range: Period,
   expenses: readonly (Dated & Amount)[],
   incomes: readonly (Dated & Amount)[],
 ): Totals {
@@ -157,13 +155,15 @@ export function cycleSummary({
 
 /**
  * Projection = (spent so far ÷ days elapsed) × days in cycle, rounded to the paisa.
- * Current cycle only, from day 4.
+ * Current cycle only, from day 4. A period with no end date has none.
  */
 export function projectSpending(
-  cycle: CycleRange,
+  cycle: Period,
   today: CalendarDate,
   spentPaise: Paise,
 ): Projection {
+  const { startDate, endDate } = cycle;
+  if (endDate === null) return { kind: "open-ended" };
   const status = cycleStatus(cycle, today);
   if (status === "finished") return { kind: "finished" };
   const elapsed = daysElapsed(cycle, today);
@@ -172,7 +172,9 @@ export function projectSpending(
   }
   return {
     kind: "ready",
-    projectedPaise: Math.round((spentPaise * cycleLength(cycle)) / elapsed),
+    projectedPaise: Math.round(
+      (spentPaise * cycleLength({ startDate, endDate })) / elapsed,
+    ),
   };
 }
 
@@ -191,6 +193,7 @@ export function budgetStatus(
   }
   switch (projection.kind) {
     case "finished":
+    case "open-ended":
       return { kind: "under", underPaise: budgetPaise - spentPaise };
     case "not-enough-data":
       return { kind: "not-enough-data" };
@@ -241,7 +244,7 @@ export function suggestedIncome(
  */
 export function categoryBreakdown(
   expenses: readonly AnalyticsExpense[],
-  range: CycleRange,
+  range: Period,
   incomePaise: Paise,
 ): CategoryShare[] {
   const byCategory = new Map<string, { amountPaise: Paise; count: number }>();
@@ -412,7 +415,7 @@ function sortOldestFirst<C extends CycleRange>(cycles: readonly C[]): C[] {
 /** Spending per payment method in a range, largest first. Methods not used are left out. */
 export function paymentMethodSplit(
   expenses: readonly AnalyticsExpense[],
-  range: CycleRange,
+  range: Period,
 ): PaymentMethodShare[] {
   const totals = new Map<PaymentMethod, Paise>();
   let total = 0;
@@ -434,7 +437,7 @@ export function paymentMethodSplit(
 /** The largest expenses in a range, largest first; ties go to the newer one. */
 export function topExpenses<T extends AnalyticsExpense>(
   expenses: readonly T[],
-  range: CycleRange,
+  range: Period,
   limit = 5,
 ): T[] {
   return entriesInRange(expenses, range)

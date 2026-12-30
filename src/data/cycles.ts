@@ -4,21 +4,27 @@ import * as mutations from "@/db/mutations/cycles.mutations";
 import { updateLedger } from "@/db/mutations/ledgers.mutations";
 import { softDelete } from "@/db/mutations/soft-delete";
 import * as queries from "@/db/queries/cycles.queries";
+import { getLedger } from "@/db/queries/ledgers.queries";
 import {
   changeCycleEnd as planEndChange,
+  changePeriodEnd as planPeriodEnd,
   cycleRepeat,
   planFirstCycle,
   planMissingCycles,
 } from "@/domain/cycles";
+import { pauseFromPeriodEnd } from "@/domain/goals";
 import type {
   CalendarDate,
   Cycle,
   CycleEndChange,
   CycleRange,
   CycleRepeat,
+  CycleRow,
   Executor,
   FirstCycle,
+  Ledger,
   Paise,
+  PlannedCycle,
 } from "@/types";
 
 import { getDatabase, write } from "./database";
@@ -28,15 +34,28 @@ import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 import { readDefaultBudget } from "./settings";
 
-/** Inserts the cycles needed to cover `today`. Returns how many were added. */
-function insertMissingCycles(tx: Executor, today: CalendarDate): number {
-  const ledger = readActiveLedger(tx);
-  const planned = planMissingCycles(
-    queries.listCycles(tx, ledger.id),
+/** The cycles a ledger needs to cover `today`. None with Cycles off: a period never repeats. */
+function missingCycles(
+  db: Executor,
+  ledger: Ledger,
+  today: CalendarDate,
+): PlannedCycle[] {
+  if (!ledger.usesCycles) return [];
+  return planMissingCycles(
+    queries.listCycles(db, ledger.id),
     ledger.cycleStartDay,
     today,
-    readDefaultBudget(tx),
+    readDefaultBudget(db),
   );
+}
+
+/** Inserts the cycles a ledger needs to cover `today`. Returns how many were added. */
+export function insertMissingCycles(
+  tx: Executor,
+  ledger: Ledger,
+  today: CalendarDate,
+): number {
+  const planned = missingCycles(tx, ledger, today);
   mutations.insertCycles(
     tx,
     planned.map((cycle) => ({ id: newId(), ledgerId: ledger.id, ...cycle })),
@@ -44,9 +63,24 @@ function insertMissingCycles(tx: Executor, today: CalendarDate): number {
   return planned.length;
 }
 
-function currentCycleIn(tx: Executor, today: CalendarDate): Cycle {
-  insertMissingCycles(tx, today);
-  const cycle = queries.getCycleForDate(tx, getSession(tx).ledgerId, today);
+/** Removes the cycles starting after a date: they exist only if the device clock went back. */
+export function removeCyclesAfter(
+  tx: Executor,
+  ledgerId: string,
+  date: CalendarDate,
+): void {
+  for (const later of queries.listCycles(tx, ledgerId)) {
+    if (later.startDate > date) softDelete(tx, cyclesTable, later.id);
+  }
+}
+
+function currentCycleIn(
+  tx: Executor,
+  ledger: Ledger,
+  today: CalendarDate,
+): Cycle {
+  insertMissingCycles(tx, ledger, today);
+  const cycle = queries.getCycleForDate(tx, ledger.id, today);
   if (!cycle) throw new Error(`No cycle contains ${today}`);
   return cycle;
 }
@@ -55,23 +89,19 @@ function currentCycleIn(tx: Executor, today: CalendarDate): Cycle {
  * Creates cycle rows on demand so that today has one: every cycle the app wasn't opened
  * for. New cycles get the default budget. Called when the app opens and whenever the date
  * changes or the app comes back to the foreground. Does nothing before the first cycle is
- * picked (`startFirstCycle`). Returns how many cycles were added.
+ * picked (`startFirstCycle`), or with Cycles off. Returns how many cycles were added.
  */
 export function ensureCycles(today: CalendarDate): number {
   assertDate(today);
   const db = getDatabase();
   const ledger = readActiveLedger(db);
-  const missing = planMissingCycles(
-    queries.listCycles(db, ledger.id),
-    ledger.cycleStartDay,
-    today,
-  );
-  if (missing.length === 0) return 0;
-  return write(["cycles"], (tx) => insertMissingCycles(tx, today));
+  if (missingCycles(db, ledger, today).length === 0) return 0;
+  return write(["cycles"], (tx) => insertMissingCycles(tx, ledger, today));
 }
 
+/** Whether the ledger has a cycle or a period (an open-ended one counts). */
 function hasCycles(db: Executor): boolean {
-  return queries.listCycles(db, getSession(db).ledgerId).length > 0;
+  return queries.getLatestPeriod(db, getSession(db).ledgerId) !== undefined;
 }
 
 /**
@@ -151,7 +181,8 @@ export function setCycleBudget(
  * the range from before (see `changeCycleEnd` in the cycle engine); in that case it's
  * created now with the default budget. Cycles after the current one shouldn't exist, but if
  * the device clock went back they're removed. Throws a RangeError for an end before
- * yesterday or before the cycle's start. Returns what changed.
+ * yesterday or before the cycle's start, or an Error with Cycles off (`changePeriodEnd`).
+ * Returns what changed.
  */
 export function changeCycleEnd(
   newEnd: CalendarDate,
@@ -161,15 +192,14 @@ export function changeCycleEnd(
   assertDate(today);
   return write(["cycles", "ledgers"], (tx) => {
     const ledger = readActiveLedger(tx);
-    const current = currentCycleIn(tx, today);
+    if (!ledger.usesCycles) {
+      throw new Error("Cycles are off: change the period's end instead");
+    }
+    const current = currentCycleIn(tx, ledger, today);
     const change = planEndChange(current, today, newEnd, ledger.cycleStartDay);
     if (newEnd === current.endDate) return change;
 
-    for (const later of queries.listCycles(tx, ledger.id)) {
-      if (later.startDate > current.startDate) {
-        softDelete(tx, cyclesTable, later.id);
-      }
-    }
+    removeCyclesAfter(tx, ledger.id, current.startDate);
     mutations.updateCycle(tx, current.id, { endDate: newEnd });
     if (change.monthDay !== ledger.cycleStartDay) {
       updateLedger(tx, ledger.id, { cycleStartDay: change.monthDay });
@@ -188,21 +218,60 @@ export function changeCycleEnd(
   });
 }
 
+/** A ledger's period (Cycles off): its latest row. Undefined before it has one. */
+export function getPeriod(ledgerId: string): CycleRow | undefined {
+  return queries.getLatestPeriod(getDatabase(), ledgerId);
+}
+
+/**
+ * Moves the end of a ledger's period (Cycles off only), or removes it with null. It can move
+ * after it has passed too, which reopens the ledger when it's today or later. Throws a
+ * RangeError for an end before the period's start, or an Error with Cycles on.
+ */
+export function changePeriodEnd(
+  ledgerId: string,
+  newEnd: CalendarDate | null,
+): void {
+  if (newEnd !== null) assertDate(newEnd);
+  write(["cycles", "ledgers"], (tx) => {
+    const ledger = getLedger(tx, ledgerId);
+    if (!ledger || ledger.deletedAt)
+      throw new NotFoundError("Ledger", ledgerId);
+    if (ledger.usesCycles) {
+      throw new Error("Cycles are on: change the current cycle's end instead");
+    }
+    const period = queries.getLatestPeriod(tx, ledgerId);
+    if (!period) throw new NotFoundError("Period of ledger", ledgerId);
+    const { endDate } = planPeriodEnd(period, newEnd);
+    if (endDate === period.endDate) return;
+    mutations.updateCycle(tx, period.id, { endDate });
+    if (ledger.isPersonal && endDate !== null) {
+      updateLedger(tx, ledgerId, {
+        goalPauses: pauseFromPeriodEnd(ledger.goalPauses, endDate),
+      });
+    }
+  });
+}
+
 function readCycleRepeat(
   db: Executor,
   today: CalendarDate,
 ): CycleRepeat | undefined {
   const ledger = readActiveLedger(db);
+  if (!ledger.usesCycles) return undefined;
   const current = queries.getCycleForDate(db, ledger.id, today);
   return current ? cycleRepeat(current, ledger.cycleStartDay) : undefined;
 }
 
-/** How the cycle after today's one will repeat it ("Repeats monthly / every 45 days"). */
+/**
+ * How the cycle after today's one will repeat it ("Repeats monthly / every 45 days").
+ * Undefined with Cycles off.
+ */
 export function getCycleRepeat(today: CalendarDate): CycleRepeat | undefined {
   return readCycleRepeat(getDatabase(), today);
 }
 
-/** `getCycleRepeat`, live. Undefined only for a moment on a new day. */
+/** `getCycleRepeat`, live. Undefined with Cycles off, or for a moment on a new day. */
 export function useCycleRepeat(today: CalendarDate): CycleRepeat | undefined {
   return useLiveQuery(
     ["cycles", "ledgers"],

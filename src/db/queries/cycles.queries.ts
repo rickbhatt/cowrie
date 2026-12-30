@@ -5,8 +5,8 @@ import type { Cycle, CycleRow, DeletedOption, Executor } from "@/types";
 import { cycles } from "../models/cycles.models";
 
 /*
- * These return cycles that have an end date. An open-ended period (a ledger with Cycles off
- * and no end date) is left out: the cycle engine and the screens work on closed ranges.
+ * `listPeriods` and `getLatestPeriod` return every row. The others return cycles that have an
+ * end date, leaving out an open-ended period (a ledger with Cycles off and no end date).
  */
 
 const hasEnd = (cycle: CycleRow): cycle is Cycle => cycle.endDate !== null;
@@ -14,12 +14,12 @@ const hasEnd = (cycle: CycleRow): cycle is Cycle => cycle.endDate !== null;
 const withEnd = (cycle: CycleRow | undefined): Cycle | undefined =>
   cycle && hasEnd(cycle) ? cycle : undefined;
 
-/** A ledger's cycles, newest first. */
-export function listCycles(
+/** A ledger's cycles and periods, an open-ended one included, newest first. */
+export function listPeriods(
   db: Executor,
   ledgerId: string,
   { includeDeleted = false }: DeletedOption = {},
-): Cycle[] {
+): CycleRow[] {
   return db
     .select()
     .from(cycles)
@@ -30,8 +30,24 @@ export function listCycles(
       ),
     )
     .orderBy(desc(cycles.startDate))
-    .all()
-    .filter(hasEnd);
+    .all();
+}
+
+/** The live row that starts last: with Cycles off, the ledger's period. */
+export function getLatestPeriod(
+  db: Executor,
+  ledgerId: string,
+): CycleRow | undefined {
+  return listPeriods(db, ledgerId)[0];
+}
+
+/** A ledger's cycles that have an end date, newest first. */
+export function listCycles(
+  db: Executor,
+  ledgerId: string,
+  options?: DeletedOption,
+): Cycle[] {
+  return listPeriods(db, ledgerId, options).filter(hasEnd);
 }
 
 /** One cycle, soft-deleted or not. */
