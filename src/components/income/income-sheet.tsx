@@ -16,7 +16,7 @@ import { TextField } from "@/components/ui/text-input";
 import {
   addIncome,
   updateIncome,
-  useCycles,
+  useEarliestEntryDate,
   useIncome,
   useToday,
 } from "@/data";
@@ -91,7 +91,7 @@ export function IncomeSheet() {
 
   const today = useToday();
   const income = useIncome(editId ?? undefined);
-  const cycles = useCycles();
+  const earliestDate = useEarliestEntryDate();
   const editing = editId !== null;
 
   const [form, setForm] = useState<IncomeForm>(() => blankForm(today, null));
@@ -116,11 +116,10 @@ export function IncomeSheet() {
     }
   }
 
-  const earliestCycleStart = cycles.at(-1)?.startDate;
   const minimumDate =
-    earliestCycleStart && compareDates(form.date, earliestCycleStart) < 0
+    earliestDate && compareDates(form.date, earliestDate) < 0
       ? form.date
-      : earliestCycleStart;
+      : earliestDate;
 
   const canSave = form.amountPaise !== null && form.amountPaise > 0;
   const update = (changes: Partial<IncomeForm>) =>

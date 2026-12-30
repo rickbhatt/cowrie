@@ -12,6 +12,7 @@ import type {
   AnalyticsExpense,
   AnalyticsIncome,
   BudgetStatus,
+  BudgetUse,
   CalendarDate,
   CategoryShare,
   CycleAmount,
@@ -24,6 +25,7 @@ import type {
   DailySpending,
   DailySpendingDay,
   HistoryCycle,
+  HistorySpending,
   HistoryTotals,
   MoneyDelta,
   Paise,
@@ -49,6 +51,11 @@ export function cycleStatus(cycle: Period, today: CalendarDate): CycleStatus {
   if (today < cycle.startDate) return "upcoming";
   if (cycle.endDate !== null && today > cycle.endDate) return "finished";
   return "running";
+}
+
+/** A period's range, or null when it has no end date. */
+function closedRange({ startDate, endDate }: Period): CycleRange | null {
+  return endDate === null ? null : { startDate, endDate };
 }
 
 export function entriesInRange<T extends Dated>(
@@ -138,6 +145,7 @@ export function cycleSummary({
   incomes,
 }: CycleSummaryInput): CycleSummary {
   const totals = totalsForRange(cycle, expenses, incomes);
+  const range = closedRange(cycle);
   const status = cycleStatus(cycle, today);
   const deltas = previous
     ? summaryDeltas(totals, totalsForRange(previous, expenses, incomes))
@@ -145,9 +153,9 @@ export function cycleSummary({
   return {
     ...totals,
     status,
-    daysInCycle: cycleLength(cycle),
+    daysInCycle: range && cycleLength(range),
     daysElapsed: daysElapsed(cycle, today),
-    daysLeft: daysLeft(cycle, today),
+    daysLeft: range && daysLeft(range, today),
     deltas,
     projection: projectSpending(cycle, today, totals.spentPaise),
   };
@@ -204,11 +212,36 @@ export function budgetStatus(
   }
 }
 
-/** The time marker on the Home summary bar and the header's "N days left". */
+/** How much of the budget is used and what's left of it (ledgers with Income off). */
+export function budgetUse(
+  budgetPaise: Paise | null,
+  spentPaise: Paise,
+): BudgetUse {
+  if (budgetPaise === null) return { leftPaise: null, spentOfBudget: null };
+  return {
+    leftPaise: budgetPaise - spentPaise,
+    spentOfBudget: ratio(spentPaise, budgetPaise),
+  };
+}
+
+/**
+ * The time marker on the Home summary bar and the header's "N days left". Null for a period
+ * with no end date.
+ */
 export function cycleProgress(
   cycle: CycleRange,
   today: CalendarDate,
-): CycleProgress {
+): CycleProgress;
+export function cycleProgress(
+  cycle: Period,
+  today: CalendarDate,
+): CycleProgress | null;
+export function cycleProgress(
+  period: Period,
+  today: CalendarDate,
+): CycleProgress | null {
+  const cycle = closedRange(period);
+  if (!cycle) return null;
   const length = cycleLength(cycle);
   const status = cycleStatus(cycle, today);
   if (status === "finished") return { daysLeftWithToday: 0, elapsedShare: 1 };
@@ -320,9 +353,17 @@ export function mostUsedCategories(
   return limit === undefined ? ids : ids.slice(0, limit);
 }
 
-/** One entry per day of the cycle, for the daily bars and the "avg ₹800 a day" line. */
+/** The most days the daily chart fits; a longer period shows its latest `LATEST_DAYS`. */
+export const MAX_CHART_DAYS = 62;
+export const LATEST_DAYS = 30;
+
+/**
+ * One entry per day of the cycle, for the daily bars and the "avg ₹800 a day" line. A period
+ * with no end date runs up to today. One too long to chart gives only its latest days (up to
+ * today); the average still covers all of it.
+ */
 export function dailySpending(
-  cycle: CycleRange,
+  cycle: Period,
   today: CalendarDate,
   expenses: readonly AnalyticsExpense[],
 ): DailySpending {
@@ -335,10 +376,15 @@ export function dailySpending(
     );
     spent += expense.amountPaise;
   }
-  const length = cycleLength(cycle);
+  const { startDate } = cycle;
+  const latest = today < startDate ? startDate : today;
+  const length = cycleLength({ startDate, endDate: cycle.endDate ?? latest });
+  const elapsed = daysElapsed(cycle, today);
+  const tooLong = length > MAX_CHART_DAYS;
+  const end = tooLong ? Math.max(elapsed, LATEST_DAYS) : length;
   const days: DailySpendingDay[] = [];
-  for (let i = 0; i < length; i++) {
-    const date = addDays(cycle.startDate, i);
+  for (let i = tooLong ? end - LATEST_DAYS : 0; i < end; i++) {
+    const date = addDays(startDate, i);
     days.push({
       date,
       day: i + 1,
@@ -347,10 +393,10 @@ export function dailySpending(
       isFuture: date > today,
     });
   }
-  const elapsed = daysElapsed(cycle, today);
   return {
     days,
     averagePaise: elapsed > 0 ? Math.round(spent / elapsed) : null,
+    lastDays: tooLong ? LATEST_DAYS : null,
   };
 }
 
@@ -403,6 +449,20 @@ export function historyTotals(cycles: readonly HistoryCycle[]): HistoryTotals {
     savedPaise,
     incomePaise,
     savingsRate: ratio(savedPaise, incomePaise),
+  };
+}
+
+/** Cycle history's header with Income off: what the finished cycles spent, and the average. */
+export function historySpending(
+  cycles: readonly HistoryCycle[],
+): HistorySpending {
+  const finished = cycles.filter((cycle) => cycle.status === "finished");
+  const spentPaise = finished.reduce((sum, c) => sum + c.spentPaise, 0);
+  return {
+    cycleCount: finished.length,
+    spentPaise,
+    averagePaise:
+      finished.length > 0 ? Math.round(spentPaise / finished.length) : null,
   };
 }
 

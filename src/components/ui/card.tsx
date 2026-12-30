@@ -26,7 +26,7 @@ const cardVariants = cva("", {
     variant: {
       card: "gap-3 rounded-card border-[1.5px] border-ink bg-card p-5",
       list: "rounded-list border-[1.5px] border-ink bg-card py-1",
-      stat: "gap-1.5 rounded-stat border-2 border-ink bg-card p-3.5",
+      stat: "justify-between gap-1.5 rounded-stat border-2 border-ink bg-card p-3.5",
       elevated: "gap-3 rounded-card border-[2.5px] border-ink bg-card p-5",
       hero: "gap-3 rounded-card border-[2.5px] border-hero-line bg-hero-bg p-5",
     },

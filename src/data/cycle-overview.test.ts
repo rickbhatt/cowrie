@@ -38,7 +38,7 @@ describe("getCycleOverview", () => {
     expect(overview.summary.incomePaise).toBe(4_600_000);
     expect(overview.summary.spentPaise).toBe(1_840_000);
     expect(overview.summary.leftPaise).toBe(2_760_000);
-    expect(overview.progress.daysLeftWithToday).toBe(9);
+    expect(overview.progress?.daysLeftWithToday).toBe(9);
     expect(overview.expenses.map((e) => e.amountPaise)).toEqual([
       1_040_000, 800_000,
     ]);

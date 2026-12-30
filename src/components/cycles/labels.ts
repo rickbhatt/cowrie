@@ -18,11 +18,16 @@ export function cyclePickerSubtitle(repeat: CycleRepeat | undefined): string {
   return repeat ? `${cycleRepeatLabel(repeat)} · newest first` : "Newest first";
 }
 
-/** A cycle row's caption: "Spent ₹18,400 · 40% of income", or "· No income" without any. */
+/**
+ * A cycle row's caption: "Spent ₹18,400 · 40% of income", or "· No income" without any. Just
+ * "Spent ₹18,400" for a ledger with Income off.
+ */
 export function cycleSpentCaption(
   spentPaise: Paise,
   spentOfIncome: number | null,
+  tracksIncome = true,
 ): string {
+  if (!tracksIncome) return `Spent ${money(spentPaise)}`;
   const share =
     spentOfIncome === null
       ? "No income"
@@ -64,8 +69,14 @@ export function historyRateBadge(item: {
   };
 }
 
-/** The second stat's label: "Saved, 5 cycles", "Saved, 1 cycle", or "Saved" with none. */
-export function historySavedLabel(cycleCount: number): string {
-  if (cycleCount === 0) return "Saved";
-  return `Saved, ${cycleCount} ${cycleCount === 1 ? "cycle" : "cycles"}`;
+/**
+ * The second stat's label: "Saved, 5 cycles", "Saved, 1 cycle", or "Saved" with none; "Spent, 5
+ * cycles" with Income off.
+ */
+export function historyTotalLabel(
+  what: "Saved" | "Spent",
+  cycleCount: number,
+): string {
+  if (cycleCount === 0) return what;
+  return `${what}, ${cycleCount} ${cycleCount === 1 ? "cycle" : "cycles"}`;
 }

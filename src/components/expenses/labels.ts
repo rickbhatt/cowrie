@@ -63,18 +63,24 @@ export function amountChipLabel(
   return "Amount";
 }
 
-/** Under "Nothing spent this cycle". */
+/** Under "Nothing spent this cycle" (or "yet", with Cycles off; `end` can be null then). */
 export function emptyListDescription(
   start: CalendarDate,
-  end: CalendarDate,
+  end: CalendarDate | null,
 ): string {
+  if (end === null) {
+    return `Expenses you add from ${formatDayMonth(start)} on will show up here, grouped by day.`;
+  }
   return `Expenses you add between ${formatDayMonth(start)} and ${formatDayMonth(end)} will show up here, grouped by day.`;
 }
 
 /** The delete confirmation: "Swiggy order · ₹420 on Sun, 15 Nov will be removed from this cycle." */
-export function deleteExpenseDescription(expense: ListedExpense): string {
+export function deleteExpenseDescription(
+  expense: ListedExpense,
+  usesCycles = true,
+): string {
   const { title } = expenseRowText(expense);
-  return `${title} · ${formatINR(expense.amountPaise)} on ${formatWeekdayDayMonth(expense.date)} will be removed from this cycle.`;
+  return `${title} · ${formatINR(expense.amountPaise)} on ${formatWeekdayDayMonth(expense.date)} will be removed from this ${usesCycles ? "cycle" : "ledger"}.`;
 }
 
 function expensesNoun(count: number): string {
@@ -95,8 +101,9 @@ export function deleteExpensesTitle(count: number): string {
 export function deleteExpensesDescription(
   count: number,
   totalPaise: Paise,
+  usesCycles = true,
 ): string {
-  return `${expensesNoun(count)} totalling ${formatINR(totalPaise)} will be removed from this cycle.`;
+  return `${expensesNoun(count)} totalling ${formatINR(totalPaise)} will be removed from this ${usesCycles ? "cycle" : "ledger"}.`;
 }
 
 /** The snackbar after a bulk delete: "3 expenses deleted", "Expense deleted". */

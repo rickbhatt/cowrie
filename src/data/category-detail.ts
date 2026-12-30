@@ -1,5 +1,4 @@
 import * as categoryQueries from "@/db/queries/categories.queries";
-import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
 import {
@@ -8,11 +7,10 @@ import {
   moneyDelta,
   sumInRange,
 } from "@/domain/analytics";
-import { addDays } from "@/domain/dates";
 import type { CalendarDate, CategoryDetail, Executor } from "@/types";
 
 import { TREND_CYCLES } from "./cycle-insights";
-import { resolveCycle } from "./cycle-overview";
+import { cyclesUpTo, previousCycle, resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
@@ -28,27 +26,22 @@ function readCategoryDetail(
   today: CalendarDate,
 ): CategoryDetail | null | undefined {
   const { ledgerId } = getSession(db);
-  const cycle = resolveCycle(db, ledgerId, cycleId, today);
+  const cycle = resolveCycle(db, cycleId, today);
   if (!cycle) return undefined;
   // A soft-deleted category still opens: its past expenses keep its name.
   const category = categoryQueries.getCategory(db, categoryId);
   if (!category || category.ledgerId !== ledgerId) return null;
 
-  const previous =
-    cycleQueries.getCycleEndingOn(db, ledgerId, addDays(cycle.startDate, -1)) ??
-    null;
-  const trendCycles = cycleQueries
-    .listCycles(db, ledgerId)
-    .filter((c) => c.startDate <= cycle.startDate)
-    .slice(0, TREND_CYCLES);
+  const previous = previousCycle(db, cycle);
+  const trendCycles = cyclesUpTo(db, cycle, TREND_CYCLES);
   const from = trendCycles.at(-1)?.startDate ?? cycle.startDate;
 
   const inCategory = expenseQueries.listExpenses(db, ledgerId, {
     from,
-    to: cycle.endDate,
+    to: cycle.endDate ?? undefined,
     categoryId,
   });
-  const range = { from: cycle.startDate, to: cycle.endDate };
+  const range = { from: cycle.startDate, to: cycle.endDate ?? undefined };
   const spentPaise = expenseQueries.sumExpenses(db, ledgerId, range);
   const incomePaise = incomeQueries.sumIncomes(db, ledgerId, range);
   const expenses = inCategory.filter((e) => e.date >= cycle.startDate);
@@ -90,7 +83,7 @@ export function useCategoryDetail(
   today: CalendarDate,
 ): CategoryDetail | null | undefined {
   return useLiveQuery(
-    ["cycles", "expenses", "incomes", "categories", "settings"],
+    ["ledgers", "cycles", "expenses", "incomes", "categories", "settings"],
     (db) => readCategoryDetail(db, categoryId, cycleId, today),
     [categoryId, cycleId ?? null, today],
   );

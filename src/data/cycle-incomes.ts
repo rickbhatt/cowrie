@@ -12,11 +12,14 @@ function readCycleIncomes(
   today: CalendarDate,
 ): CycleIncomes | undefined {
   const { ledgerId } = getSession(db);
-  const cycle = resolveCycle(db, ledgerId, cycleId, today);
+  const cycle = resolveCycle(db, cycleId, today);
   if (!cycle) return undefined;
   // The query lists newest first; the Income list reads in the order the money came in.
   const incomes = incomeQueries
-    .listIncomes(db, ledgerId, { from: cycle.startDate, to: cycle.endDate })
+    .listIncomes(db, ledgerId, {
+      from: cycle.startDate,
+      to: cycle.endDate ?? undefined,
+    })
     .reverse();
   const totalPaise = incomes.reduce((sum, i) => sum + i.amountPaise, 0);
   return { cycle, incomes, totalPaise };
@@ -40,7 +43,7 @@ export function useCycleIncomes(
   today: CalendarDate,
 ): CycleIncomes | undefined {
   return useLiveQuery(
-    ["cycles", "incomes", "settings"],
+    ["ledgers", "cycles", "incomes", "settings"],
     (db) => readCycleIncomes(db, cycleId, today),
     [cycleId ?? null, today],
   );

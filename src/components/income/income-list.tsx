@@ -42,17 +42,24 @@ export function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** "Total income this cycle" over the total (no Salary/Additional split: income has no type). */
-export function IncomeTotalCard({ totalPaise }: { totalPaise: number }) {
+/** "Total income this cycle" ("Total income" with Cycles off) over the total (no Salary/Additional split: income has no type). */
+export function IncomeTotalCard({
+  totalPaise,
+  usesCycles,
+}: {
+  totalPaise: number;
+  usesCycles: boolean;
+}) {
+  const label = usesCycles ? "Total income this cycle" : "Total income";
   const total = money(totalPaise);
   return (
     <Card
       accessible
-      accessibilityLabel={`Total income this cycle, ${total}`}
+      accessibilityLabel={`${label}, ${total}`}
       className="gap-2 py-[22px]"
     >
       <Text className="text-sm font-bold text-muted-foreground">
-        Total income this cycle
+        {label}
       </Text>
       <Text
         variant="amountXl"
@@ -115,7 +122,13 @@ export function IncomeEntries({ incomes }: { incomes: Income[] }) {
 }
 
 /** Income · Empty: a tilted wallet card, "No income added" and a line on why it matters. */
-export function IncomeEmpty({ finished }: { finished: boolean }) {
+export function IncomeEmpty({
+  finished,
+  usesCycles,
+}: {
+  finished: boolean;
+  usesCycles: boolean;
+}) {
   return (
     <View className="flex-1 items-center justify-center gap-3.5 px-4">
       <View className="h-24 w-28" aria-hidden>
@@ -131,7 +144,7 @@ export function IncomeEmpty({ finished }: { finished: boolean }) {
         No income added
       </Text>
       <Text className="text-center text-[15px] leading-[22px] text-muted-foreground">
-        {emptyIncomeDescription(finished)}
+        {emptyIncomeDescription(finished, usesCycles)}
       </Text>
     </View>
   );

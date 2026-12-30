@@ -4,6 +4,7 @@
  */
 import { money } from "@/components/home/labels";
 import { cycleRepeatLabel } from "@/components/cycles/labels";
+import { periodLabel } from "@/components/ledgers/labels";
 import {
   formatDateRange,
   formatClockTime,
@@ -13,10 +14,11 @@ import {
 } from "@/domain/dates";
 import type {
   DriveBackupState,
-  CalendarDate,
   CycleEndChange,
   CycleRepeat,
+  LedgerView,
   Paise,
+  Period,
   ThemePreference,
 } from "@/types";
 
@@ -25,12 +27,9 @@ export function budgetValue(budgetPaise: Paise | null): string {
   return budgetPaise === null ? "Not set" : money(budgetPaise);
 }
 
-/** The label over this cycle's rows: "This cycle · 25 Oct – 24 Nov". */
-export function thisCycleLabel(cycle: {
-  startDate: CalendarDate;
-  endDate: CalendarDate;
-}): string {
-  return `This cycle · ${formatDateRange(cycle.startDate, cycle.endDate)}`;
+/** The label over this cycle's rows: "This cycle · 25 Oct – 24 Nov"; with Cycles off, the dates. */
+export function thisCycleLabel(cycle: Period, usesCycles = true): string {
+  return usesCycles ? `This cycle · ${periodLabel(cycle)}` : periodLabel(cycle);
 }
 
 /** The About row's value: "v1.0.0". */
@@ -40,11 +39,11 @@ export function versionLabel(version: string | undefined): string {
 
 /** The Cycle row's caption: "25 Oct – 24 Nov · Repeats monthly". */
 export function cycleRowCaption(
-  cycle: { startDate: CalendarDate; endDate: CalendarDate } | undefined,
+  cycle: Period | undefined,
   repeat: CycleRepeat | undefined,
 ): string {
   return [
-    cycle ? formatDateRange(cycle.startDate, cycle.endDate) : null,
+    cycle ? periodLabel(cycle) : null,
     repeat ? cycleRepeatLabel(repeat) : null,
   ]
     .filter(Boolean)
@@ -58,14 +57,32 @@ export function repeatValue(repeat: CycleRepeat): string {
     : `Every ${repeat.days} ${repeat.days === 1 ? "day" : "days"}`;
 }
 
+type Tracks = Pick<LedgerView, "tracksIncome" | "tracksBudget">;
+const TRACKS_BOTH: Tracks = { tracksIncome: true, tracksBudget: true };
+
+/** The Income & budget row and screen: named after what the ledger tracks; null with both off. */
+export function incomeBudgetTitle({
+  tracksIncome,
+  tracksBudget,
+}: Tracks): string | null {
+  if (tracksIncome) return tracksBudget ? "Income & budget" : "Income";
+  return tracksBudget ? "Budget" : null;
+}
+
 /** The Income & budget row's caption: "Income ₹46,000 · Budget ₹30,000" (this cycle). */
 export function incomeBudgetRowCaption(
   incomePaise: Paise,
   budgetPaise: Paise | null,
+  { tracksIncome, tracksBudget }: Tracks = TRACKS_BOTH,
 ): string {
   const budget =
     budgetPaise === null ? "No budget" : `Budget ${money(budgetPaise)}`;
-  return `Income ${money(incomePaise)} · ${budget}`;
+  return [
+    tracksIncome ? `Income ${money(incomePaise)}` : null,
+    tracksBudget ? budget : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The Categories row's caption: "9 categories", "9 categories · 2 hidden". */

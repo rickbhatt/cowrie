@@ -10,13 +10,13 @@ import { DailySpendingChart } from "@/components/insights/daily-spending-chart";
 import { InsightsSummary } from "@/components/insights/insights-summary";
 import { PaymentSplit } from "@/components/insights/payment-split";
 import { TopExpenses } from "@/components/insights/top-expenses";
+import { periodLabel } from "@/components/ledgers/labels";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useScrollReveal } from "@/components/ui/scroll-reveal";
 import { Text } from "@/components/ui/text";
-import { useCycleInsights, useToday } from "@/data";
-import { formatDateRange } from "@/domain/dates";
+import { useCycleInsights, useLedgerView, useToday } from "@/data";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -31,6 +31,7 @@ export default function Insights() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const insights = useCycleInsights(selectedCycleId, today);
+  const view = useLedgerView();
   // The donut and trend sit below the fold: they sweep / draw when scrolled into view (the
   // tab bar covers the bottom), again on each visit to the tab and for each cycle.
   const focused = useIsFocused();
@@ -52,6 +53,7 @@ export default function Insights() {
 
   const { cycle, summary } = insights;
   const finished = summary.status === "finished";
+  const hasCycles = view.period === "cycles";
   const addIncome = finished ? undefined : () => openAddIncome();
 
   return (
@@ -72,13 +74,14 @@ export default function Insights() {
             Insights
           </Text>
           <CycleSwitcher
-            dates={formatDateRange(cycle.startDate, cycle.endDate)}
-            onPress={openCyclePicker}
+            dates={periodLabel(cycle)}
+            onPress={hasCycles ? openCyclePicker : undefined}
           />
         </View>
 
         <InsightsSummary
           insights={insights}
+          view={view}
           onAddIncome={() => openAddIncome()}
           onGoalsPress={() => router.navigate("/goals")}
         />
@@ -97,6 +100,7 @@ export default function Insights() {
                 categories={insights.categories}
                 spentPaise={summary.spentPaise}
                 incomePaise={summary.incomePaise}
+                bases={view.insights.categoryBases}
                 onAddIncome={addIncome}
                 onCategoryPress={(id) =>
                   router.navigate({ pathname: "/category/[id]", params: { id } })
@@ -109,20 +113,22 @@ export default function Insights() {
             {/* Sized to its content: EmptyState's flex-1 collapses to 0 inside a card in a ScrollView. */}
             <EmptyState
               className="flex-none"
-              title="Nothing spent this cycle"
-              description="Charts and breakdowns appear once this cycle has expenses."
+              title={hasCycles ? "Nothing spent this cycle" : "Nothing spent yet"}
+              description={`Charts and breakdowns appear once ${hasCycles ? "this cycle" : "this ledger"} has expenses.`}
               actionLabel={finished ? undefined : "Add expense"}
               onAction={openAddExpense}
             />
           </Card>
         )}
 
-        {insights.trend.length > 1 ? (
+        {view.insights.sections.includes("trend") &&
+        insights.trend.length > 1 ? (
           <View onLayout={reveal.track("trend")}>
             <CycleTrendChart
               play={reveal.seen("trend")}
               playKey={playKey}
               points={insights.trend}
+              showsIncome={view.insights.trendShowsIncome}
               onViewAll={() => router.navigate("/cycles")}
             />
           </View>

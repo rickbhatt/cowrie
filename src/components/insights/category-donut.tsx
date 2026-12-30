@@ -10,12 +10,12 @@ import { Text } from "@/components/ui/text";
 import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
 import { useTween } from "@/lib/use-tween";
 import { categoryColor, ICONS, useColorScheme, useThemeColors } from "@/theme";
-import type { CategorySpending, Paise } from "@/types";
+import type { CategorySpending, LedgerView, Paise } from "@/types";
 
 import { donutSegments, mixSegments, sweptLength } from "./chart-math";
 import { InsightsSection } from "./section";
 
-type Basis = "spend" | "income";
+type Basis = LedgerView["insights"]["categoryBases"][number];
 
 const BASIS_OPTIONS = [
   { value: "spend", label: "% of spending" },
@@ -35,12 +35,13 @@ const SWITCH_MS = 400;
 /**
  * "By category": a donut of the cycle's spending per category with a legend, as a share of
  * spending or of income. Without income, "% of income" shows "—" and (while the cycle runs)
- * an "Add income" button.
+ * an "Add income" button. With a single basis (Income off) there's no toggle.
  */
 export function CategoryDonut({
   categories,
   spentPaise,
   incomePaise,
+  bases,
   onAddIncome,
   onCategoryPress,
   play = true,
@@ -49,6 +50,8 @@ export function CategoryDonut({
   categories: readonly CategorySpending[];
   spentPaise: Paise;
   incomePaise: Paise;
+  /** What the donut can be a share of, from the ledger's view. */
+  bases: readonly Basis[];
   /** Omit for a finished cycle. */
   onAddIncome?: () => void;
   /** Opens the category drill-down. */
@@ -61,7 +64,7 @@ export function CategoryDonut({
   const [basis, setBasis] = useState<Basis>("spend");
   const scheme = useColorScheme();
   const colors = useThemeColors();
-  const ofIncome = basis === "income";
+  const ofIncome = basis === "income" && bases.includes("income");
   const hasIncome = incomePaise > 0;
 
   // Canvas: the donut sweeps clockwise when it appears, and the % toggle animates the arc
@@ -94,12 +97,14 @@ export function CategoryDonut({
 
   return (
     <InsightsSection title="By category">
-      <SegmentedControl
-        options={BASIS_OPTIONS}
-        value={basis}
-        onChange={setBasis}
-        accessibilityLabel="Donut basis"
-      />
+      {bases.length > 1 ? (
+        <SegmentedControl
+          options={BASIS_OPTIONS}
+          value={basis}
+          onChange={setBasis}
+          accessibilityLabel="Donut basis"
+        />
+      ) : null}
       <View
         accessible
         accessibilityRole="image"

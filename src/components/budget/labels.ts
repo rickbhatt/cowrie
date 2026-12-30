@@ -36,5 +36,9 @@ export function budgetSavedMessage(amountPaise: Paise | null): string {
   return amountPaise === null ? "Budget removed" : "Budget saved";
 }
 
-export const BUDGET_HELPER =
-  "A budget is a soft ceiling. It only warns you as you get close; Insights always measure spending against income.";
+/** The note under the sheet. Insights measure against income only when the ledger tracks it. */
+export function budgetHelper(tracksIncome: boolean): string {
+  return tracksIncome
+    ? "A budget is a soft ceiling. It only warns you as you get close; Insights always measure spending against income."
+    : "A budget is a soft ceiling. It only warns you as you get close.";
+}

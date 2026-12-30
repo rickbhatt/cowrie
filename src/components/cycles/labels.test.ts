@@ -3,7 +3,7 @@ import {
   cycleRepeatLabel,
   cycleSpentCaption,
   historyRateBadge,
-  historySavedLabel,
+  historyTotalLabel,
   savingsTone,
 } from "./labels";
 
@@ -124,12 +124,17 @@ describe("savingsTone", () => {
   });
 });
 
-describe("historySavedLabel", () => {
+describe("historyTotalLabel", () => {
   it.each([
     [5, "Saved, 5 cycles"],
     [1, "Saved, 1 cycle"],
     [0, "Saved"],
   ])("%i → %s", (count, label) => {
-    expect(historySavedLabel(count)).toBe(label);
+    expect(historyTotalLabel("Saved", count)).toBe(label);
   });
+});
+
+it("names spending instead with Income off", () => {
+  expect(historyTotalLabel("Spent", 2)).toBe("Spent, 2 cycles");
+  expect(cycleSpentCaption(1_840_000, null, false)).toBe("Spent ₹18,400");
 });

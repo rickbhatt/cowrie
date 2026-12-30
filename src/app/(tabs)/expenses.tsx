@@ -18,13 +18,18 @@ import {
   SelectModeHeader,
 } from "@/components/expenses/selection";
 import { money } from "@/components/home/labels";
+import { periodLabel } from "@/components/ledgers/labels";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-input";
-import { useCategories, useCycleExpenses, useToday } from "@/data";
+import {
+  useCategories,
+  useCycleExpenses,
+  useLedgerView,
+  useToday,
+} from "@/data";
 import { cycleStatus } from "@/domain/analytics";
-import { formatDateRange } from "@/domain/dates";
 import {
   filterExpenses,
   groupByDay,
@@ -57,6 +62,7 @@ export default function Expenses() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const data = useCycleExpenses(selectedCycleId, today);
+  const usesCycles = useLedgerView().period === "cycles";
   // Deleted ones too, so expenses in a since-deleted category can still be filtered.
   const allCategories = useCategories({ includeDeleted: true });
   const search = useExpenseFiltersStore((s) => s.search);
@@ -91,7 +97,6 @@ export default function Expenses() {
   if (!data) return <View className="flex-1 bg-background" />;
 
   const { cycle } = data;
-  const dates = formatDateRange(cycle.startDate, cycle.endDate);
   const groups = groupByDay(shown);
   const narrowed = search.trim() !== "" || hasFilters(filters);
 
@@ -114,7 +119,10 @@ export default function Expenses() {
       ) : (
         <View className="min-h-[52px] flex-row items-center justify-between">
           <Text variant="title">Expenses</Text>
-          <CycleSwitcher dates={dates} onPress={openCyclePicker} />
+          <CycleSwitcher
+            dates={periodLabel(cycle)}
+            onPress={usesCycles ? openCyclePicker : undefined}
+          />
         </View>
       )}
       <TextField
@@ -166,7 +174,7 @@ export default function Expenses() {
   const empty =
     expenses.length === 0 ? (
       <EmptyState
-        title="Nothing spent this cycle"
+        title={usesCycles ? "Nothing spent this cycle" : "Nothing spent yet"}
         description={emptyListDescription(cycle.startDate, cycle.endDate)}
         actionLabel={
           cycleStatus(cycle, today) === "finished" ? undefined : "Add expense"
@@ -177,7 +185,7 @@ export default function Expenses() {
       <EmptyState
         icon={ICONS.search}
         title="No matching expenses"
-        description="Nothing in this cycle matches your search and filters."
+        description={`Nothing in this ${usesCycles ? "cycle" : "ledger"} matches your search and filters.`}
         actionLabel="Clear search and filters"
         actionIcon={null}
         onAction={clearAll}

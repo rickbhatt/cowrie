@@ -5,26 +5,42 @@ import { toCalendarDate } from "@/domain/dates";
 import { buildCycleReport } from "@/domain/report";
 import type { CalendarDate, CycleReportData, Executor } from "@/types";
 
+import { asOfToday } from "./cycle-list";
 import { getDatabase } from "./database";
 import { NotFoundError } from "./errors";
+import { readActiveLedger, readLedgerView } from "./ledgers";
 import { useLiveQuery } from "./live-query";
-import { getSession } from "./session";
 
 function readReport(
   db: Executor,
   cycleId: string,
   today: CalendarDate,
 ): CycleReportData {
-  const { ledgerId } = getSession(db);
-  const cycle = cycleQueries.getCycle(db, cycleId);
-  if (!cycle || cycle.deletedAt || cycle.ledgerId !== ledgerId) {
-    throw new NotFoundError("Cycle", cycleId);
-  }
+  const { id: ledgerId } = readActiveLedger(db);
+  const view = readLedgerView(db);
+  const row = cycleQueries
+    .listPeriods(db, ledgerId)
+    .find((period) => period.id === cycleId);
+  if (!row) throw new NotFoundError("Cycle", cycleId);
+  // What the ledger doesn't track stays out of the PDF, as it does on screen.
+  const cycle = {
+    ...asOfToday(row, today),
+    budgetPaise: view.tracksBudget ? row.budgetPaise : null,
+  };
 
   const range = { from: cycle.startDate, to: cycle.endDate };
   const expenses = expenseQueries.listExpenses(db, ledgerId, range);
-  const incomes = incomeQueries.listIncomes(db, ledgerId, range);
-  const report = buildCycleReport({ cycle, today, expenses, incomes });
+  const incomes = view.tracksIncome
+    ? incomeQueries.listIncomes(db, ledgerId, range)
+    : [];
+  const report = buildCycleReport({
+    cycle,
+    period: view.period,
+    tracksIncome: view.tracksIncome,
+    today,
+    expenses,
+    incomes,
+  });
   const categoryById = new Map(expenses.map((e) => [e.categoryId, e.category]));
 
   return {
@@ -58,7 +74,7 @@ export function useCycleReport(
   today: CalendarDate,
 ): CycleReportData | undefined {
   return useLiveQuery(
-    ["cycles", "expenses", "incomes", "categories", "settings"],
+    ["ledgers", "cycles", "expenses", "incomes", "categories", "settings"],
     (db) => {
       if (!cycleId) return undefined;
       try {

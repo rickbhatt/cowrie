@@ -37,7 +37,7 @@ import {
   updateExpense,
   useCategories,
   useCategoryExpenseCount,
-  useCycles,
+  useEarliestEntryDate,
   useExpense,
   useRecentCategoryIds,
   useToday,
@@ -277,7 +277,7 @@ export function ExpenseSheet() {
   const expense = useExpense(editId ?? undefined);
   const allCategories = useCategories();
   const recentIds = useRecentCategoryIds(RECENT_LOOKUP);
-  const cycles = useCycles();
+  const earliestDate = useEarliestEntryDate();
   const editing = editId !== null;
 
   const [form, setForm] = useState<ExpenseForm>(() => blankForm(today));
@@ -348,11 +348,10 @@ export function ExpenseSheet() {
     }
   };
 
-  const earliestCycleStart = cycles.at(-1)?.startDate;
   const minimumDate =
-    earliestCycleStart && compareDates(form.date, earliestCycleStart) < 0
+    earliestDate && compareDates(form.date, earliestDate) < 0
       ? form.date
-      : earliestCycleStart;
+      : earliestDate;
 
   const canSave =
     form.amountPaise !== null &&

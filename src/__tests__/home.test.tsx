@@ -413,14 +413,16 @@ describe("Home's ledger switcher", () => {
     expect(useExpenseFiltersStore.getState().search).toBe("");
     // Without cycles there's no cycle to pick.
     expect(screen.queryByRole("button", { name: /^Switch cycle/ })).toBeNull();
-    expect(screen.getByLabelText("14 Nov – 20 Nov, 5 days left")).toBeTruthy();
+    expect(
+      screen.getByLabelText("14 Nov – 20 Nov, Ends in 4 days"),
+    ).toBeTruthy();
   });
 
   it("keeps the way back on a ledger with no end date", async () => {
     await setup();
     setActiveLedger(trip({ endDate: null }), TODAY);
     await renderHome();
-    expect(screen.getByLabelText("From 14 Nov")).toBeOnTheScreen();
+    expect(screen.getByLabelText("From 14 Nov, No end date")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("radio", { name: /^Personal/ }));
     expect(getActiveLedger().name).toBe("Personal");
     expect(screen.getByText("9 days left")).toBeOnTheScreen();

@@ -12,11 +12,11 @@ function readCycleExpenses(
   today: CalendarDate,
 ): CycleExpenses | undefined {
   const { ledgerId } = getSession(db);
-  const cycle = resolveCycle(db, ledgerId, cycleId, today);
+  const cycle = resolveCycle(db, cycleId, today);
   if (!cycle) return undefined;
   const expenses = expenseQueries.listExpenses(db, ledgerId, {
     from: cycle.startDate,
-    to: cycle.endDate,
+    to: cycle.endDate ?? undefined,
   });
   return { cycle, expenses };
 }
@@ -39,7 +39,7 @@ export function useCycleExpenses(
   today: CalendarDate,
 ): CycleExpenses | undefined {
   return useLiveQuery(
-    ["cycles", "expenses", "categories", "settings"],
+    ["ledgers", "cycles", "expenses", "categories", "settings"],
     (db) => readCycleExpenses(db, cycleId, today),
     [cycleId ?? null, today],
   );

@@ -84,18 +84,19 @@ export type SummaryDeltas = {
 
 export type CycleSummary = Totals & {
   status: CycleStatus;
-  daysInCycle: number;
+  /** Null for a period with no end date. */
+  daysInCycle: number | null;
   /** Days so far, counting today. */
   daysElapsed: number;
-  /** Days left after today. */
-  daysLeft: number;
+  /** Days left after today; null for a period with no end date. */
+  daysLeft: number | null;
   /** Against the previous cycle's totals; null when there's no previous cycle. */
   deltas: SummaryDeltas | null;
   projection: Projection;
 };
 
 export type CycleSummaryInput = {
-  cycle: CycleRange;
+  cycle: Period;
   /** The cycle right before it, if any. */
   previous?: CycleRange | null;
   today: CalendarDate;
@@ -130,6 +131,14 @@ export type BudgetStatus =
   | { kind: "heading-over"; projectedPaise: Paise }
   /** Within the budget, finished or in a period with no end date: "Under by ₹2,000". */
   | { kind: "under"; underPaise: Paise };
+
+/** How much of a budget is used. Both null without a budget. */
+export type BudgetUse = {
+  /** Budget minus spending (negative once over). */
+  leftPaise: Paise | null;
+  /** Spending ÷ budget ("Spent of budget"). */
+  spentOfBudget: number | null;
+};
 
 export type CycleProgress = {
   /** Days left counting today ("9 days left"); 0 once the cycle is over. */
@@ -175,6 +184,8 @@ export type DailySpending = {
   days: DailySpendingDay[];
   /** Spent so far ÷ days elapsed, rounded; null before the cycle starts. */
   averagePaise: Paise | null;
+  /** Set when `days` holds only the latest this many days: the period is too long to chart. */
+  lastDays: number | null;
 };
 
 // ─── Cycle trend and history ────────────────────────────────────────────────
@@ -197,6 +208,14 @@ export type HistoryTotals = {
   incomePaise: Paise;
   /** Saved ÷ income across those cycles; null when there are none. */
   savingsRate: number | null;
+};
+
+/** What was spent across the finished cycles (history with Income off). */
+export type HistorySpending = {
+  cycleCount: number;
+  spentPaise: Paise;
+  /** Rounded to the paisa; null with no finished cycle. */
+  averagePaise: Paise | null;
 };
 
 /** One cycle's status and totals, as the history lists them. */
@@ -537,6 +556,10 @@ export type BuildCycleReportInput<
   I extends ReportEntry,
 > = {
   cycle: C;
+  /** The ledger's kind of period (default "cycles"); "open-ended" ends on `cycle.endDate` only here. */
+  period?: LedgerView["period"];
+  /** Whether the ledger tracks income (default true). */
+  tracksIncome?: boolean;
   today: CalendarDate;
   expenses: readonly E[];
   incomes: readonly I[];
@@ -544,6 +567,10 @@ export type BuildCycleReportInput<
 
 /** The report's summary block. */
 export type ReportSummary = {
+  /** Whether the dates are a cycle, a ledger's one period, or a period with no end so far. */
+  period: LedgerView["period"];
+  /** Without it the statement has no Credit and Balance columns. */
+  tracksIncome: boolean;
   status: CycleStatus;
   daysInCycle: number;
   /** Days so far, counting today. */
@@ -554,7 +581,7 @@ export type ReportSummary = {
   /** Income minus spending (negative when overspent); null with no income. */
   leftPaise: Paise | null;
   /** What `leftPaise` is called: "Saved" once finished, "Left so far" before. */
-  leftLabel: "Left so far" | "Saved";
+  leftLabel: string;
   /** Spending ÷ income; null with no income. */
   spentOfIncome: number | null;
   /** (Income − spending) ÷ income; null with no income. */
@@ -1002,7 +1029,8 @@ export type CategoryChanges = Partial<CategoryInput> & { isHidden?: boolean };
 /** Everything the category drill-down shows for one category in one cycle. */
 export type CategoryDetail = {
   category: Category;
-  cycle: Cycle;
+  /** With Cycles off, the ledger's period (its end date can be null). */
+  cycle: CycleRow;
   /** The cycle right before it, if any (what the delta compares with). */
   previous: Cycle | null;
   status: CycleStatus;
@@ -1047,7 +1075,8 @@ export type DataTable =
 
 /** A cycle and its expenses (with their category), newest first. */
 export type CycleExpenses = {
-  cycle: Cycle;
+  /** With Cycles off, the ledger's period (its end date can be null). */
+  cycle: CycleRow;
   expenses: ExpenseWithCategory[];
 };
 
@@ -1055,7 +1084,8 @@ export type CycleExpenses = {
 
 /** A cycle, its incomes oldest first, and their total. */
 export type CycleIncomes = {
-  cycle: Cycle;
+  /** With Cycles off, the ledger's period (its end date can be null). */
+  cycle: CycleRow;
   incomes: Income[];
   totalPaise: Paise;
 };
@@ -1064,15 +1094,17 @@ export type CycleIncomes = {
 
 /** Everything the Insights screen shows for one cycle. */
 export type CycleInsights = {
-  cycle: Cycle;
+  /** With Cycles off, the ledger's period (its end date can be null). */
+  cycle: CycleRow;
   /** The cycle right before it, if any (what the deltas compare with). */
   previous: Cycle | null;
   summary: CycleSummary;
-  progress: CycleProgress;
+  /** Null for a period with no end date. */
+  progress: CycleProgress | null;
   /** Spending per category, largest first. */
   categories: CategorySpending[];
   daily: DailySpending;
-  /** Up to six cycles ending with this one, oldest first. */
+  /** Up to six cycles ending with this one, oldest first. Empty with Cycles off. */
   trend: CycleTrendPoint<Cycle>[];
   /** Spending per payment method, largest first. */
   payments: PaymentMethodShare[];
@@ -1112,6 +1144,8 @@ export type CycleHistory = {
   cycles: CycleListItem[];
   /** Over finished cycles with income only. */
   totals: HistoryTotals;
+  /** Over every finished cycle. */
+  spending: HistorySpending;
 };
 
 // ── data/cycle-overview ───────────────────────────────────────────────────────────────────
@@ -1122,9 +1156,11 @@ export type CategorySpending = CategoryShare & {
 
 /** Everything Home shows for one cycle. */
 export type CycleOverview = {
-  cycle: Cycle;
+  /** With Cycles off, the ledger's period (its end date can be null). */
+  cycle: CycleRow;
   summary: CycleSummary;
-  progress: CycleProgress;
+  /** Null for a period with no end date. */
+  progress: CycleProgress | null;
   budget: BudgetStatus;
   /** Spending per category, largest first. */
   categories: CategorySpending[];

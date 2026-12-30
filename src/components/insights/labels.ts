@@ -2,14 +2,17 @@
  * Copy for the Insights screen, as pure functions of the data so every state is unit-tested.
  */
 import { money } from "@/components/home/labels";
-import { formatPercent, formatPoints } from "@/domain/analytics";
+import { budgetUse, formatPercent, formatPoints } from "@/domain/analytics";
 import { formatMonthSpan } from "@/domain/dates";
+import { ledgerView, summaryMetricLabel } from "@/domain/ledger-view";
 import { formatINRCompact } from "@/domain/money";
 import type {
   CycleSummary,
+  LedgerView,
   MoneyDelta,
   Paise,
   SummaryItem,
+  SummaryMetric,
   Tone,
 } from "@/types";
 
@@ -66,77 +69,119 @@ export function daysToGoLabel(daysLeftWithToday: number): string {
     : `${daysLeftWithToday} days to go`;
 }
 
+/** The view of a ledger with everything on (Personal, unless its switches were changed). */
+const FULL_VIEW = ledgerView({
+  usesCycles: true,
+  tracksIncome: true,
+  tracksBudget: true,
+  hasEndDate: true,
+});
+
 /**
- * The four figures of the summary card: Income, Spent, Left so far / Saved, Savings rate.
+ * The summary card's figures, as the ledger's view lists them: Income, Spent, Left so far /
+ * Saved and Savings rate; or Budget, Spent and Left of budget; or Spent alone.
  * Income and Spent compare with last cycle only when they're above ₹0 (no "▼ 100% vs last"
- * for a cycle with nothing in it yet).
+ * for a cycle with nothing in it yet). `daysLeftWithToday` is null with no end date.
  */
 export function summaryItems(
   summary: CycleSummary,
   previous: Range | null,
-  daysLeftWithToday: number,
+  daysLeftWithToday: number | null,
+  budgetPaise: Paise | null = null,
+  view: LedgerView = FULL_VIEW,
 ): SummaryItem[] {
   const vs = comparisonLabel(summary, previous);
-  const { deltas } = summary;
+  const deltas = view.insights.showsDeltas ? summary.deltas : null;
   const finished = summary.status === "finished";
   const hasIncome = summary.incomePaise > 0;
+  const daysToGo: SummaryItem["delta"] =
+    summary.status === "running" && daysLeftWithToday !== null
+      ? { text: daysToGoLabel(daysLeftWithToday), tone: "muted" }
+      : null;
 
-  const left = summary.leftPaise;
-  let leftDelta: SummaryItem["delta"] = null;
-  if (!finished) {
-    leftDelta = { text: daysToGoLabel(daysLeftWithToday), tone: "muted" };
-  } else if (deltas?.left) {
-    leftDelta = moneyDeltaLine(deltas.left, vs, true, true);
-  }
+  const leftItem = (
+    left: Paise | null,
+    delta: SummaryItem["delta"],
+  ): Omit<SummaryItem, "label"> => ({
+    value: left === null ? "—" : money(left),
+    tone: left === null ? "muted" : left < 0 ? "destructive" : "success",
+    delta,
+  });
 
-  return [
-    {
-      label: "Income",
-      value: money(summary.incomePaise),
-      tone: hasIncome ? "default" : "muted",
-      delta:
-        deltas && hasIncome
-          ? moneyDeltaLine(deltas.income, vs, true, false)
-          : null,
-    },
-    {
-      label: "Spent",
-      value: money(summary.spentPaise),
-      tone: summary.spentPaise > 0 ? "default" : "muted",
-      delta:
-        deltas && summary.spentPaise > 0
-          ? moneyDeltaLine(deltas.spent, vs, false, true)
-          : null,
-    },
-    {
-      label: finished ? "Saved" : "Left so far",
-      value: left === null ? "—" : money(left),
-      tone: left === null ? "muted" : left < 0 ? "destructive" : "success",
-      delta: leftDelta,
-    },
-    {
-      label: "Savings rate",
-      value:
-        summary.savingsRate === null ? "—" : formatPercent(summary.savingsRate),
-      tone: summary.savingsRate === null ? "muted" : "default",
-      delta:
-        deltas?.savingsRate != null
-          ? deltaLine(
-              deltas.savingsRate,
-              formatPoints(deltas.savingsRate),
-              vs,
-              true,
-            )
-          : null,
-    },
-  ];
+  const item = (metric: SummaryMetric): Omit<SummaryItem, "label"> => {
+    switch (metric) {
+      case "income":
+        return {
+          value: money(summary.incomePaise),
+          tone: hasIncome ? "default" : "muted",
+          delta:
+            deltas && hasIncome
+              ? moneyDeltaLine(deltas.income, vs, true, false)
+              : null,
+        };
+      case "budget":
+        return {
+          value: budgetPaise === null ? "—" : money(budgetPaise),
+          tone: budgetPaise === null ? "muted" : "default",
+          delta: null,
+        };
+      case "spent":
+        return {
+          value: money(summary.spentPaise),
+          tone: summary.spentPaise > 0 ? "default" : "muted",
+          delta:
+            deltas && summary.spentPaise > 0
+              ? moneyDeltaLine(deltas.spent, vs, false, true)
+              : null,
+        };
+      case "left-of-income":
+        return leftItem(
+          summary.leftPaise,
+          finished && deltas?.left
+            ? moneyDeltaLine(deltas.left, vs, true, true)
+            : daysToGo,
+        );
+      case "left-of-budget":
+        return leftItem(
+          budgetUse(budgetPaise, summary.spentPaise).leftPaise,
+          daysToGo,
+        );
+      case "savings-rate":
+        return {
+          value:
+            summary.savingsRate === null
+              ? "—"
+              : formatPercent(summary.savingsRate),
+          tone: summary.savingsRate === null ? "muted" : "default",
+          delta:
+            deltas?.savingsRate != null
+              ? deltaLine(
+                  deltas.savingsRate,
+                  formatPoints(deltas.savingsRate),
+                  vs,
+                  true,
+                )
+              : null,
+        };
+    }
+  };
+
+  return view.insights.summary.map((metric) => ({
+    label: summaryMetricLabel(metric, summary.status),
+    ...item(metric),
+  }));
 }
 
-/** The line under the summary figures. */
+/** The line under the summary figures. With Cycles off there's nothing to compare with. */
 export function summaryFootnote(
-  summary: CycleSummary,
+  summary: Pick<CycleSummary, "status">,
   hasPrevious: boolean,
+  period: LedgerView["period"] = "cycles",
 ): string {
+  if (period !== "cycles") {
+    if (summary.status === "upcoming") return "Hasn't started yet.";
+    return summary.status === "finished" ? "Final figures." : "Figures so far.";
+  }
   if (summary.status === "finished") {
     return hasPrevious
       ? "Final figures, compared with the whole previous cycle."
@@ -145,6 +190,11 @@ export function summaryFootnote(
   return hasPrevious
     ? "Running cycle: compared with last cycle's totals."
     : "Running cycle: there's no earlier cycle to compare with yet.";
+}
+
+/** Under Daily spending when it shows only a long period's latest days. */
+export function latestDaysLabel(lastDays: number | null): string | null {
+  return lastDays === null ? null : `Last ${lastDays} days`;
 }
 
 /** "Avg ₹800 a day so far" while running, "Avg ₹1,000 a day" once finished. */

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnnouncementSheet } from "@/components/announcements/announcement-sheet";
 import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { HomeHeader } from "@/components/home/home-header";
-import { daysLeftLabel, leftLabel, money } from "@/components/home/labels";
+import { headerSubtitle } from "@/components/home/labels";
 import { NoExpensesCard } from "@/components/home/no-expenses-card";
 import { PinnedGoalCard } from "@/components/home/pinned-goal-card";
 import { RecentExpenses } from "@/components/home/recent-expenses";
@@ -19,23 +19,22 @@ import { periodLabel } from "@/components/ledgers/labels";
 import { LedgerSwitcherSheet } from "@/components/ledgers/ledger-switcher-sheet";
 import { useReviewPrompt } from "@/components/review/review-prompt";
 import { SummaryCard } from "@/components/home/summary-card";
+import { SummaryStats } from "@/components/home/summary-stats";
 import { TopCategories } from "@/components/home/top-categories";
 import { useTabBarHeight } from "@/components/navigation/tab-bar-metrics";
-import { StatCard } from "@/components/ui/card";
 import {
   useActiveLedger,
   useCycleOverview,
+  useLedgerView,
   useLedgers,
   usePinnedGoal,
   useToday,
 } from "@/data";
 import { LEDGER_FADE_MS } from "@/lib/motion";
-import { useTween } from "@/lib/use-tween";
-import { cn } from "@/lib/utils";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddExpense, openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
-import type { CycleOverview } from "@/types";
+import type { CycleOverview, LedgerView } from "@/types";
 
 export default function Home() {
   const { top } = useSafeAreaInsets();
@@ -47,12 +46,12 @@ export default function Home() {
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const overview = useCycleOverview(selectedCycleId, today);
   const ledger = useActiveLedger();
+  const view = useLedgerView();
   const ledgers = useLedgers(today);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   useReviewPrompt();
 
-  // An open-ended period has no overview yet, but keeps its dates and the way to switch back.
   const period =
     overview?.cycle ?? ledgers.find((l) => l.isActive)?.period ?? null;
 
@@ -79,15 +78,10 @@ export default function Home() {
             {period ? (
               <HomeHeader
                 dates={periodLabel(period)}
-                subtitle={
-                  overview
-                    ? daysLeftLabel(
-                        overview.summary.status,
-                        overview.progress.daysLeftWithToday,
-                      )
-                    : ""
+                subtitle={overview ? headerSubtitle(view.period, overview) : ""}
+                onCyclePress={
+                  view.period === "cycles" ? openCyclePicker : undefined
                 }
-                onCyclePress={ledger.usesCycles ? openCyclePicker : undefined}
                 ledger={ledgers.length > 1 ? ledger : null}
                 onLedgerPress={() => setSwitcherOpen(true)}
               />
@@ -95,6 +89,7 @@ export default function Home() {
             {overview ? (
               <HomeContent
                 overview={overview}
+                view={view}
                 onBudgetPress={() => setBudgetOpen(true)}
               />
             ) : null}
@@ -106,7 +101,7 @@ export default function Home() {
         className="absolute inset-x-0 top-0 bg-background"
         style={{ height: top }}
       />
-      {overview ? (
+      {overview && view.tracksBudget ? (
         <BudgetSheet
           open={budgetOpen}
           target={{ kind: "cycle", overview }}
@@ -126,65 +121,32 @@ export default function Home() {
 /** Home under its header: one cycle's figures, the pinned goal, categories and expenses. */
 function HomeContent({
   overview,
+  view,
   onBudgetPress,
 }: {
   overview: CycleOverview;
+  view: LedgerView;
   onBudgetPress: () => void;
 }) {
   const router = useRouter();
   const today = useToday();
   const pinnedGoal = usePinnedGoal(today);
-  // Canvas: the amounts count up on first load and when switching cycles.
-  const { cycle, summary, expenses } = overview;
-  const countKey = cycle.id;
-  const income = useTween(summary.incomePaise, {
-    resetKey: countKey,
-  });
-  const spent = useTween(summary.spentPaise, {
-    resetKey: countKey,
-  });
-  const left = useTween(summary.leftPaise ?? 0, {
-    resetKey: countKey,
-  });
-
-  const running = summary.status !== "finished";
-  const hasIncome = summary.incomePaise > 0;
+  const { summary, expenses } = overview;
   const hasExpenses = expenses.length > 0;
-  const isEmpty = !hasIncome && !hasExpenses;
-  const openIncome = () => router.navigate("/income");
+  const isEmpty = summary.incomePaise === 0 && !hasExpenses;
 
   return (
     <>
-      <View className="flex-row gap-2">
-        <StatCard
-          label="Income"
-          value={money(Math.round(income))}
-          valueClassName={hasIncome ? undefined : "text-subtle"}
-          onPress={openIncome}
-          className={cn(
-            running && !hasIncome && "border-dashed border-border-strong",
-          )}
-        />
-        <StatCard
-          label="Spent"
-          value={money(Math.round(spent))}
-          valueClassName={hasExpenses ? undefined : "text-subtle"}
-        />
-        <StatCard
-          label={leftLabel(summary.status)}
-          value={summary.leftPaise === null ? "—" : money(Math.round(left))}
-          valueClassName={
-            summary.leftPaise === null
-              ? "text-subtle"
-              : summary.leftPaise < 0
-                ? "text-destructive"
-                : "text-success"
-          }
-        />
-      </View>
+      <SummaryStats
+        metrics={view.home.cards}
+        overview={overview}
+        onIncomePress={() => router.navigate("/income")}
+        onBudgetPress={onBudgetPress}
+      />
 
       <SummaryCard
         overview={overview}
+        view={view}
         onAddIncome={(amountPaise) =>
           openAddIncome(amountPaise === undefined ? undefined : { amountPaise })
         }

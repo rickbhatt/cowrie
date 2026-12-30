@@ -3,7 +3,11 @@ import { useState } from "react";
 
 import { BudgetSheet } from "@/components/budget/budget-sheet";
 import { money } from "@/components/home/labels";
-import { budgetValue, thisCycleLabel } from "@/components/settings/labels";
+import {
+  budgetValue,
+  incomeBudgetTitle,
+  thisCycleLabel,
+} from "@/components/settings/labels";
 import {
   SettingsFootnote,
   SettingsPage,
@@ -18,6 +22,7 @@ import {
   useCycleIncomes,
   useCycleOverview,
   useDefaultBudget,
+  useLedgerView,
   useToday,
 } from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -25,13 +30,16 @@ import type { BudgetTarget } from "@/types";
 
 /**
  * Manage → Income & budget: this cycle's income and budget, and the budget new cycles
- * start with.
+ * start with. Only what the active ledger tracks shows.
  */
 export default function IncomeBudgetSettings() {
   const router = useRouter();
   const today = useToday();
   const thisCycle = useCycleIncomes(null, today);
   const defaultBudget = useDefaultBudget();
+  const view = useLedgerView();
+  const { tracksIncome, tracksBudget } = view;
+  const usesCycles = view.period === "cycles";
   const overview = useCycleOverview(null, today);
   const selectCycle = useSelectedCycleStore((s) => s.select);
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -55,43 +63,53 @@ export default function IncomeBudgetSettings() {
   };
 
   return (
-    <SettingsPage title="Income & budget">
+    <SettingsPage title={incomeBudgetTitle(view) ?? "Income & budget"}>
       {thisCycle ? (
         <>
-          <ListSectionLabel>{thisCycleLabel(thisCycle.cycle)}</ListSectionLabel>
+          <ListSectionLabel>
+            {thisCycleLabel(thisCycle.cycle, usesCycles)}
+          </ListSectionLabel>
           <Card variant="list" className="overflow-hidden py-0">
-            <ListRow
-              title="Income"
-              value={money(thisCycle.totalPaise)}
-              chevron
-              onPress={openIncome}
-            />
-            <ListDivider />
-            <ListRow
-              title="Budget"
-              value={budgetValue(thisCycle.cycle.budgetPaise)}
-              chevron
-              onPress={overview ? () => openBudget("cycle") : undefined}
-            />
+            {tracksIncome ? (
+              <ListRow
+                title="Income"
+                value={money(thisCycle.totalPaise)}
+                chevron
+                onPress={openIncome}
+              />
+            ) : null}
+            {tracksIncome && tracksBudget ? <ListDivider /> : null}
+            {tracksBudget ? (
+              <ListRow
+                title="Budget"
+                value={budgetValue(thisCycle.cycle.budgetPaise)}
+                chevron
+                onPress={overview ? () => openBudget("cycle") : undefined}
+              />
+            ) : null}
           </Card>
         </>
       ) : null}
 
-      <ListSectionLabel className="pt-2">New cycles</ListSectionLabel>
-      <Card variant="list" className="overflow-hidden py-0">
-        <ListRow
-          title="Default budget"
-          value={budgetValue(defaultBudget)}
-          chevron
-          onPress={() => openBudget("default")}
-        />
-      </Card>
-      <SettingsFootnote>
-        Each new cycle starts with this budget. A budget only warns you; it
-        never changes your analysis.
-      </SettingsFootnote>
+      {tracksBudget && usesCycles ? (
+        <>
+          <ListSectionLabel className="pt-2">New cycles</ListSectionLabel>
+          <Card variant="list" className="overflow-hidden py-0">
+            <ListRow
+              title="Default budget"
+              value={budgetValue(defaultBudget)}
+              chevron
+              onPress={() => openBudget("default")}
+            />
+          </Card>
+          <SettingsFootnote>
+            Each new cycle starts with this budget. A budget only warns you; it
+            never changes your analysis.
+          </SettingsFootnote>
+        </>
+      ) : null}
 
-      {budgetTarget ? (
+      {budgetTarget && tracksBudget ? (
         <BudgetSheet
           open={budgetOpen}
           target={budgetTarget}

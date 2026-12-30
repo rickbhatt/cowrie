@@ -1,7 +1,6 @@
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
-import { getLedger } from "@/db/queries/ledgers.queries";
 import {
   budgetStatus,
   categoryBreakdown,
@@ -10,32 +9,64 @@ import {
   suggestedIncome,
 } from "@/domain/analytics";
 import { addDays } from "@/domain/dates";
-import type { CalendarDate, Cycle, CycleOverview, Executor } from "@/types";
+import type {
+  CalendarDate,
+  Cycle,
+  CycleOverview,
+  CycleRow,
+  Executor,
+} from "@/types";
 
 import { getDatabase } from "./database";
+import { readActiveLedger } from "./ledgers";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 
 /**
- * A live cycle by id, or the one containing today when there's no id (or it's gone). With
- * Cycles off it's the ledger's period, also before it starts and after it ends. An open-ended
- * period isn't returned: the screens still need an end date.
+ * The active ledger's live cycle by id, or the one containing today when there's no id (or
+ * it's gone). With Cycles off it's always the ledger's period, also before it starts and
+ * after it ends; its end date can be null.
  */
 export function resolveCycle(
   db: Executor,
-  ledgerId: string,
   cycleId: string | null | undefined,
   today: CalendarDate,
-): Cycle | undefined {
+): CycleRow | undefined {
+  const { id: ledgerId, usesCycles } = readActiveLedger(db);
+  if (!usesCycles) return cycleQueries.getLatestPeriod(db, ledgerId);
   const chosen = cycleId ? cycleQueries.getCycle(db, cycleId) : undefined;
   if (chosen && !chosen.deletedAt && chosen.ledgerId === ledgerId) {
     return chosen;
   }
-  if (getLedger(db, ledgerId)?.usesCycles === false) {
-    const period = cycleQueries.getLatestPeriod(db, ledgerId);
-    return period && cycleQueries.getCycle(db, period.id);
-  }
   return cycleQueries.getCycleForDate(db, ledgerId, today);
+}
+
+/** The active ledger's cycle right before `cycle`, if any. Always null with Cycles off. */
+export function previousCycle(
+  db: Executor,
+  cycle: Pick<CycleRow, "startDate">,
+): Cycle | null {
+  const { id: ledgerId, usesCycles } = readActiveLedger(db);
+  if (!usesCycles) return null;
+  const dayBefore = addDays(cycle.startDate, -1);
+  return cycleQueries.getCycleEndingOn(db, ledgerId, dayBefore) ?? null;
+}
+
+/**
+ * Up to `count` cycles of the active ledger ending with `cycle`, newest first, so a finished
+ * cycle shows its own history. Empty with Cycles off.
+ */
+export function cyclesUpTo(
+  db: Executor,
+  cycle: Pick<CycleRow, "startDate">,
+  count: number,
+): Cycle[] {
+  const { id: ledgerId, usesCycles } = readActiveLedger(db);
+  if (!usesCycles) return [];
+  return cycleQueries
+    .listCycles(db, ledgerId)
+    .filter((c) => c.startDate <= cycle.startDate)
+    .slice(0, count);
 }
 
 function readOverview(
@@ -44,23 +75,19 @@ function readOverview(
   today: CalendarDate,
 ): CycleOverview | undefined {
   const { ledgerId } = getSession(db);
-  const cycle = resolveCycle(db, ledgerId, cycleId, today);
+  const cycle = resolveCycle(db, cycleId, today);
   if (!cycle) return undefined;
 
-  const previous = cycleQueries.getCycleEndingOn(
-    db,
-    ledgerId,
-    addDays(cycle.startDate, -1),
-  );
+  const previous = previousCycle(db, cycle);
   // From the previous cycle's start, so the deltas and the income suggestion have it too.
   const from = previous?.startDate ?? cycle.startDate;
   const allExpenses = expenseQueries.listExpenses(db, ledgerId, {
     from,
-    to: cycle.endDate,
+    to: cycle.endDate ?? undefined,
   });
   const incomes = incomeQueries.listIncomes(db, ledgerId, {
     from,
-    to: cycle.endDate,
+    to: cycle.endDate ?? undefined,
   });
 
   const summary = cycleSummary({
@@ -112,7 +139,7 @@ export function useCycleOverview(
   today: CalendarDate,
 ): CycleOverview | undefined {
   return useLiveQuery(
-    ["cycles", "expenses", "incomes", "categories", "settings"],
+    ["ledgers", "cycles", "expenses", "incomes", "categories", "settings"],
     (db) => readOverview(db, cycleId, today),
     [cycleId ?? null, today],
   );

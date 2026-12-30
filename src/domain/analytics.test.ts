@@ -7,6 +7,7 @@ import type {
 
 import {
   budgetStatus,
+  budgetUse,
   categoryBreakdown,
   categoryTrend,
   cycleProgress,
@@ -17,6 +18,7 @@ import {
   formatPercent,
   formatSpentOfIncome,
   formatPoints,
+  historySpending,
   historyTotals,
   moneyDelta,
   mostUsedCategories,
@@ -829,5 +831,104 @@ describe("open-ended periods (Cycles off, no end date)", () => {
       amountPaise: 100,
     }));
     expect(sumInRange(entries, open)).toBe(200);
+  });
+});
+
+describe("budgetUse", () => {
+  it("gives the share used and what's left, below zero once over", () => {
+    expect(budgetUse(50_000, 20_000)).toEqual({
+      leftPaise: 30_000,
+      spentOfBudget: 0.4,
+    });
+    expect(budgetUse(50_000, 60_000)).toEqual({
+      leftPaise: -10_000,
+      spentOfBudget: 1.2,
+    });
+  });
+
+  it("has nothing to measure without a budget", () => {
+    expect(budgetUse(null, 20_000)).toEqual({
+      leftPaise: null,
+      spentOfBudget: null,
+    });
+    expect(budgetUse(0, 20_000).spentOfBudget).toBeNull();
+  });
+});
+
+describe("a period's summary, progress and daily spending", () => {
+  const open = { startDate: "2026-12-03", endDate: null };
+  const spent = (date: string, amountPaise = 100): AnalyticsExpense => ({
+    id: date,
+    date,
+    amountPaise,
+    categoryId: "food",
+    paymentMethod: "upi",
+  });
+
+  it("have no length, days left or progress with no end date", () => {
+    const summary = cycleSummary({
+      cycle: open,
+      today: "2026-12-06",
+      expenses: [],
+      incomes: [],
+    });
+    expect(summary).toMatchObject({
+      status: "running",
+      daysElapsed: 4,
+      daysInCycle: null,
+      daysLeft: null,
+    });
+    expect(cycleProgress(open, "2026-12-06")).toBeNull();
+  });
+
+  it("chart an open period up to today", () => {
+    const daily = dailySpending(open, "2026-12-06", [spent("2026-12-04")]);
+    expect(daily.days.map((d) => d.date)).toEqual([
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+    ]);
+    expect(daily.lastDays).toBeNull();
+    expect(daily.averagePaise).toBe(25);
+  });
+
+  it("chart only the latest 30 days of a long period, averaging all of it", () => {
+    // Day 100 of the period.
+    const today = "2027-03-12";
+    const daily = dailySpending(open, today, [
+      spent("2026-12-03", 9_000),
+      spent(today, 1_000),
+    ]);
+    expect(daily.lastDays).toBe(30);
+    expect(daily.days).toHaveLength(30);
+    expect(daily.days.at(-1)?.date).toBe(today);
+    expect(daily.averagePaise).toBe(100);
+  });
+});
+
+describe("historySpending", () => {
+  const cycle = (status: "finished" | "running", spentPaise: number) => ({
+    status,
+    spentPaise,
+    incomePaise: 0,
+  });
+
+  it("averages the finished cycles only", () => {
+    expect(
+      historySpending([
+        cycle("running", 999),
+        cycle("finished", 300),
+        cycle("finished", 100),
+      ]),
+    ).toEqual({ cycleCount: 2, spentPaise: 400, averagePaise: 200 });
+  });
+
+  it("has no average before the first cycle finishes", () => {
+    expect(historySpending([cycle("running", 999)])).toEqual({
+      cycleCount: 0,
+      spentPaise: 0,
+      averagePaise: null,
+    });
   });
 });

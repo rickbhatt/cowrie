@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Keyboard, View } from "react-native";
 
 import { DynamicIcon } from "@/components/dynamic-icon";
+import { periodLabel } from "@/components/ledgers/labels";
 import { AmountInput } from "@/components/ui/amount-input";
 import {
   Sheet,
@@ -12,16 +13,20 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
-import { setCycleBudget, setDefaultBudget, useDefaultBudget } from "@/data";
+import {
+  setCycleBudget,
+  setDefaultBudget,
+  useDefaultBudget,
+  useLedgerView,
+} from "@/data";
 import { budgetStatus } from "@/domain/analytics";
-import { formatDateRange } from "@/domain/dates";
 import { formatINR } from "@/domain/money";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { ICONS } from "@/theme";
 import type { BudgetTarget, Paise } from "@/types";
 
 import {
-  BUDGET_HELPER,
+  budgetHelper,
   budgetSaveLabel,
   budgetSavedMessage,
   budgetSheetBadge,
@@ -61,7 +66,7 @@ function startForm(
  * Set budget (canvas SetBudget). The amount on the system decimal-pad; for a cycle, a pill
  * with what's spent and where it stands against the typed budget, and "Use as default for
  * future cycles"; then the note that a budget only warns. Clearing the amount removes the
- * budget. Finished cycles keep an editable budget.
+ * budget. Finished cycles keep an editable budget. With Cycles off there's no default.
  *
  * Mounted by the screen that opens it (Home, Manage › Income & budget), so it closes back
  * to that screen.
@@ -76,7 +81,11 @@ export function BudgetSheet({
   onClose: () => void;
 }) {
   const sheet = useControlledSheet(open, onClose);
-  const defaultPaise = useDefaultBudget();
+  const { period, tracksIncome } = useLedgerView();
+  // The default is for new cycles, so a period (Cycles off) neither starts from it nor sets it.
+  const usesDefault = target.kind === "default" || period === "cycles";
+  const savedDefault = useDefaultBudget();
+  const defaultPaise = usesDefault ? savedDefault : null;
   const [form, setForm] = useState<BudgetForm>(() =>
     startForm(target, defaultPaise),
   );
@@ -96,7 +105,10 @@ export function BudgetSheet({
     const amount = form.amountPaise;
     const changesBudget = amount !== form.savedPaise;
     const changesDefault =
-      target.kind === "cycle" && form.asDefault && amount !== defaultPaise;
+      target.kind === "cycle" &&
+      usesDefault &&
+      form.asDefault &&
+      amount !== defaultPaise;
     try {
       if (cycle && changesBudget) setCycleBudget(cycle.cycle.id, amount);
       if (!cycle && changesBudget) setDefaultBudget(amount);
@@ -127,11 +139,7 @@ export function BudgetSheet({
     <Sheet
       {...sheet}
       title={cycle ? "Budget" : "Default budget"}
-      subtitle={
-        cycle
-          ? formatDateRange(cycle.cycle.startDate, cycle.cycle.endDate)
-          : "For new cycles"
-      }
+      subtitle={cycle ? periodLabel(cycle.cycle) : "For new cycles"}
       actions={
         <SheetActions>
           <Button
@@ -160,7 +168,7 @@ export function BudgetSheet({
         </Badge>
       ) : null}
 
-      {cycle ? (
+      {cycle && usesDefault ? (
         <View className="flex-row items-center gap-3 px-0.5 py-1">
           <Text className="flex-1 text-[15px] font-bold">
             Use as default for future cycles
@@ -182,7 +190,7 @@ export function BudgetSheet({
           className="mt-0.5 text-muted-foreground"
         />
         <Text className="flex-1 text-xs leading-[17px] font-semibold text-muted-foreground">
-          {BUDGET_HELPER}
+          {budgetHelper(tracksIncome)}
         </Text>
       </View>
     </Sheet>

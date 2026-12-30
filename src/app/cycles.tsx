@@ -4,17 +4,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   HistoryCycleRow,
+  HistorySpendingCycleRow,
+  HistorySpendingRow,
   HistoryTotalsRow,
 } from "@/components/cycles/cycle-history";
 import { BackButton } from "@/components/income/income-list";
 import { Text } from "@/components/ui/text";
-import { useCycleHistory, useToday } from "@/data";
+import { useCycleHistory, useLedgerView, useToday } from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 import type { CycleListItem } from "@/types";
 
 /**
  * Cycle history (canvas CycleHistory): every cycle so far, newest first, with its savings,
- * spending and income, under the savings rate and total saved across finished cycles.
+ * spending and income, under the savings rate and total saved across finished cycles. With
+ * Income off, only what each cycle spent.
  * Tapping a cycle opens Insights for it. Opened from Insights.
  */
 export default function CycleHistoryScreen() {
@@ -22,6 +25,9 @@ export default function CycleHistoryScreen() {
   const { top, bottom } = useSafeAreaInsets();
   const today = useToday();
   const history = useCycleHistory(today);
+  // With Income off there are no savings to show, only spending.
+  const showsSavings = useLedgerView().history === "savings";
+  const largestPaise = Math.max(0, ...history.cycles.map((c) => c.spentPaise));
   const select = useSelectedCycleStore((s) => s.select);
 
   const goBack = () => {
@@ -57,16 +63,29 @@ export default function CycleHistoryScreen() {
           <View className="w-11" />
         </View>
 
-        <HistoryTotalsRow totals={history.totals} />
+        {showsSavings ? (
+          <HistoryTotalsRow totals={history.totals} />
+        ) : (
+          <HistorySpendingRow spending={history.spending} />
+        )}
 
         <View className="gap-2">
-          {history.cycles.map((item) => (
-            <HistoryCycleRow
-              key={item.cycle.id}
-              item={item}
-              onPress={() => open(item)}
-            />
-          ))}
+          {history.cycles.map((item) =>
+            showsSavings ? (
+              <HistoryCycleRow
+                key={item.cycle.id}
+                item={item}
+                onPress={() => open(item)}
+              />
+            ) : (
+              <HistorySpendingCycleRow
+                key={item.cycle.id}
+                item={item}
+                largestPaise={largestPaise}
+                onPress={() => open(item)}
+              />
+            ),
+          )}
         </View>
       </ScrollView>
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}

@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Text } from "@/components/ui/text";
-import { deleteIncome } from "@/data";
+import { deleteIncome, useLedgerView } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   requestDeleteIncome,
@@ -95,6 +95,8 @@ export function DeleteIncomeDialog() {
   const onDeleted = useDeleteIncomeStore((s) => s.onDeleted);
   const dismiss = useDeleteIncomeStore((s) => s.dismiss);
 
+  const usesCycles = useLedgerView().period === "cycles";
+
   const confirm = () => {
     if (!income) return;
     dismiss();
@@ -120,7 +122,7 @@ export function DeleteIncomeDialog() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this income?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteIncomeDescription(income)}
+              {deleteIncomeDescription(income, usesCycles)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

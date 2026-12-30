@@ -64,6 +64,8 @@ describe("buildCycleReport", () => {
     });
     expect(report.cycle).toBe(CYCLE);
     expect(report.summary).toEqual({
+      period: "cycles",
+      tracksIncome: true,
       status: "running",
       daysInCycle: 31,
       daysElapsed: 23,

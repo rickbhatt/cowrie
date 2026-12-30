@@ -9,6 +9,7 @@ import {
   categoriesRowCaption,
   cycleRowCaption,
   incomeBudgetRowCaption,
+  incomeBudgetTitle,
 } from "@/components/settings/labels";
 import { goalsRowCaption } from "@/components/goals/labels";
 import { ledgersRowCaption } from "@/components/ledgers/labels";
@@ -32,6 +33,7 @@ import {
   useCycleIncomes,
   useGoals,
   useLedgers,
+  useLedgerView,
   useSampleExpenseCount,
   useSampleHistoryCount,
   useCycleRepeat,
@@ -58,6 +60,11 @@ export default function Manage() {
   const today = useToday();
   const repeat = useCycleRepeat(today);
   const thisCycle = useCycleIncomes(null, today);
+  // Cycle and Income & budget only show what the active ledger tracks; its dates with Cycles
+  // off are changed on Ledgers.
+  const view = useLedgerView();
+  const usesCycles = view.period === "cycles";
+  const moneyTitle = incomeBudgetTitle(view);
   const categories = useCategories();
   const hiddenCount = categories.filter((c) => c.isHidden).length;
   const ledgers = useLedgers(today);
@@ -92,25 +99,34 @@ export default function Manage() {
             onPress={() => router.navigate("/ledgers")}
           />
           <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="cycle"
-            hue="blue"
-            title="Cycle"
-            subtitle={cycleRowCaption(thisCycle?.cycle, repeat)}
-            onPress={() => router.navigate("/settings/cycle")}
-          />
-          <ListDivider className="ml-[60px]" />
-          <SettingsLinkRow
-            icon="income"
-            hue="teal"
-            title="Income & budget"
-            subtitle={incomeBudgetRowCaption(
-              thisCycle?.totalPaise ?? 0,
-              thisCycle?.cycle.budgetPaise ?? null,
-            )}
-            onPress={() => router.navigate("/settings/income-budget")}
-          />
-          <ListDivider className="ml-[60px]" />
+          {usesCycles ? (
+            <>
+              <SettingsLinkRow
+                icon="cycle"
+                hue="blue"
+                title="Cycle"
+                subtitle={cycleRowCaption(thisCycle?.cycle, repeat)}
+                onPress={() => router.navigate("/settings/cycle")}
+              />
+              <ListDivider className="ml-[60px]" />
+            </>
+          ) : null}
+          {moneyTitle ? (
+            <>
+              <SettingsLinkRow
+                icon="income"
+                hue="teal"
+                title={moneyTitle}
+                subtitle={incomeBudgetRowCaption(
+                  thisCycle?.totalPaise ?? 0,
+                  thisCycle?.cycle.budgetPaise ?? null,
+                  view,
+                )}
+                onPress={() => router.navigate("/settings/income-budget")}
+              />
+              <ListDivider className="ml-[60px]" />
+            </>
+          ) : null}
           <SettingsLinkRow
             icon="goals"
             hue="violet"
@@ -134,7 +150,9 @@ export default function Manage() {
             icon="export"
             hue="pink"
             title="Export"
-            subtitle="Save a cycle as a PDF"
+            subtitle={
+              usesCycles ? "Save a cycle as a PDF" : "Save this ledger as a PDF"
+            }
             onPress={() => router.navigate("/settings/export")}
           />
         </Card>

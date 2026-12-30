@@ -12,9 +12,9 @@ import {
   IncomeTotalCard,
 } from "@/components/income/income-list";
 import { Text } from "@/components/ui/text";
-import { useCycleIncomes, useToday } from "@/data";
+import { periodLabel } from "@/components/ledgers/labels";
+import { useCycleIncomes, useLedgerView, useToday } from "@/data";
 import { cycleStatus } from "@/domain/analytics";
-import { formatDateRange } from "@/domain/dates";
 import { openCyclePicker } from "@/stores/cycle-picker.store";
 import { openAddIncome } from "@/stores/entry-sheet.store";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
@@ -29,6 +29,7 @@ export default function IncomeScreen() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const data = useCycleIncomes(selectedCycleId, today);
+  const usesCycles = useLedgerView().period === "cycles";
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -65,18 +66,18 @@ export default function IncomeScreen() {
             Income
           </Text>
           <CycleSwitcher
-            dates={formatDateRange(cycle.startDate, cycle.endDate)}
-            onPress={openCyclePicker}
+            dates={periodLabel(cycle)}
+            onPress={usesCycles ? openCyclePicker : undefined}
           />
         </View>
 
         {incomes.length > 0 ? (
           <>
-            <IncomeTotalCard totalPaise={totalPaise} />
+            <IncomeTotalCard totalPaise={totalPaise} usesCycles={usesCycles} />
             <IncomeEntries incomes={incomes} />
           </>
         ) : (
-          <IncomeEmpty finished={finished} />
+          <IncomeEmpty finished={finished} usesCycles={usesCycles} />
         )}
       </ScrollView>
       {/* The status bar is transparent; this keeps scrolled content from showing under it. */}

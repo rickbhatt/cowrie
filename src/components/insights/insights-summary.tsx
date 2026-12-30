@@ -8,30 +8,39 @@ import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ICONS } from "@/theme";
-import type { CycleInsights } from "@/types";
+import type { CycleInsights, LedgerView } from "@/types";
 
 import { summaryFootnote, summaryItems } from "./labels";
 import { TONE_TEXT } from "./section";
 
 /**
- * Income, Spent, Left so far / Saved and Savings rate, each with its change against the last
- * cycle, and a line saying what they're compared with, with a "Goals ›" link beside it. A
+ * The figures the ledger's view lists (Income, Spent, Left so far / Saved and Savings rate; or
+ * those of the budget; or Spent alone), each with its change against the last cycle, and a line saying what they're compared with, with a "Goals ›" link beside it. A
  * running cycle with no income gets an "Add income" button instead of the link.
  */
 export function InsightsSummary({
   insights,
+  view,
   onAddIncome,
   onGoalsPress,
 }: {
   insights: CycleInsights;
+  view: LedgerView;
   onAddIncome: () => void;
   /** Opens Goals; the "Goals ›" link is hidden without it. */
   onGoalsPress?: () => void;
 }) {
-  const { summary, previous, progress } = insights;
-  const items = summaryItems(summary, previous, progress.daysLeftWithToday);
+  const { cycle, summary, previous, progress } = insights;
+  const items = summaryItems(
+    summary,
+    previous,
+    progress?.daysLeftWithToday ?? null,
+    cycle.budgetPaise,
+    view,
+  );
   const finished = summary.status === "finished";
-  const needsIncome = !finished && summary.incomePaise === 0;
+  const needsIncome =
+    view.tracksIncome && !finished && summary.incomePaise === 0;
 
   return (
     <Card variant="elevated" className="gap-[18px] p-[18px]">
@@ -83,7 +92,7 @@ export function InsightsSummary({
             </Badge>
           ) : null}
           <Text className="min-w-0 flex-1 text-[13px] font-semibold text-muted-foreground">
-            {summaryFootnote(summary, previous !== null)}
+            {summaryFootnote(summary, previous !== null, view.period)}
           </Text>
           {onGoalsPress && !needsIncome ? (
             <StyledPressableScale

@@ -13,7 +13,7 @@ import {
   SelectModeHeader as SharedSelectModeHeader,
 } from "@/components/ui/select-mode";
 import { Text } from "@/components/ui/text";
-import { deleteExpenses } from "@/data";
+import { deleteExpenses, useLedgerView } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   useExpenseSelectionStore,
@@ -78,6 +78,7 @@ export function DeleteExpensesDialog() {
   const cancelDelete = useExpenseSelectionStore((s) => s.cancelDelete);
   const count = useSelectedExpenseCount();
   const total = useSelectedExpenseTotal();
+  const usesCycles = useLedgerView().period === "cycles";
 
   const confirm = () => {
     const { selected, clear } = useExpenseSelectionStore.getState();
@@ -105,7 +106,7 @@ export function DeleteExpensesDialog() {
           <AlertDialogHeader>
             <AlertDialogTitle>{deleteExpensesTitle(count)}</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteExpensesDescription(count, total)}
+              {deleteExpensesDescription(count, total, usesCycles)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

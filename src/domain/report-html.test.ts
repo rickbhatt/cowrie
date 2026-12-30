@@ -72,6 +72,8 @@ type Fixture = {
   today?: string;
   expenses?: ReturnType<typeof expense>[];
   incomes?: ReturnType<typeof income>[];
+  period?: "cycles" | "dated" | "open-ended";
+  tracksIncome?: boolean;
 };
 
 /** A report the way `getCycleReport` shapes it: each category share carries its row. */
@@ -80,8 +82,17 @@ function reportOf({
   today = LAST_DAY,
   expenses = [],
   incomes = [],
+  period,
+  tracksIncome,
 }: Fixture): ReportHtmlData {
-  const report = buildCycleReport({ cycle, today, expenses, incomes });
+  const report = buildCycleReport({
+    cycle,
+    period,
+    tracksIncome,
+    today,
+    expenses,
+    incomes,
+  });
   const byId = new Map(expenses.map((e) => [e.categoryId, e.category]));
   return {
     ...report,
@@ -397,6 +408,38 @@ describe("summaryLine", () => {
 
   it("has no average without spending", () => {
     expect(summaryLine(reportOf({ today: FINISHED }))).toBe("Finished cycle · 31 days");
+  });
+
+  it("doesn't call a ledger's one period a cycle", () => {
+    const line = (today: string, period: "dated" | "open-ended" = "dated") =>
+      summaryLine(reportOf({ today, period }));
+    expect(line("2026-11-01")).toBe("Day 3 of 31");
+    expect(line(LAST_DAY)).toBe("Last day · Projected ₹0");
+    expect(line(FINISHED)).toBe("Ended · 31 days");
+    expect(line("2026-10-01")).toBe("Not started yet");
+    expect(line(LAST_DAY, "open-ended")).toBe("Day 31, no end date");
+  });
+
+  it("projects nothing for a period with no end date", () => {
+    const report = reportOf({
+      today: "2026-11-08",
+      period: "open-ended",
+      expenses: expenses(),
+    });
+    expect(summaryLine(report)).toBe("Day 10, no end date · Avg ₹310 a day");
+  });
+});
+
+describe("a ledger with Cycles and Income off", () => {
+  it("has no cycle wording and no credit or balance", () => {
+    const html = render({
+      period: "dated",
+      tracksIncome: false,
+      expenses: [expense(3_100, "2026-10-30")],
+    });
+    const text = html.slice(html.indexOf("<body")).replace(/<[^>]*>/g, " ");
+    expect(text).toContain("3,100");
+    expect(text).not.toMatch(/cycle|income|balance|credit/i);
   });
 });
 

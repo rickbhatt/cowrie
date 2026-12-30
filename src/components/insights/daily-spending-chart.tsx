@@ -18,7 +18,7 @@ import { useColorScheme, useThemeColors } from "@/theme";
 import type { DailySpending, Projection } from "@/types";
 
 import { dailyAxisLabels, dailyScaleTop, peakLabelLift } from "./chart-math";
-import { dailyAverageLabel } from "./labels";
+import { dailyAverageLabel, latestDaysLabel } from "./labels";
 import { InsightsSection } from "./section";
 
 /** Bar area height (canvas: 160). */
@@ -29,11 +29,20 @@ const HEADROOM = 20;
 const PEAK_LABEL_HEIGHT = 15;
 /** Shortest bar, so a day with little spending still shows. */
 const MIN_BAR = 4;
+/** Room for at least this many days, so a ledger's first days aren't one card-wide bar. */
+const MIN_SLOTS = 5;
+
+/** Empty slots after the last day of a very short period. */
+function emptySlots(dayCount: number) {
+  return Array.from({ length: Math.max(0, MIN_SLOTS - dayCount) }, (_, i) => (
+    <View key={`empty-${i}`} className="flex-1" />
+  ));
+}
 
 /**
- * "Daily spending": a bar per day of the cycle (one day far above the rest stops at the top,
- * so the others stay readable; see `dailyScaleTop`), and
- * (running cycle, day 4 on) dashed bars at the daily average for the days still to come: the
+ * "Daily spending": a bar per day of the cycle, or of the last 30 days of a long period (one
+ * day far above the rest stops at the top, so the others stay readable; see `dailyScaleTop`),
+ * and (running cycle, day 4 on) dashed bars at the daily average for the days still to come: the
  * projection. In dark, today's bar is yellow, as it's still filling up. The tallest bar has its amount
  * above it ("₹18k"). A dashed line marks the daily average (its amount is in the caption).
  */
@@ -46,7 +55,7 @@ export function DailySpendingChart({
 }) {
   const colors = useThemeColors();
   const light = useColorScheme() === "light";
-  const { days, averagePaise } = daily;
+  const { days, averagePaise, lastDays } = daily;
   const finished = projection.kind === "finished";
   const projecting = projection.kind === "ready";
   const average = averagePaise ?? 0;
@@ -82,12 +91,15 @@ export function DailySpendingChart({
       </Badge>
     ) : null;
 
-  const averageLabel = dailyAverageLabel(averagePaise, finished);
+  const averageLabel =
+    [latestDaysLabel(lastDays), dailyAverageLabel(averagePaise, finished)]
+      .filter(Boolean)
+      .join(" · ") || null;
   const chartLabel = [
-    `Daily spending over ${days.length} days`,
+    `Daily spending over ${days.length} ${days.length === 1 ? "day" : "days"}`,
     averageLabel,
     projection.kind === "ready"
-      ? `projected ${money(projection.projectedPaise)} for the cycle`
+      ? `projected ${money(projection.projectedPaise)} by the end`
       : null,
   ]
     .filter(Boolean)
@@ -152,6 +164,7 @@ export function DailySpendingChart({
             </GrowingBar>
           );
         })}
+        {emptySlots(days.length)}
         {average > 0 ? (
           <Svg
             width="100%"
@@ -234,6 +247,7 @@ function AxisLabels({ days }: { days: DailySpending["days"] }) {
           </View>
         );
       })}
+      {emptySlots(days.length)}
     </View>
   );
 }

@@ -5,14 +5,15 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Text } from "@/components/ui/text";
-import { formatPercent, formatSpentOfIncome } from "@/domain/analytics";
+import { budgetUse, formatSpentOfIncome } from "@/domain/analytics";
+import { homeHeroLabel } from "@/domain/ledger-view";
 import { triggerHaptic } from "@/lib/haptics";
 import { useTween } from "@/lib/use-tween";
 import { cn } from "@/lib/utils";
 import { useColorScheme } from "@/theme";
-import type { BadgeTone, CycleOverview } from "@/types";
+import type { BadgeTone, CycleOverview, LedgerView, Paise } from "@/types";
 
-import { budgetBadge, money } from "./labels";
+import { budgetBadge, heroDayLabel, money, timeGone } from "./labels";
 
 const DOT: Record<BadgeTone, string> = {
   success: "bg-success",
@@ -26,7 +27,16 @@ const DOT: Record<BadgeTone, string> = {
  * "40%" with a smaller "%", as on the canvas. It counts up on first load and when the cycle
  * (`countKey`) changes; the screen reader hears the final value.
  */
-function Hero({ ratio, countKey }: { ratio: number | null; countKey: string }) {
+function Hero({
+  ratio,
+  of,
+  countKey,
+}: {
+  ratio: number | null;
+  /** What it's a share of. */
+  of: "income" | "budget";
+  countKey: string;
+}) {
   const shown = useTween(ratio ?? 0, { resetKey: countKey });
   if (ratio === null) {
     return (
@@ -39,10 +49,31 @@ function Hero({ ratio, countKey }: { ratio: number | null; countKey: string }) {
   return (
     <Text
       variant="hero"
-      accessibilityLabel={`${formatSpentOfIncome(ratio)} of income spent`}
+      accessibilityLabel={`${formatSpentOfIncome(ratio)} of ${of} spent`}
     >
       {label.slice(0, -1)}
       <Text className="text-[30px] font-extrabold tracking-[-1px]">%</Text>
+    </Text>
+  );
+}
+
+/** The total alone, for a ledger with Income and Budget off. It counts up like `Hero`. */
+function TotalHero({
+  totalPaise,
+  countKey,
+}: {
+  totalPaise: Paise;
+  countKey: string;
+}) {
+  const shown = useTween(totalPaise, { resetKey: countKey });
+  return (
+    <Text
+      variant="hero"
+      accessibilityLabel={`${money(totalPaise)} spent`}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+    >
+      {money(Math.round(shown))}
     </Text>
   );
 }
@@ -140,33 +171,70 @@ function BudgetRow({
   );
 }
 
+/** The hero card's hint text. */
+const hintClass = (light: boolean) =>
+  cn(
+    "text-[13px]",
+    light ? "font-bold text-hero-foreground" : "font-semibold text-foreground",
+  );
+
+/**
+ * The hero card's main button. Light: a lilac primary (never yellow on the yellow card), 48
+ * tall. Dark keeps the yellow primary.
+ */
+const heroPrimary = (light: boolean) =>
+  light
+    ? ({ variant: "primaryOnAccent", size: "hero" } as const)
+    : ({
+        className: "rounded-button",
+        labelClassName: "text-[15px] font-extrabold",
+      } as const);
+
+/** The "Spent of budget" hero with no budget set: what it's for and a Set budget button. */
+function BudgetPrompt({
+  onSetBudget,
+  light,
+}: {
+  onSetBudget?: () => void;
+  light: boolean;
+}) {
+  return (
+    <>
+      <Text className={hintClass(light)}>
+        Set a budget to see how much of it you&apos;re spending.
+      </Text>
+      <Button
+        {...heroPrimary(light)}
+        disabled={!onSetBudget}
+        onPress={() => onSetBudget?.()}
+      >
+        Set budget
+      </Button>
+    </>
+  );
+}
+
 /**
  * The card's no-income state, which is also Home's only income prompt: one tap adds last
  * cycle's amount when there is one, otherwise it opens Add income.
  */
 function IncomePrompt({
   running,
+  cycles,
   suggestedPaise,
   onAddIncome,
   light,
 }: {
   running: boolean;
+  /** The ledger repeats cycles (the copy says "this cycle"). */
+  cycles: boolean;
   suggestedPaise: number | null;
   onAddIncome: (amountPaise?: number) => void;
   light: boolean;
 }) {
-  const hint = cn(
-    "text-[13px]",
-    light ? "font-bold text-hero-foreground" : "font-semibold text-foreground",
-  );
-  // Light: a lilac primary (never yellow on the yellow card) and a tertiary, 48 tall.
-  // Dark keeps the yellow primary and the neutral button.
-  const primary = light
-    ? ({ variant: "primaryOnAccent", size: "hero" } as const)
-    : ({
-        className: "rounded-button",
-        labelClassName: "text-[15px] font-extrabold",
-      } as const);
+  const hint = hintClass(light);
+  const primary = heroPrimary(light);
+  // Light: a tertiary beside the primary. Dark keeps the neutral button.
   const other = light
     ? ({ variant: "tertiary", size: "hero" } as const)
     : ({
@@ -175,12 +243,17 @@ function IncomePrompt({
         labelClassName: "text-[15px] font-extrabold",
       } as const);
   if (!running) {
-    return <Text className={hint}>No income was added in this cycle.</Text>;
+    return (
+      <Text className={hint}>
+        {cycles ? "No income was added in this cycle." : "No income was added."}
+      </Text>
+    );
   }
   return (
     <>
       <Text className={hint}>
-        Add this cycle&apos;s income to see how much of it you&apos;re spending.
+        {cycles ? "Add this cycle's income" : "Add income"} to see how much of it
+        you&apos;re spending.
       </Text>
       {suggestedPaise !== null ? (
         <View className="flex-row gap-2">
@@ -206,25 +279,39 @@ function IncomePrompt({
 }
 
 /**
- * "Spent of income", Home's hero card (yellow with an ink outline in light, card with a yellow
- * outline in dark, 5 px hard shadow): the share of income spent, an outlined bar with the
- * cycle-elapsed marker, and the budget row. Without income it shows "—%" and the income prompt.
+ * Home's hero card (yellow with an ink outline in light, card with a yellow outline in dark,
+ * 5 px hard shadow). The ledger's view picks the figure:
+ *
+ * - "Spent of income": the share of income spent, an outlined bar with the time marker, and
+ *   the budget row. Without income it shows "—%" and the income prompt.
+ * - "Spent of budget" (Income off): the same against the budget, or a Set budget button.
+ * - "Total spent" (Income and Budget off): the amount alone.
  */
 export function SummaryCard({
   overview,
+  view,
   onAddIncome,
   onBudgetPress,
   showBudget = true,
 }: {
   overview: CycleOverview;
+  view: LedgerView;
   /** Opens Add income, pre-filled with `amountPaise` when given. */
   onAddIncome: (amountPaise?: number) => void;
   /** Opens Set budget for this cycle. */
   onBudgetPress?: () => void;
+  /** The budget row, when the ledger's view has one. */
   showBudget?: boolean;
 }) {
-  const { summary, progress } = overview;
-  const ratio = summary.spentOfIncome;
+  const { summary, cycle } = overview;
+  const { hero } = view.home;
+  const ofBudget = hero === "spent-of-budget";
+  const ratio = ofBudget
+    ? budgetUse(cycle.budgetPaise, summary.spentPaise).spentOfBudget
+    : summary.spentOfIncome;
+  const basePaise = ofBudget ? (cycle.budgetPaise ?? 0) : summary.incomePaise;
+  const barLabel = ofBudget ? "Share of budget spent" : "Share of income spent";
+  const time = timeGone(view.period, overview);
   const finished = summary.status === "finished";
   // The light-mode restyle: near-black secondary text one weight heavier, lilac/tertiary
   // buttons, the unclipped bar, a 2 px ink divider. Dark keeps the earlier look for now.
@@ -233,28 +320,47 @@ export function SummaryCard({
   const detail = cn(light ? "font-bold" : "font-semibold", muted);
   const bar = light ? "hero" : "md";
 
+  const label = (
+    <Text
+      className={cn(
+        "text-[13px]",
+        light ? "font-extrabold" : "font-bold",
+        muted,
+      )}
+    >
+      {homeHeroLabel(hero)}
+    </Text>
+  );
+  const day = (
+    <Text className={cn("shrink-0 pb-1.5 text-[13px]", detail)}>
+      {heroDayLabel(overview)}
+    </Text>
+  );
+
+  if (hero === "total-spent") {
+    return (
+      <Card variant="hero" className="flex-row items-end justify-between gap-3">
+        <View className="min-w-0 flex-1 gap-1">
+          {label}
+          <TotalHero totalPaise={summary.spentPaise} countKey={cycle.id} />
+        </View>
+        {day}
+      </Card>
+    );
+  }
+
   return (
     <Card variant="hero" className="gap-3.5">
       <View className="flex-row items-end justify-between">
         <View className="gap-1">
-          <Text
-            className={cn(
-              "text-[13px]",
-              light ? "font-extrabold" : "font-bold",
-              muted,
-            )}
-          >
-            Spent of income
-          </Text>
-          <Hero ratio={ratio} countKey={overview.cycle.id} />
+          {label}
+          <Hero
+            ratio={ratio}
+            of={ofBudget ? "budget" : "income"}
+            countKey={cycle.id}
+          />
         </View>
-        {ratio !== null ? (
-          <Text className={cn("pb-1.5 text-[13px]", detail)}>
-            {finished
-              ? `${summary.daysInCycle} days`
-              : `Day ${summary.daysElapsed} of ${summary.daysInCycle}`}
-          </Text>
-        ) : null}
+        {ratio !== null ? day : null}
       </View>
 
       {ratio !== null ? (
@@ -262,19 +368,15 @@ export function SummaryCard({
           <ProgressBar
             size={bar}
             value={ratio}
-            marker={finished ? undefined : progress.elapsedShare}
+            marker={time.marker}
             fillClassName={ratio > 1 ? "bg-destructive" : "bg-brand"}
-            accessibilityLabel="Share of income spent"
+            accessibilityLabel={barLabel}
           />
           <View className="flex-row justify-between gap-2">
             <Text className={cn("text-xs tabular-nums", detail)}>
-              {money(summary.spentPaise)} of {money(summary.incomePaise)}
+              {money(summary.spentPaise)} of {money(basePaise)}
             </Text>
-            <Text className={cn("text-xs", detail)}>
-              {finished
-                ? "Cycle finished"
-                : `${formatPercent(progress.elapsedShare)} of cycle gone`}
-            </Text>
+            <Text className={cn("text-xs", detail)}>{time.label}</Text>
           </View>
         </>
       ) : (
@@ -282,18 +384,23 @@ export function SummaryCard({
           <ProgressBar
             size={bar}
             value={0}
-            accessibilityLabel="Share of income spent"
+            accessibilityLabel={barLabel}
           />
-          <IncomePrompt
-            running={!finished}
-            suggestedPaise={overview.suggestedIncomePaise}
-            onAddIncome={onAddIncome}
-            light={light}
-          />
+          {ofBudget ? (
+            <BudgetPrompt onSetBudget={onBudgetPress} light={light} />
+          ) : (
+            <IncomePrompt
+              running={!finished}
+              cycles={view.period === "cycles"}
+              suggestedPaise={overview.suggestedIncomePaise}
+              onAddIncome={onAddIncome}
+              light={light}
+            />
+          )}
         </>
       )}
 
-      {showBudget ? (
+      {showBudget && view.home.showsBudgetRow ? (
         <>
           <View
             className={light ? "h-0.5 rounded-[1px] bg-ink" : "h-px bg-ink"}

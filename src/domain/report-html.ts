@@ -122,7 +122,7 @@ function layoutPages(
 ): string[][] {
   const pager = createPager(pageHeader(range));
 
-  pager.start(firstHeader(range, ledgerName, generatedOn), H.firstHeader);
+  pager.start(firstHeader(report, range, ledgerName, generatedOn), H.firstHeader);
   pager.add(summaryCards(report), H.cards);
   pager.add(summaryNote(report), H.cardsNote);
 
@@ -268,11 +268,12 @@ export function formatCycleRange(start: CalendarDate, end: CalendarDate): string
 }
 
 function firstHeader(
+  report: ReportHtmlData,
   range: string,
   ledgerName: string,
   generatedOn: CalendarDate,
 ): string {
-  return `<header class="h1"><div class="brand"><span class="logo" role="img" aria-label="Cowrie logo"></span><div class="col"><span class="name">Cowrie</span><span class="kind">Expense statement</span></div></div><div class="cycle"><span class="eyebrow">Cycle</span><span class="range">${escapeHtml(range)}</span><span class="meta">${escapeHtml(ledgerName)} · Generated ${formatDayMonthYear(generatedOn)}</span></div></header>`;
+  return `<header class="h1"><div class="brand"><span class="logo" role="img" aria-label="Cowrie logo"></span><div class="col"><span class="name">Cowrie</span><span class="kind">Expense statement</span></div></div><div class="cycle"><span class="eyebrow">${report.summary.period === "cycles" ? "Cycle" : "Period"}</span><span class="range">${escapeHtml(range)}</span><span class="meta">${escapeHtml(ledgerName)} · Generated ${formatDayMonthYear(generatedOn)}</span></div></header>`;
 }
 
 function pageHeader(range: string): string {
@@ -330,25 +331,36 @@ function card(label: string, value: string, sub: string, color?: string): string
   return `<div class="card"><span class="cl">${escapeHtml(label)}</span><span class="cv"${style}>${value}</span><span class="cs">${escapeHtml(sub)}</span></div>`;
 }
 
+/** How far the cycle has got: "Running cycle, day 12 of 31", "Finished cycle · 31 days". */
+function cycleProgressText(summary: ReportHtmlData["summary"]): string {
+  const { status, daysElapsed, daysInCycle } = summary;
+  switch (status) {
+    case "running":
+      return daysElapsed >= daysInCycle
+        ? "Running cycle, last day"
+        : `Running cycle, day ${daysElapsed} of ${daysInCycle}`;
+    case "finished":
+      return `Finished cycle · ${count(daysInCycle, "day", "days")}`;
+    case "upcoming":
+      return "Upcoming cycle";
+  }
+}
+
+/** The same for a ledger's one period (Cycles off): "Day 3 of 7", "Day 40, no end date". */
+function periodProgressText(summary: ReportHtmlData["summary"]): string {
+  const { period, status, daysElapsed, daysInCycle } = summary;
+  if (status === "upcoming") return "Not started yet";
+  if (period === "open-ended") return `Day ${daysElapsed}, no end date`;
+  if (status === "finished") return `Ended · ${count(daysInCycle, "day", "days")}`;
+  return daysElapsed >= daysInCycle ? "Last day" : `Day ${daysElapsed} of ${daysInCycle}`;
+}
+
 /** "Running cycle, day 12 of 31 · Avg ₹1,364 a day · Projected ₹42,288". */
 export function summaryLine(report: ReportHtmlData): string {
   const { summary } = report;
-  const parts: string[] = [];
-  switch (summary.status) {
-    case "running":
-      parts.push(
-        summary.daysElapsed >= summary.daysInCycle
-          ? "Running cycle, last day"
-          : `Running cycle, day ${summary.daysElapsed} of ${summary.daysInCycle}`,
-      );
-      break;
-    case "finished":
-      parts.push(`Finished cycle · ${count(summary.daysInCycle, "day", "days")}`);
-      break;
-    case "upcoming":
-      parts.push("Upcoming cycle");
-      break;
-  }
+  const parts: string[] = [
+    summary.period === "cycles" ? cycleProgressText(summary) : periodProgressText(summary),
+  ];
   if (summary.spentPaise > 0 && summary.daysElapsed > 0) {
     const perDay = Math.round(summary.spentPaise / summary.daysElapsed);
     parts.push(`Avg ${formatINR(perDay, { decimals: "never" })} a day`);
@@ -508,11 +520,19 @@ function transactionsTitle(report: ReportHtmlData): string {
 }
 
 function transactionsTable(report: ReportHtmlData): Omit<TableParts, "continuedTitle"> {
-  const head = tableHead(
-    [9, 23.2, 18.5, 9.9, 12.75, 12.75, 13.9],
-    ["Date", "Description", "Category", "Method", "Debit", "Credit", "Balance"],
-    4,
-  );
+  // With Income off there's nothing to credit or balance: just what was spent.
+  const withIncome = report.summary.tracksIncome;
+  const head = withIncome
+    ? tableHead(
+        [9, 23.2, 18.5, 9.9, 12.75, 12.75, 13.9],
+        ["Date", "Description", "Category", "Method", "Debit", "Credit", "Balance"],
+        4,
+      )
+    : tableHead(
+        [10, 38, 25, 12, 15],
+        ["Date", "Description", "Category", "Method", "Amount"],
+        4,
+      );
 
   let debit = 0;
   let credit = 0;
@@ -520,18 +540,19 @@ function transactionsTable(report: ReportHtmlData): Omit<TableParts, "continuedT
   const rows = report.statement.map((row) => {
     if (row.kind === "debit") debit += row.amountPaise;
     else credit += row.amountPaise;
-    return statementRow(row, credit - debit);
+    return statementRow(row, withIncome ? credit - debit : null);
   });
-  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td><td class="r">${debit > 0 ? money(debit) : ""}</td><td class="r cr">${credit > 0 ? money(credit) : ""}</td><td class="r">${money(credit - debit)}</td></tr></tfoot>`;
+  const foot = `<tfoot><tr><td></td><td>Totals</td><td></td><td></td><td class="r">${debit > 0 ? money(debit) : ""}</td>${withIncome ? `<td class="r cr">${credit > 0 ? money(credit) : ""}</td><td class="r">${money(credit - debit)}</td>` : ""}</tr></tfoot>`;
 
   return { className: "tx", head, rows, foot };
 }
 
 function statementRow(
   row: StatementRow<ReportHtmlExpense, ReportHtmlIncome>,
-  balancePaise: number,
+  /** Null with Income off: no Credit and Balance cells. */
+  balancePaise: number | null,
 ): string {
-  const balance = `<td class="r b">${money(balancePaise)}</td>`;
+  const balance = balancePaise === null ? "" : `<td class="r b">${money(balancePaise)}</td>`;
   const date = `<td class="m">${formatDayMonth(row.date)}</td>`;
   if (row.kind === "credit") {
     const description = row.entry.note?.trim() || "Income";
@@ -539,13 +560,21 @@ function statementRow(
   }
   const { category } = row.entry;
   const description = row.entry.note?.trim() || category.name;
-  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td><td class="r cr"></td>${balance}</tr>`;
+  return `<tr>${date}<td class="ds">${escapeHtml(description)}</td><td><span class="cat"><span class="dot" style="background:${hue(category.color)}"></span>${escapeHtml(category.name)}</span></td><td class="m">${PAYMENT_METHOD_LABELS[row.entry.paymentMethod]}</td><td class="r">${money(row.amountPaise)}</td>${balancePaise === null ? "" : '<td class="r cr"></td>'}${balance}</tr>`;
 }
 
 function endNoteLines(report: ReportHtmlData): string[] {
-  const lines = ["Amounts in Indian rupees. A cycle includes both its start and end dates."];
-  if (report.statement.length > 0) {
-    lines.push("Balance starts at ₹0 each cycle: income minus expenses up to that row.");
+  const { period, tracksIncome } = report.summary;
+  const cycles = period === "cycles";
+  const lines = [
+    cycles
+      ? "Amounts in Indian rupees. A cycle includes both its start and end dates."
+      : "Amounts in Indian rupees. The period includes both its first and last day.",
+  ];
+  if (report.statement.length > 0 && tracksIncome) {
+    lines.push(
+      `Balance starts at ₹0${cycles ? " each cycle" : ""}: income minus expenses up to that row.`,
+    );
   }
   return lines;
 }

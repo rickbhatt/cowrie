@@ -1,4 +1,3 @@
-import * as cycleQueries from "@/db/queries/cycles.queries";
 import * as expenseQueries from "@/db/queries/expenses.queries";
 import * as incomeQueries from "@/db/queries/incomes.queries";
 import {
@@ -10,10 +9,9 @@ import {
   paymentMethodSplit,
   topExpenses,
 } from "@/domain/analytics";
-import { addDays } from "@/domain/dates";
 import type { CalendarDate, CycleInsights, Executor } from "@/types";
 
-import { resolveCycle } from "./cycle-overview";
+import { cyclesUpTo, previousCycle, resolveCycle } from "./cycle-overview";
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
@@ -27,19 +25,13 @@ function readInsights(
   today: CalendarDate,
 ): CycleInsights | undefined {
   const { ledgerId } = getSession(db);
-  const cycle = resolveCycle(db, ledgerId, cycleId, today);
+  const cycle = resolveCycle(db, cycleId, today);
   if (!cycle) return undefined;
 
-  const previous =
-    cycleQueries.getCycleEndingOn(db, ledgerId, addDays(cycle.startDate, -1)) ??
-    null;
-  // The trend ends with the cycle on screen, so a finished cycle shows its own history.
-  const trendCycles = cycleQueries
-    .listCycles(db, ledgerId)
-    .filter((c) => c.startDate <= cycle.startDate)
-    .slice(0, TREND_CYCLES);
+  const previous = previousCycle(db, cycle);
+  const trendCycles = cyclesUpTo(db, cycle, TREND_CYCLES);
   const from = trendCycles.at(-1)?.startDate ?? cycle.startDate;
-  const range = { from, to: cycle.endDate };
+  const range = { from, to: cycle.endDate ?? undefined };
   const allExpenses = expenseQueries.listExpenses(db, ledgerId, range);
   const incomes = incomeQueries.listIncomes(db, ledgerId, range);
 
@@ -92,7 +84,7 @@ export function useCycleInsights(
   today: CalendarDate,
 ): CycleInsights | undefined {
   return useLiveQuery(
-    ["cycles", "expenses", "incomes", "categories", "settings"],
+    ["ledgers", "cycles", "expenses", "incomes", "categories", "settings"],
     (db) => readInsights(db, cycleId, today),
     [cycleId ?? null, today],
   );

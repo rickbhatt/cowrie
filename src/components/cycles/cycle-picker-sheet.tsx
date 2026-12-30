@@ -5,7 +5,7 @@ import { StyledPressableScale } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RadioMark } from "@/components/ui/radio-mark";
 import { Text } from "@/components/ui/text";
-import { useCycleList, useCycleRepeat, useToday } from "@/data";
+import { useCycleList, useCycleRepeat, useLedgerView, useToday } from "@/data";
 import { formatDateRange } from "@/domain/dates";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -21,16 +21,23 @@ export const CYCLE_PICKER_LIMIT = 6;
 
 function CycleRow({
   item,
+  tracksIncome,
   selected,
   onPress,
 }: {
   item: CycleListItem;
+  /** Off: no share of income, in words or as a bar. */
+  tracksIncome: boolean;
   selected: boolean;
   onPress: () => void;
 }) {
   const light = useColorScheme() === "light";
   const dates = formatDateRange(item.cycle.startDate, item.cycle.endDate);
-  const caption = cycleSpentCaption(item.spentPaise, item.spentOfIncome);
+  const caption = cycleSpentCaption(
+    item.spentPaise,
+    item.spentOfIncome,
+    tracksIncome,
+  );
   // Red once spending passed the income, as in Cycle history.
   const over = item.spentOfIncome !== null && item.spentOfIncome > 1;
   return (
@@ -85,7 +92,7 @@ function CycleRow({
           {caption}
         </Text>
       </View>
-      {light ? (
+      {!tracksIncome ? null : light ? (
         // 44 × 8: the selected row's bar is outlined on white, the others sit on the track.
         // Ink fill, red once spending passed the income (the bar is spent ÷ income).
         <ProgressBar
@@ -156,6 +163,7 @@ export function CycleChoiceSheet({
   const sheet = useControlledSheet(open, onClose);
   const today = useToday();
   const repeat = useCycleRepeat(today);
+  const { tracksIncome } = useLedgerView();
   const light = useColorScheme() === "light";
 
   // A selection that's gone (or older than the list) falls back to the current cycle,
@@ -185,6 +193,7 @@ export function CycleChoiceSheet({
           <CycleRow
             key={item.cycle.id}
             item={item}
+            tracksIncome={tracksIncome}
             selected={item.cycle.id === selectedId}
             onPress={() => pick(item)}
           />

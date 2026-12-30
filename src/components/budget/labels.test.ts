@@ -1,5 +1,5 @@
 import {
-  BUDGET_HELPER,
+  budgetHelper,
   budgetSaveLabel,
   budgetSavedMessage,
   budgetSheetBadge,
@@ -68,6 +68,7 @@ describe("budgetSavedMessage", () => {
 });
 
 it("explains that a budget only warns", () => {
-  expect(BUDGET_HELPER).toMatch(/soft ceiling/);
-  expect(BUDGET_HELPER).toMatch(/against income/);
+  expect(budgetHelper(true)).toMatch(/soft ceiling.*against income/);
+  expect(budgetHelper(false)).toMatch(/soft ceiling/);
+  expect(budgetHelper(false)).not.toMatch(/income/);
 });

@@ -14,7 +14,7 @@ import { formatINR, formatINRCompact } from "@/domain/money";
 import { collapseOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useCategoryColor, useColorScheme } from "@/theme";
-import type { CalendarDate, CategoryDetail } from "@/types";
+import type { CalendarDate, CategoryDetail, LedgerView } from "@/types";
 
 import {
   categoryCountLabel,
@@ -31,7 +31,13 @@ const BAR_STUB = 8;
 const DARK_FADED_OPACITY = 0.25;
 
 /** The category's 52 tile, its name and "14 expenses this cycle". */
-export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
+export function CategoryHeading({
+  detail,
+  view,
+}: {
+  detail: CategoryDetail;
+  view: LedgerView;
+}) {
   const { category, expenses } = detail;
   return (
     <View className="flex-row items-center gap-3.5">
@@ -50,7 +56,7 @@ export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
           {category.name}
         </Text>
         <Text className="text-[15px] font-medium text-muted-foreground">
-          {categoryCountLabel(expenses.length)}
+          {categoryCountLabel(expenses.length, view.period === "cycles")}
         </Text>
       </View>
     </View>
@@ -59,13 +65,27 @@ export function CategoryHeading({ detail }: { detail: CategoryDetail }) {
 
 /**
  * The amount spent in the category, its share of spending and income, the change against
- * the previous cycle, and bars for up to six cycles ending with this one.
+ * the previous cycle, and bars for up to six cycles ending with this one. The ledger's view
+ * drops the share of income (Income off) and the comparisons (Cycles off).
  */
-export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
+export function CategoryAmountCard({
+  detail,
+  view,
+}: {
+  detail: CategoryDetail;
+  view: LedgerView;
+}) {
   const { solid: fg } = useCategoryColor(detail.category.color);
   const light = useColorScheme() === "light";
   const amount = money(detail.amountPaise);
-  const share = categoryShareLine(detail.shareOfSpending, detail.shareOfIncome);
+  const share = categoryShareLine(
+    detail.shareOfSpending,
+    detail.shareOfIncome,
+    {
+      usesCycles: view.period === "cycles",
+      tracksIncome: view.tracksIncome,
+    },
+  );
   const vs = comparisonLabel(detail, detail.previous);
   const badge = categoryDeltaBadge(detail.delta, vs);
 
@@ -178,17 +198,20 @@ export function CategoryAmountCard({ detail }: { detail: CategoryDetail }) {
 /** "This cycle · Newest first" over the category's expenses (editing is on the Expenses list). */
 export function CategoryExpenses({
   detail,
+  view,
   today,
 }: {
   detail: CategoryDetail;
+  view: LedgerView;
   today: CalendarDate;
 }) {
   const { expenses, category } = detail;
+  const hasCycles = view.period === "cycles";
   return (
     <View className="gap-1.5">
       <View className="flex-row justify-between px-1">
         <Text className="text-[15px] font-bold text-muted-foreground">
-          This cycle
+          {hasCycles ? "This cycle" : "Expenses"}
         </Text>
         {expenses.length > 1 ? (
           <Text className="text-[15px] font-bold text-muted-foreground">
@@ -223,7 +246,8 @@ export function CategoryExpenses({
       ) : (
         <Card className="items-center py-8">
           <Text className="text-center text-[15px] text-muted-foreground">
-            Nothing spent on {category.name} in this cycle.
+            Nothing spent on {category.name}
+            {hasCycles ? " in this cycle" : " yet"}.
           </Text>
         </Card>
       )}

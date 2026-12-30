@@ -1,15 +1,20 @@
 import { daysLeftLabel } from "@/components/home/labels";
 import { formatINR } from "@/domain/money";
-import type { CycleStatus, ReportHtmlData } from "@/types";
+import type { CycleStatus, LedgerView, ReportHtmlData } from "@/types";
 
 /** The Export screen's list of what the PDF holds: a title and a line under it. */
 type ExportContent = { title: string; sub: string };
 
-/** Under the cycle's dates on Export: "Running · 9 days left", "Running · Last day", "Finished". */
+/**
+ * Under the cycle's dates on Export: "Running · 9 days left", "Running · Last day", "Finished",
+ * or "No end date · up to today".
+ */
 export function exportCycleCaption(
   status: CycleStatus,
   daysLeftWithToday: number,
+  period: LedgerView["period"] = "cycles",
 ): string {
+  if (period === "open-ended") return "No end date · up to today";
   if (status === "finished") return "Finished";
   return `Running · ${daysLeftLabel(status, daysLeftWithToday)}`;
 }
@@ -25,9 +30,19 @@ function plural(n: number, one: string, many: string): string {
 
 /**
  * What the PDF holds, one line per section it prints (canvas Export). A section the PDF
- * leaves out (no spending to analyse, no transactions) isn't listed.
+ * leaves out (no spending to analyse, no transactions) isn't listed, and neither is what the
+ * ledger doesn't track.
  */
-export function exportContents(report: ReportHtmlData): ExportContent[] {
+export function exportContents(
+  report: ReportHtmlData,
+  {
+    tracksIncome,
+    tracksBudget,
+  }: Pick<LedgerView, "tracksIncome" | "tracksBudget"> = {
+    tracksIncome: true,
+    tracksBudget: true,
+  },
+): ExportContent[] {
   const { summary } = report;
   const items: ExportContent[] = [];
 
@@ -37,7 +52,18 @@ export function exportContents(report: ReportHtmlData): ExportContent[] {
     summary.budgetPaise !== null && summary.budgetPaise > 0
       ? `${formatINR(summary.budgetPaise)} budget`
       : "No budget";
-  items.push({ title: "Income and budget", sub: `${income} · ${budget}` });
+  if (tracksIncome && tracksBudget) {
+    items.push({ title: "Income and budget", sub: `${income} · ${budget}` });
+  } else if (tracksIncome) {
+    items.push({ title: "Income", sub: income });
+  } else if (tracksBudget) {
+    items.push({ title: "Budget", sub: budget });
+  } else {
+    items.push({
+      title: "Total spent",
+      sub: `${formatINR(summary.spentPaise)} spent`,
+    });
+  }
 
   const split = report.incomeSplit !== null;
   const byCategory = report.categories.length > 0;

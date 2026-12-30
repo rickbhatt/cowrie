@@ -18,7 +18,8 @@ import {
   getExportFolder,
   setExportFolder,
   useActiveLedger,
-  useCycleList,
+  useExportCycles,
+  useLedgerView,
   useCycleReport,
   useToday,
 } from "@/data";
@@ -49,7 +50,9 @@ import { ICONS } from "@/theme";
 export default function ExportScreen() {
   const { bottom } = useSafeAreaInsets();
   const today = useToday();
-  const cycles = useCycleList(today);
+  const cycles = useExportCycles(today);
+  const view = useLedgerView();
+  const usesCycles = view.period === "cycles";
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -66,6 +69,7 @@ export default function ExportScreen() {
     ? exportCycleCaption(
         item.status,
         cycleProgress(item.cycle, today).daysLeftWithToday,
+        view.period,
       )
     : "";
 
@@ -159,9 +163,17 @@ export default function ExportScreen() {
         </View>
       }
     >
-      <ListSectionLabel>Cycle</ListSectionLabel>
+      <ListSectionLabel>{usesCycles ? "Cycle" : ledger.name}</ListSectionLabel>
       <Card variant="list" className="overflow-hidden py-0">
-        {item ? (
+        {item && !usesCycles ? (
+          // One period: nothing else to pick.
+          <ListRow
+            title={dates}
+            titleClassName="font-bold"
+            subtitle={caption}
+            className="h-auto min-h-[60px] py-2.5"
+          />
+        ) : item ? (
           <ListRow
             title={dates}
             titleClassName="font-bold"
@@ -172,7 +184,9 @@ export default function ExportScreen() {
             onPress={() => setPickerOpen(true)}
             accessibilityLabel={`Cycle ${dates}, ${caption}. Change`}
           />
-        ) : null}
+        ) : (
+          <ListRow title="Nothing to export yet" />
+        )}
       </Card>
 
       {report ? (
@@ -188,7 +202,7 @@ export default function ExportScreen() {
               </Text>
             </View>
             <View className="h-px bg-hairline" />
-            {exportContents(report).map((content) => (
+            {exportContents(report, view).map((content) => (
               <View key={content.title} className="flex-row items-start gap-2">
                 <DynamicIcon
                   {...ICONS.checkBold}
@@ -209,13 +223,15 @@ export default function ExportScreen() {
         </>
       ) : null}
 
-      <CycleChoiceSheet
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        items={cycles}
-        selectedId={item?.cycle.id}
-        onPick={(picked) => setPickedId(picked.cycle.id)}
-      />
+      {usesCycles ? (
+        <CycleChoiceSheet
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          items={cycles}
+          selectedId={item?.cycle.id}
+          onPick={(picked) => setPickedId(picked.cycle.id)}
+        />
+      ) : null}
     </SettingsPage>
   );
 }

@@ -1,3 +1,5 @@
+import { View } from "react-native";
+
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { StyledPressableScale } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -7,7 +9,8 @@ import { ICONS } from "@/theme";
 
 /**
  * The cycle switcher in the Expenses and Insights headers: a 40 pill with the cycle's dates
- * and a ▾. Opens the cycle picker.
+ * and a ▾. Opens the cycle picker. Without `onPress` (a ledger without cycles) it's just the
+ * dates, as on Home.
  */
 export function CycleSwitcher({
   dates,
@@ -16,9 +19,19 @@ export function CycleSwitcher({
 }: {
   /** "25 Oct – 24 Nov". */
   dates: string;
-  onPress: () => void;
+  /** Leave it out when there are no cycles to pick from. */
+  onPress?: () => void;
   className?: string;
 }) {
+  if (!onPress) {
+    return (
+      <View className={cn("h-10 justify-center", className)}>
+        <Text numberOfLines={1} className="text-sm font-extrabold tabular-nums">
+          {dates}
+        </Text>
+      </View>
+    );
+  }
   return (
     <StyledPressableScale
       accessibilityRole="button"

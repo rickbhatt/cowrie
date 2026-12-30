@@ -1,9 +1,13 @@
+import { cycleProgress, cycleSummary } from "@/domain/analytics";
+
 import {
   budgetBadge,
   daysLeftLabel,
   expenseMeta,
-  leftLabel,
+  headerSubtitle,
+  heroDayLabel,
   money,
+  timeGone,
 } from "./labels";
 
 describe("daysLeftLabel", () => {
@@ -18,10 +22,80 @@ describe("daysLeftLabel", () => {
   });
 });
 
-describe("leftLabel", () => {
-  it("is 'Left so far' while running and 'Saved' once finished", () => {
-    expect(leftLabel("running")).toBe("Left so far");
-    expect(leftLabel("finished")).toBe("Saved");
+/** A period's timing on `today`, as an overview has it. */
+function timing(startDate: string, endDate: string | null, today: string) {
+  const cycle = { startDate, endDate };
+  const summary = cycleSummary({ cycle, today, expenses: [], incomes: [] });
+  return { cycle, summary, progress: cycleProgress(cycle, today) };
+}
+
+describe("headerSubtitle", () => {
+  it("counts the days left with cycles", () => {
+    const cycle = timing("2026-11-14", "2026-12-13", "2026-12-05");
+    expect(headerSubtitle("cycles", cycle)).toBe("9 days left");
+  });
+
+  it.each([
+    ["2026-12-01", "Starts 3 Dec"],
+    ["2026-12-06", "Ends in 3 days"],
+    ["2026-12-08", "Ends tomorrow"],
+    ["2026-12-09", "Ends today"],
+    ["2026-12-10", "Ended"],
+  ])("with Cycles off, on %s: %s", (today, label) => {
+    const trip = timing("2026-12-03", "2026-12-09", today);
+    expect(headerSubtitle("dated", trip)).toBe(label);
+  });
+
+  it("says there's no end date, once it has started", () => {
+    const at = (today: string) =>
+      headerSubtitle("open-ended", timing("2026-12-03", null, today));
+    expect(at("2026-12-01")).toBe("Starts 3 Dec");
+    expect(at("2026-12-06")).toBe("No end date");
+  });
+});
+
+describe("heroDayLabel", () => {
+  it.each([
+    ["2026-12-09", "2026-12-06", "Day 4 of 7"],
+    ["2026-12-09", "2026-12-20", "7 days"],
+    ["2026-12-03", "2026-12-20", "1 day"],
+    [null, "2026-12-06", "Day 4"],
+    [null, "2026-12-01", ""],
+  ])("ending %s, on %s: %s", (endDate, today, label) => {
+    expect(heroDayLabel(timing("2026-12-03", endDate, today))).toBe(label);
+  });
+});
+
+describe("timeGone", () => {
+  it("is a share of the cycle, with the marker there", () => {
+    const { label, marker } = timeGone(
+      "cycles",
+      timing("2026-12-01", "2026-12-10", "2026-12-06"),
+    );
+    expect(label).toMatch(/^\d+% of cycle gone$/);
+    expect(marker).toBeGreaterThan(0);
+  });
+
+  it("counts the days with Cycles off", () => {
+    expect(
+      timeGone("dated", timing("2026-12-03", "2026-12-09", "2026-12-06")),
+    ).toEqual({ label: "4 of 7 days gone", marker: 4 / 7 });
+  });
+
+  it("has no marker before the start, after the end or with no end date", () => {
+    const dated = (today: string) =>
+      timeGone("dated", timing("2026-12-03", "2026-12-09", today));
+    expect(dated("2026-12-01")).toEqual({
+      label: "Not started yet",
+      marker: undefined,
+    });
+    expect(dated("2026-12-10")).toEqual({ label: "Ended", marker: undefined });
+    expect(
+      timeGone("cycles", timing("2026-12-03", "2026-12-09", "2026-12-10")),
+    ).toEqual({ label: "Cycle finished", marker: undefined });
+    expect(
+      timeGone("open-ended", timing("2026-12-03", null, "2026-12-06")),
+    ).toEqual({ label: "", marker: undefined });
   });
 });
 

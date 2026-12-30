@@ -12,6 +12,7 @@ import type {
   CycleSummary,
   IncomeSplit,
   Paise,
+  Projection,
   ReportCycle,
   ReportEntry,
   ReportExpense,
@@ -25,6 +26,8 @@ import {
   cycleSummary,
   entriesInRange,
 } from "./analytics";
+import { cycleLength } from "./cycles";
+import { summaryMetricLabel } from "./ledger-view";
 
 export function buildCycleReport<
   C extends ReportCycle,
@@ -32,6 +35,8 @@ export function buildCycleReport<
   I extends ReportEntry,
 >({
   cycle,
+  period = "cycles",
+  tracksIncome = true,
   today,
   expenses,
   incomes,
@@ -47,7 +52,7 @@ export function buildCycleReport<
 
   return {
     cycle,
-    summary: reportSummary(cycle.budgetPaise, summary),
+    summary: reportSummary({ cycle, period, tracksIncome }, summary),
     categories: categoryBreakdown(cycleExpenses, cycle, summary.incomePaise),
     incomeSplit: incomeSplit(summary.incomePaise, summary.spentPaise),
     statement: statementRows(cycleExpenses, cycleIncomes),
@@ -55,26 +60,36 @@ export function buildCycleReport<
 }
 
 function reportSummary(
-  budgetPaise: Paise | null,
+  {
+    cycle,
+    period,
+    tracksIncome,
+  }: Pick<ReportSummary, "period" | "tracksIncome"> & { cycle: ReportCycle },
   summary: CycleSummary,
 ): ReportSummary {
+  const { budgetPaise } = cycle;
+  // The report ends on the day it's made; there's still no end to project to.
+  const projection: Projection =
+    period === "open-ended" ? { kind: "open-ended" } : summary.projection;
   return {
+    period,
+    tracksIncome,
     status: summary.status,
-    daysInCycle: summary.daysInCycle,
+    daysInCycle: cycleLength(cycle),
     daysElapsed: summary.daysElapsed,
     incomePaise: summary.incomePaise,
     budgetPaise,
     spentPaise: summary.spentPaise,
     leftPaise: summary.leftPaise,
-    leftLabel: summary.status === "finished" ? "Saved" : "Left so far",
+    leftLabel: summaryMetricLabel("left-of-income", summary.status),
     spentOfIncome: summary.spentOfIncome,
     savingsRate: summary.savingsRate,
     budgetUsed:
       budgetPaise !== null && budgetPaise > 0
         ? summary.spentPaise / budgetPaise
         : null,
-    budget: budgetStatus(budgetPaise, summary.spentPaise, summary.projection),
-    projection: summary.projection,
+    budget: budgetStatus(budgetPaise, summary.spentPaise, projection),
+    projection,
   };
 }
 

@@ -54,15 +54,18 @@ const DRAW_MS = 800;
  * cycle's spending point is where it's projected to end (day 4 on), reached by a dashed
  * line; before day 4 the dashed line goes to what's been spent so far. A legend under the
  * chart gives the latest cycle's income and spending in the lines' colours (drawn on the
- * chart, the lines ran through them).
+ * chart, the lines ran through them). With Income off there's only the spending line.
  */
 export function CycleTrendChart({
   points,
+  showsIncome = true,
   onViewAll,
   play = true,
   playKey,
 }: {
   points: readonly CycleTrendPoint<Cycle>[];
+  /** The income line, from the ledger's view. */
+  showsIncome?: boolean;
   /** Opens Cycle history; the "All cycles ›" link is hidden without it. */
   onViewAll?: () => void;
   /** Starts drawing the lines; until then only the axis shows (pass false while off screen). */
@@ -97,7 +100,11 @@ export function CycleTrendChart({
     p.status === "running" ? (p.projectedPaise ?? p.spentPaise) : p.spentPaise;
 
   const top =
-    Math.max(1, ...points.flatMap((p) => [p.incomePaise, spentAt(p)])) * 1.08;
+    Math.max(
+      1,
+      ...points.map(spentAt),
+      ...(showsIncome ? points.map((p) => p.incomePaise) : []),
+    ) * 1.08;
   const y = (paise: number) => BASELINE - (paise / top) * PLOT;
   const xs = spreadX(points.length, width, PAD_X);
   const axisLabels = cycleAxisLabels(points.map((p) => p.cycle));
@@ -118,17 +125,17 @@ export function CycleTrendChart({
     last.spentPaise,
     running ? last.projectedPaise : null,
   );
-  const chartLabel = `Spent vs income over the last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}: ${points
+  const chartLabel = `${showsIncome ? "Spent vs income" : "Spent"} over the last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}: ${points
     .map(
       (p, i) =>
-        `${axisLabels[i]} spent ${formatINRCompact(p.spentPaise)} of ${formatINRCompact(p.incomePaise)} income`,
+        `${axisLabels[i]} spent ${formatINRCompact(p.spentPaise)}${showsIncome ? ` of ${formatINRCompact(p.incomePaise)} income` : ""}`,
     )
     .join("; ")}`;
 
   return (
     <InsightsSection
       title={`Last ${points.length} ${points.length === 1 ? "cycle" : "cycles"}`}
-      caption="Spent vs income"
+      caption={showsIncome ? "Spent vs income" : "Spent per cycle"}
       trailing={
         onViewAll ? (
           <StyledPressableScale
@@ -207,14 +214,16 @@ export function CycleTrendChart({
             style={[{ height: chartHeight }, revealStyle]}
           >
             <Svg width={width} height={chartHeight}>
-              <Path
-                d={linePath(income)}
-                fill="none"
-                stroke={colors.success}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              {showsIncome ? (
+                <Path
+                  d={linePath(income)}
+                  fill="none"
+                  stroke={colors.success}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : null}
               <Path
                 d={linePath(solid)}
                 fill="none"
@@ -255,11 +264,13 @@ export function CycleTrendChart({
         ) : null}
       </View>
       <View className="flex-row flex-wrap gap-x-4 gap-y-1.5 pt-1">
-        <LegendItem
-          dotClassName="bg-success"
-          textClassName="text-success"
-          label={trendIncomeLabel(last.incomePaise)}
-        />
+        {showsIncome ? (
+          <LegendItem
+            dotClassName="bg-success"
+            textClassName="text-success"
+            label={trendIncomeLabel(last.incomePaise)}
+          />
+        ) : null}
         <LegendItem
           dotClassName="bg-brand"
           textClassName="text-brand-text"

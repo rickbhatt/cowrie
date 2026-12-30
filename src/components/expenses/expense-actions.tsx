@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Text } from "@/components/ui/text";
-import { deleteExpense } from "@/data";
+import { deleteExpense, useLedgerView } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
 import { showSnackbar } from "@/stores/snackbar.store";
@@ -25,6 +25,8 @@ export function DeleteExpenseDialog() {
   const expense = useDeleteExpenseStore((s) => s.expense);
   const onDeleted = useDeleteExpenseStore((s) => s.onDeleted);
   const dismiss = useDeleteExpenseStore((s) => s.dismiss);
+
+  const usesCycles = useLedgerView().period === "cycles";
 
   const confirm = () => {
     if (!expense) return;
@@ -51,7 +53,7 @@ export function DeleteExpenseDialog() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteExpenseDescription(expense)}
+              {deleteExpenseDescription(expense, usesCycles)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

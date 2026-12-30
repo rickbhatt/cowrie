@@ -8,9 +8,15 @@ import { Text } from "@/components/ui/text";
 import { formatPercent } from "@/domain/analytics";
 import { formatDateRange } from "@/domain/dates";
 import { cn } from "@/lib/utils";
-import type { BadgeTone, CycleListItem, HistoryTotals } from "@/types";
+import type {
+  BadgeTone,
+  CycleListItem,
+  HistorySpending,
+  HistoryTotals,
+  Paise,
+} from "@/types";
 
-import { historyRateBadge, historySavedLabel, savingsTone } from "./labels";
+import { historyRateBadge, historyTotalLabel, savingsTone } from "./labels";
 
 const TONE_TEXT: Record<BadgeTone, string> = {
   success: "text-success",
@@ -39,7 +45,7 @@ export function HistoryTotalsRow({ totals }: { totals: HistoryTotals }) {
         className="border-[1.5px] px-4"
       />
       <StatCard
-        label={historySavedLabel(totals.cycleCount)}
+        label={historyTotalLabel("Saved", totals.cycleCount)}
         value={empty ? "—" : money(totals.savedPaise)}
         valueClassName={
           empty
@@ -52,6 +58,86 @@ export function HistoryTotalsRow({ totals }: { totals: HistoryTotals }) {
         className="border-[1.5px] px-4"
       />
     </View>
+  );
+}
+
+/** The same two stats with Income off: the average cycle and the total spent. */
+export function HistorySpendingRow({
+  spending,
+}: {
+  spending: HistorySpending;
+}) {
+  const { averagePaise, cycleCount, spentPaise } = spending;
+  const empty = averagePaise === null;
+  const tone = empty ? TONE_TEXT.neutral : undefined;
+  return (
+    <View className="flex-row gap-2">
+      <StatCard
+        label="Avg per cycle"
+        value={empty ? "—" : money(averagePaise)}
+        valueClassName={tone}
+        flat
+        className="border-[1.5px] px-4"
+      />
+      <StatCard
+        label={historyTotalLabel("Spent", cycleCount)}
+        value={empty ? "—" : money(spentPaise)}
+        valueClassName={tone}
+        flat
+        className="border-[1.5px] px-4"
+      />
+    </View>
+  );
+}
+
+/** "In progress", beside the running cycle's dates. */
+function InProgressPill() {
+  return (
+    <View className="rounded-full bg-brand-soft px-2 py-[3px]">
+      <Text className="text-[11px] font-extrabold text-brand-strong">
+        In progress
+      </Text>
+    </View>
+  );
+}
+
+const rowClass = (isCurrent: boolean) =>
+  cn(
+    "gap-2.5 rounded-list px-4 py-3.5",
+    isCurrent ? "border-brand" : "border border-hairline",
+  );
+
+/** One cycle with Income off: its dates, what it spent, and a bar against the biggest cycle. */
+export function HistorySpendingCycleRow({
+  item,
+  largestPaise,
+  onPress,
+}: {
+  item: CycleListItem;
+  /** The most any listed cycle spent. */
+  largestPaise: Paise;
+  onPress: () => void;
+}) {
+  const dates = formatDateRange(item.cycle.startDate, item.cycle.endDate);
+  const spent = money(item.spentPaise);
+  return (
+    <Card
+      onPress={onPress}
+      accessibilityLabel={`${dates}${item.isCurrent ? ", in progress" : ""}. Spent ${spent}`}
+      className={rowClass(item.isCurrent)}
+    >
+      <View className="flex-row items-center gap-2">
+        <Text className="text-[15px] font-extrabold tabular-nums">{dates}</Text>
+        {item.isCurrent ? <InProgressPill /> : null}
+        <View className="flex-1" />
+        <Text className="text-[15px] font-extrabold tabular-nums">{spent}</Text>
+      </View>
+      <ProgressBar
+        size="sm"
+        value={largestPaise > 0 ? item.spentPaise / largestPaise : 0}
+        fillClassName="bg-brand"
+      />
+    </Card>
   );
 }
 
@@ -75,20 +161,11 @@ export function HistoryCycleRow({
     <Card
       onPress={onPress}
       accessibilityLabel={`${dates}${item.isCurrent ? ", in progress" : ""}. ${badge.label}. Spent ${spent}, income ${income}`}
-      className={cn(
-        "gap-2.5 rounded-list px-4 py-3.5",
-        item.isCurrent ? "border-brand" : "border border-hairline",
-      )}
+      className={rowClass(item.isCurrent)}
     >
       <View className="flex-row items-center gap-2">
         <Text className="text-[15px] font-extrabold tabular-nums">{dates}</Text>
-        {item.isCurrent ? (
-          <View className="rounded-full bg-brand-soft px-2 py-[3px]">
-            <Text className="text-[11px] font-extrabold text-brand-strong">
-              In progress
-            </Text>
-          </View>
-        ) : null}
+        {item.isCurrent ? <InProgressPill /> : null}
         <View className="flex-1" />
         <Badge tone={badge.tone} className="self-center">
           {badge.label}

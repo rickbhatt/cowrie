@@ -1,5 +1,7 @@
+import { getLatestPeriod } from "@/db/queries/cycles.queries";
 import * as queries from "@/db/queries/ledgers.queries";
-import type { Executor, Ledger } from "@/types";
+import { ledgerView } from "@/domain/ledger-view";
+import type { Executor, Ledger, LedgerView } from "@/types";
 
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
@@ -36,6 +38,26 @@ export function fillsGoals(
 /** The ledger the tabs show and entries are written to. */
 export function getActiveLedger(): Ledger {
   return readActiveLedger(getDatabase());
+}
+
+export function readLedgerView(db: Executor): LedgerView {
+  const ledger = readActiveLedger(db);
+  return ledgerView({
+    usesCycles: ledger.usesCycles,
+    tracksIncome: ledger.tracksIncome,
+    tracksBudget: ledger.tracksBudget,
+    hasEndDate: (getLatestPeriod(db, ledger.id)?.endDate ?? null) !== null,
+  });
+}
+
+/** What the screens show for the active ledger, from its switches. */
+export function getLedgerView(): LedgerView {
+  return readLedgerView(getDatabase());
+}
+
+/** `getLedgerView`, live. Screens branch on this, never on the ledger's switches. */
+export function useLedgerView(): LedgerView {
+  return useLiveQuery(["ledgers", "cycles", "settings"], readLedgerView, []);
 }
 
 /** The active ledger, live. */

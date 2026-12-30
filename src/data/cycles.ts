@@ -308,6 +308,23 @@ export function useCycles(): Cycle[] {
   );
 }
 
+/**
+ * The earliest date an entry shows on: the first cycle's start, or with Cycles off the
+ * period's. Live; undefined before there's a cycle.
+ */
+export function useEarliestEntryDate(): CalendarDate | undefined {
+  return useLiveQuery(
+    ["ledgers", "cycles", "settings"],
+    (db) => {
+      const { id, usesCycles } = readActiveLedger(db);
+      return usesCycles
+        ? queries.listCycles(db, id).at(-1)?.startDate
+        : queries.getLatestPeriod(db, id)?.startDate;
+    },
+    [],
+  );
+}
+
 export function useCycle(id: string | undefined): Cycle | undefined {
   return useLiveQuery(
     ["cycles"],

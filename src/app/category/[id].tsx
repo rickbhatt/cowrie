@@ -10,8 +10,8 @@ import {
 import { BackButton } from "@/components/income/income-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Text } from "@/components/ui/text";
-import { useCategoryDetail, useToday } from "@/data";
-import { formatDateRange } from "@/domain/dates";
+import { periodLabel } from "@/components/ledgers/labels";
+import { useCategoryDetail, useLedgerView, useToday } from "@/data";
 import { useSelectedCycleStore } from "@/stores/selected-cycle.store";
 
 /**
@@ -26,6 +26,7 @@ export default function CategoryDetailScreen() {
   const today = useToday();
   const selectedCycleId = useSelectedCycleStore((s) => s.cycleId);
   const detail = useCategoryDetail(id ?? "", selectedCycleId, today);
+  const view = useLedgerView();
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -50,7 +51,7 @@ export default function CategoryDetailScreen() {
           <BackButton onPress={goBack} />
           {detail ? (
             <Text className="flex-1 text-center text-[15px] font-bold text-muted-foreground tabular-nums">
-              {formatDateRange(detail.cycle.startDate, detail.cycle.endDate)}
+              {periodLabel(detail.cycle)}
             </Text>
           ) : (
             <View className="flex-1" />
@@ -60,9 +61,9 @@ export default function CategoryDetailScreen() {
 
         {detail ? (
           <>
-            <CategoryHeading detail={detail} />
-            <CategoryAmountCard detail={detail} />
-            <CategoryExpenses detail={detail} today={today} />
+            <CategoryHeading detail={detail} view={view} />
+            <CategoryAmountCard detail={detail} view={view} />
+            <CategoryExpenses detail={detail} view={view} today={today} />
           </>
         ) : (
           <View className="flex-1 justify-center">

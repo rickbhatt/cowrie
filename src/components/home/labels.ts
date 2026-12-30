@@ -1,11 +1,14 @@
-import { formatRelativeDay } from "@/domain/dates";
+import { formatPercent } from "@/domain/analytics";
+import { formatDayMonth, formatRelativeDay } from "@/domain/dates";
 import { PAYMENT_METHOD_LABELS } from "@/domain/entries";
 import { formatINR } from "@/domain/money";
 import type {
   BadgeTone,
   BudgetStatus,
   CalendarDate,
+  CycleOverview,
   CycleStatus,
+  LedgerView,
   PaymentMethod,
 } from "@/types";
 
@@ -19,9 +22,75 @@ export function daysLeftLabel(
   return `${daysLeftWithToday} days left`;
 }
 
-/** The third stat card: what's left of the income, final once the cycle is over. */
-export function leftLabel(status: CycleStatus): string {
-  return status === "finished" ? "Saved" : "Left so far";
+/** What the period labels need from an overview. */
+type Timing = Pick<CycleOverview, "summary" | "progress"> & {
+  cycle: { startDate: CalendarDate };
+};
+
+/**
+ * Home's header line. With cycles "9 days left"; with Cycles off "Ends in 3 days", "Ends
+ * today", "Ended", "Starts 20 Dec" or "No end date".
+ */
+export function headerSubtitle(
+  period: LedgerView["period"],
+  { cycle, summary, progress }: Timing,
+): string {
+  if (period === "cycles") {
+    return daysLeftLabel(summary.status, progress?.daysLeftWithToday ?? 0);
+  }
+  if (summary.status === "upcoming") {
+    return `Starts ${formatDayMonth(cycle.startDate)}`;
+  }
+  if (!progress) return "No end date";
+  if (summary.status === "finished") return "Ended";
+  const daysToEnd = progress.daysLeftWithToday - 1;
+  if (daysToEnd === 0) return "Ends today";
+  return daysToEnd === 1 ? "Ends tomorrow" : `Ends in ${daysToEnd} days`;
+}
+
+/** Beside the hero figure: "Day 7 of 30", "30 days" once finished, "Day 12" with no end. */
+export function heroDayLabel({ summary }: Pick<Timing, "summary">): string {
+  const { status, daysElapsed, daysInCycle } = summary;
+  if (status === "running") {
+    return daysInCycle === null
+      ? `Day ${daysElapsed}`
+      : `Day ${daysElapsed} of ${daysInCycle}`;
+  }
+  if (daysInCycle === null) return "";
+  return `${daysInCycle} ${daysInCycle === 1 ? "day" : "days"}`;
+}
+
+/**
+ * Under the hero's bar: how much of the time has gone and where the bar's marker goes.
+ * "23% of cycle gone" with cycles, "4 of 7 days gone" (today counted, in both the line and
+ * the marker) with Cycles off. No marker once it's over or with no end date.
+ */
+export function timeGone(
+  period: LedgerView["period"],
+  { summary, progress }: Pick<Timing, "summary" | "progress">,
+): { label: string; marker: number | undefined } {
+  const { status, daysElapsed, daysInCycle } = summary;
+  if (status === "finished") {
+    return {
+      label: period === "cycles" ? "Cycle finished" : "Ended",
+      marker: undefined,
+    };
+  }
+  if (status === "upcoming") {
+    return { label: "Not started yet", marker: undefined };
+  }
+  if (!progress || daysInCycle === null)
+    return { label: "", marker: undefined };
+  if (period === "cycles") {
+    return {
+      label: `${formatPercent(progress.elapsedShare)} of cycle gone`,
+      marker: progress.elapsedShare,
+    };
+  }
+  return {
+    label: `${daysElapsed} of ${daysInCycle} days gone`,
+    marker: daysElapsed / daysInCycle,
+  };
 }
 
 /** The budget row's pill, and the tone of it and its dot. */
