@@ -7,6 +7,7 @@ import type {
   BackupNotifier,
   DataTable,
   Db,
+  SyncServer,
 } from "@/types";
 
 import { notifyChanged } from "./changes";
@@ -75,6 +76,18 @@ export function getAccountServer(): AccountServer {
   return accountServer;
 }
 
+let syncServer: SyncServer | null = null;
+
+/** Where shared ledgers sync to (Supabase in the app, in memory in tests). */
+export function setSyncServer(server: SyncServer | null): void {
+  syncServer = server;
+}
+
+/** Null when there's none: nothing syncs. */
+export function getSyncServer(): SyncServer | null {
+  return syncServer;
+}
+
 const SILENT: BackupNotifier = {
   setup: async () => {},
   started: async () => {},
@@ -102,6 +115,21 @@ export function write<T>(tables: readonly DataTable[], work: (tx: Tx) => T): T {
   });
   notifyChanged(tables);
   return result;
+}
+
+/**
+ * `write` for sync, which only knows what it changes as it goes: `work` reports each table it
+ * wrote to `changed`. Nothing changed: no hook refreshes and there's nothing new to back up.
+ */
+export function writeSynced(
+  work: (tx: Tx, changed: (table: DataTable) => void) => void,
+): void {
+  const tables = new Set<DataTable>();
+  getDatabase().transaction((tx) => {
+    work(tx, (table) => tables.add(table));
+    if (tables.size > 0) deleteSetting(tx, SETTING_KEYS.driveBackupUnchanged);
+  });
+  notifyChanged([...tables]);
 }
 
 /**

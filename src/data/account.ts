@@ -8,13 +8,15 @@ import type { Executor, GoogleAccount } from "@/types";
 
 import { getAccountServer, getBackupCloud, write } from "./database";
 import { getSession } from "./session";
+import { keepOwnLedgersOnly, removeSharedLedgers } from "./synced-ledgers";
 
 /*
  * The account on the server, for shared ledgers. Signing in with Google also signs in there,
  * and the local user takes the account's id, so what this phone writes is already the
  * account's when a ledger is shared. The Personal ledger and goals still never leave the
  * phone. Signing out changes no rows: the data stays, under the same id. Signing in with
- * another account later moves it to that one.
+ * another account later moves it to that one, except the shared ledgers: those are the old
+ * account's, and leave this phone.
  */
 
 /** Makes the local user, with all their rows, the account's user. */
@@ -51,10 +53,36 @@ export async function signInToServer(account: GoogleAccount): Promise<boolean> {
   if (!idToken) return false;
   const userId = await getAccountServer().signIn(idToken);
   write(
-    ["ledgers", "expenses", "incomes", "goals", "goal_entries", "settings"],
-    (tx) => adoptLocalUser(tx, userId, account.name),
+    [
+      "ledgers",
+      "cycles",
+      "categories",
+      "expenses",
+      "incomes",
+      "goals",
+      "goal_entries",
+      "settings",
+    ],
+    (tx) => {
+      if (getSession(tx).userId !== userId) removeSharedLedgers(tx);
+      adoptLocalUser(tx, userId, account.name);
+    },
   );
   return true;
+}
+
+/**
+ * Deletes the signed-in account on the server, and its shared ledgers with it. On this phone
+ * the ledgers the user owned stay, no longer shared; other people's go. Call it with sync
+ * paused: a sync in between would bring the deletion here. Throws if the server can't be
+ * reached, with nothing changed.
+ */
+export async function deleteServerAccount(): Promise<void> {
+  await getAccountServer().deleteAccount();
+  write(
+    ["ledgers", "cycles", "categories", "expenses", "incomes", "settings"],
+    keepOwnLedgersOnly,
+  );
 }
 
 /** Ends this phone's session on the server. Never throws: signing out always works. */

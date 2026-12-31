@@ -20,6 +20,14 @@ export class BackupError extends Error {
   }
 }
 
+/** The server can't be reached (offline, blocked, down). Not a fault: sync tries again later. */
+export class ServerUnreachableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ServerUnreachableError";
+  }
+}
+
 /** Amounts are positive whole paise. */
 export function assertAmount(amountPaise: Paise): void {
   if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {

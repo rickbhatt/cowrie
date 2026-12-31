@@ -1,6 +1,6 @@
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { ANNOUNCEMENTS } from "@/components/announcements/content";
@@ -20,11 +20,13 @@ import {
   markInterruptedBackup,
   setDeclinedUpdateVersion,
   takeRestoreNotice,
+  useActiveLedger,
   useAutoBackup,
   useCycleCloseKeeper,
   useCycleKeeper,
   useDarkModeEnabled,
   useGoalReachedKeeper,
+  useSync,
   useThemePreference,
   useToday,
 } from "@/data";
@@ -34,6 +36,7 @@ import { reportError } from "@/lib/sentry";
 import { useBackgroundBackupSync } from "@/lib/background-backup";
 import { useStoreUpdates } from "@/lib/store-updates";
 import { useGoalFocusStore } from "@/stores/goal-focus.store";
+import { resetTabs } from "@/stores/reset-tabs";
 import { showSnackbar } from "@/stores/snackbar.store";
 import { useThemeStore } from "@/stores/theme.store";
 import type { ClosedCycleGoal, CycleCloseSummary, GoalView } from "@/types";
@@ -118,15 +121,31 @@ const declinedUpdate = {
 };
 
 /**
+ * The active ledger can change without the user picking another: its owner deletes it, or
+ * removes them from it. What the tabs were narrowed to goes with it.
+ */
+function useTabsFollowLedger() {
+  const { id } = useActiveLedger();
+  const shown = useRef(id);
+  useEffect(() => {
+    if (shown.current === id) return;
+    shown.current = id;
+    resetTabs();
+  }, [id]);
+}
+
+/**
  * Rendered once the database is ready: keeps cycle rows current as days pass, runs the
  * daily Drive auto backup check (and keeps its background task scheduled), tells about goals that reach their target and about what a
- * cycle that closed saved toward goals, keeps the theme on the saved choice, and offers
+ * cycle that closed saved toward goals, keeps shared ledgers in sync, keeps the theme on the saved choice, and offers
  * Play's update sheet when a newer version is out.
  */
 function Ready({ children }: { children: ReactNode }) {
   const today = useToday();
   useStoreUpdates(today, declinedUpdate);
   useCycleKeeper();
+  useSync();
+  useTabsFollowLedger();
   useAutoBackup();
   useBackgroundBackupSync();
   useGoalReachedKeeper(notifyReached);

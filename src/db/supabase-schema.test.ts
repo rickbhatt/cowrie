@@ -15,8 +15,14 @@ import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import * as schema from "./schema";
 
-/** Never leave the phone: goals belong to the user, settings to the device. */
-const PHONE_ONLY_TABLES = ["goal_entries", "goals", "settings"];
+/** Never leave the phone: goals belong to the user, settings and sync state to the device. */
+const PHONE_ONLY_TABLES = [
+  "goal_entries",
+  "goals",
+  "settings",
+  "sync_ledgers",
+  "sync_outbox",
+];
 /** Only on the server, e.g. entitlements. */
 const SERVER_ONLY_TABLES: string[] = [];
 /** "table.column", with "*" for every table. */

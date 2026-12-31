@@ -8,4 +8,5 @@ export * from "./models/goals.models";
 export * from "./models/incomes.models";
 export * from "./models/ledgers.models";
 export * from "./models/settings.models";
+export * from "./models/sync.models";
 export * from "./models/users.models";

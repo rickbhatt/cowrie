@@ -115,6 +115,8 @@ incomes(id, ledger_id, amount_paise, date, note, created_by, ...timestamps)
 expenses(id, ledger_id, amount_paise, date, category_id, payment_method, note, created_by, ...timestamps)
 categories(id, ledger_id, name, icon, color, sort_order, is_hidden, ...timestamps)
 settings(key, value)
+sync_ledgers(ledger_id, cursor)  -- shared ledgers this phone syncs; device-local
+sync_outbox(table_name, ledger_id, row_id, changed_at)  -- filled by SQLite triggers; device-local
 ```
 
 ## Stack
@@ -178,6 +180,8 @@ Don't add packages outside this list without asking. Install with `bunx expo ins
 - Create models in their respective ```.models.ts``` file but export all the models from a ```schema.ts``` file
 - Queries and mutations fill have their respective ```db/queries/.queries.ts``` and ```db/mutations/.mutations.ts``` fileds respectively.
 - After changing models, run `bun run db:generate` and commit the new files in `src/db/migrations`.
+- A migration that recreates a synced table (`ledgers`, `ledger_members`, `categories`, `cycles`,
+  `incomes`, `expenses`) drops its `sync_*` triggers: add them back (see `0009_sync_triggers.sql`).
 
 ## Conventions
 

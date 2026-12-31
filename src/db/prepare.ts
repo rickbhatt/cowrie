@@ -5,10 +5,12 @@ import {
   setBackupCloud,
   setBackupFiles,
   setDatabase,
+  setSyncServer,
 } from "@/data";
 import { supabaseAccountServer } from "@/lib/account-server";
 import { backupNotifier } from "@/lib/backup-notifications";
 import { googleDriveCloud } from "@/lib/google-drive";
+import { supabaseSyncServer } from "@/lib/sync-server";
 
 import { deviceBackupFiles } from "./backup-files";
 import { db } from "./client";
@@ -33,6 +35,7 @@ export function prepareCore(): Promise<{ seeded: boolean }> {
     setBackupFiles(deviceBackupFiles);
     setBackupCloud(googleDriveCloud, backupNotifier);
     setAccountServer(supabaseAccountServer);
+    setSyncServer(supabaseSyncServer);
     return { seeded };
   })().catch((error: unknown) => {
     prepared = null;

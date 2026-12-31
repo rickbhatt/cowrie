@@ -1,6 +1,7 @@
 import { newId } from "@/db/id";
 import * as mutations from "@/db/mutations/expenses.mutations";
 import * as queries from "@/db/queries/expenses.queries";
+import { getSyncLedger } from "@/db/queries/sync.queries";
 import { PAYMENT_METHODS } from "@/domain/entries";
 import type {
   DateRange,
@@ -68,7 +69,8 @@ export function addExpense(input: ExpenseInput): string {
 
 /**
  * Edits an expense. Changing its date moves it to that date's cycle; changing its ledger needs
- * a category of the new one.
+ * a category of the new one. Moved out of a shared ledger, it's deleted there and becomes a new
+ * expense (with a new id) in the other: that's how the members' phones hear that it left.
  */
 export function updateExpense(
   id: string,
@@ -90,6 +92,17 @@ export function updateExpense(
     }
     const values =
       note === undefined ? rest : { ...rest, note: cleanNote(note) };
+    if (moves && getSyncLedger(tx, expense.ledgerId)) {
+      const { category: _category, ...row } = expense;
+      mutations.softDeleteExpense(tx, id);
+      mutations.insertExpense(tx, {
+        ...row,
+        ...values,
+        id: newId(),
+        updatedAt: new Date(),
+      });
+      return;
+    }
     mutations.updateExpense(tx, id, values);
   });
 }

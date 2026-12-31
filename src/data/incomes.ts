@@ -1,6 +1,7 @@
 import { newId } from "@/db/id";
 import * as mutations from "@/db/mutations/incomes.mutations";
 import * as queries from "@/db/queries/incomes.queries";
+import { getSyncLedger } from "@/db/queries/sync.queries";
 import type {
   DateRange,
   Executor,
@@ -61,7 +62,10 @@ export function addIncome(input: IncomeInput): string {
   return id;
 }
 
-/** Edits an income. Changing its date moves it to that date's cycle; it can change ledger too. */
+/**
+ * Edits an income. Changing its date moves it to that date's cycle; it can change ledger too
+ * (out of a shared one it becomes a new income, like `updateExpense`).
+ */
 export function updateIncome(id: string, changes: Partial<IncomeInput>): void {
   if (changes.amountPaise !== undefined) assertAmount(changes.amountPaise);
   if (changes.date !== undefined) assertDate(changes.date);
@@ -72,6 +76,16 @@ export function updateIncome(id: string, changes: Partial<IncomeInput>): void {
     if (!income) throw new NotFoundError("Income", id);
     if (rest.ledgerId !== undefined && rest.ledgerId !== income.ledgerId) {
       assertIncomeLedger(tx, rest.ledgerId);
+      if (getSyncLedger(tx, income.ledgerId)) {
+        mutations.softDeleteIncome(tx, id);
+        mutations.insertIncome(tx, {
+          ...income,
+          ...values,
+          id: newId(),
+          updatedAt: new Date(),
+        });
+        return;
+      }
     }
     mutations.updateIncome(tx, id, values);
   });

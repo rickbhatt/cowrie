@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/expo-sqlite/migrator";
 
+import { SYNCED_TABLES } from "@/domain/entries";
 import { CATEGORY_COLOR_KEYS } from "@/theme/categories";
 import { isCategoryIcon } from "@/theme/category-icons";
 
@@ -40,6 +41,8 @@ const TABLES = [
   "ledger_members",
   "ledgers",
   "settings",
+  "sync_ledgers",
+  "sync_outbox",
   "users",
 ];
 
@@ -72,6 +75,22 @@ describe("migrations", () => {
         .all() as { name: string }[]
     ).map((row) => row.name);
     expect(names).toEqual(TABLES);
+  });
+
+  // A migration that recreates a table drops its triggers without a word.
+  it("leave every synced table noting its changes for sync", async () => {
+    const { raw } = await createTestDb();
+    const triggers = (
+      raw
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+    for (const table of SYNCED_TABLES) {
+      expect(triggers).toContain(`sync_${table}_update`);
+    }
+    for (const table of ["categories", "cycles", "incomes", "expenses"]) {
+      expect(triggers).toContain(`sync_${table}_insert`);
+    }
   });
 
   it("are a no-op when run again", async () => {

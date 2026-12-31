@@ -22,6 +22,7 @@ import type { goalEntries, goals } from "@/db/models/goals.models";
 import type { incomes } from "@/db/models/incomes.models";
 import type { ledgerMembers, ledgers } from "@/db/models/ledgers.models";
 import type { SETTING_KEYS, settings } from "@/db/models/settings.models";
+import type { syncOutbox } from "@/db/models/sync.models";
 import type { users } from "@/db/models/users.models";
 import type { listExpenses } from "@/db/queries/expenses.queries";
 import type * as schema from "@/db/schema";
@@ -30,6 +31,7 @@ import type {
   LEDGER_ICON_KEYS,
   LEDGER_ROLES,
   PAYMENT_METHODS,
+  SYNCED_TABLES,
 } from "@/domain/entries";
 import type { GOAL_ENTRY_KINDS } from "@/domain/goals";
 import type { CATEGORY_COLORS } from "@/theme/categories";
@@ -785,6 +787,28 @@ export type CycleCloseToldKey = `cycle_close_told:${string}`;
 
 export type Setting = typeof settings.$inferSelect;
 
+// ── db/models/sync.models ─────────────────────────────────────────────────────────────────
+
+/** The tables of a shared ledger that sync. */
+export type SyncedTable = (typeof SYNCED_TABLES)[number];
+
+/** A changed row waiting to be pushed. */
+export type OutboxItem = typeof syncOutbox.$inferSelect;
+
+// ── db/wire ───────────────────────────────────────────────────────────────────────────────
+
+/** Tables whose rows come from the server: the synced ones, and the members' names. */
+export type WireTable = SyncedTable | "users";
+
+/** A row as the server sends and takes it: its column names, times as ISO text. */
+export type WireRow = Record<string, string | number | boolean | null>;
+
+/** Any synced row as stored here. */
+export type StoredRow = Record<string, unknown> & {
+  updatedAt: Date;
+  deletedAt: Date | null;
+};
+
 // ── db/models/users.models ────────────────────────────────────────────────────────────────
 
 export type User = typeof users.$inferSelect;
@@ -1353,6 +1377,72 @@ export type LedgerInput = LedgerLook &
 /** What Edit ledger can change. `period` applies only with Cycles off (after the change). */
 export type LedgerEdits = Partial<LedgerLook & LedgerSwitches> & {
   period?: Pick<CycleRow, "endDate" | "budgetPaise">;
+};
+
+// ── data/sync ─────────────────────────────────────────────────────────────────────────────
+
+/** One changed row on its way to the server. */
+export type SyncChange = { table: SyncedTable; row: WireRow };
+
+/** What the server did with a pushed row (see `push_changes` in supabase/migrations). */
+export type SyncPushResult =
+  /** Saved, or the server already has this version or a newer one. */
+  | { status: "ok" }
+  /** The owner's Plus has lapsed: it may be taken later. */
+  | { status: "locked" }
+  /** Not this user's to make; `row` is the server's version, if it has one. */
+  | { status: "refused"; row: WireRow | null }
+  /** A cycle for the same start date is already there: `row`. */
+  | { status: "replaced"; row: WireRow }
+  /** Breaks a rule of the table. */
+  | { status: "invalid"; message: string };
+
+/** One page of what changed in a ledger (see `pull_ledger` in supabase/migrations). */
+export type SyncPage = {
+  /** Null when the user isn't in it, or the server doesn't have it yet. */
+  ledger: WireRow | null;
+  /** Everyone who is or was in it, and their names. */
+  members: WireRow[];
+  users: WireRow[];
+  /** All of them when any changed, else none. */
+  cycles: WireRow[];
+  categories: WireRow[];
+  incomes: WireRow[];
+  expenses: WireRow[];
+  /** Where the next page starts, while there's `more`. */
+  cursor: string | null;
+  more: boolean;
+  /** Where the next pull starts, taken from the first page. */
+  checkpoint: string;
+};
+
+/** A ledger the server has the user in. */
+export type SyncMembership = {
+  ledgerId: string;
+  /** False once they were removed or the ledger was deleted. */
+  isOpen: boolean;
+};
+
+/** What to sync: everything, what this phone has to push, or one ledger. */
+export type SyncScope = "all" | "outbox" | { ledgerId: string };
+
+/**
+ * The server side of shared ledgers, set by DatabaseGate (Supabase) and by tests. Calls throw
+ * a `ServerUnreachableError` when offline or blocked, or another error if they fail.
+ */
+export type SyncServer = {
+  /** The signed-in user's id, or null without a session. */
+  getUserId: () => Promise<string | null>;
+  listMemberships: () => Promise<SyncMembership[]>;
+  /** What changed in a ledger after `since` (null = everything). */
+  pull: (ledgerId: string, since: string | null) => Promise<SyncPage>;
+  /** Sends changed rows, parents first; returns one result per row, in order. */
+  push: (changes: SyncChange[]) => Promise<SyncPushResult[]>;
+  /**
+   * Calls `onChange` when something in the ledger changed, and whenever the connection is
+   * (back) up, as changes made meanwhile aren't sent again. Returns the unsubscribe.
+   */
+  subscribe: (ledgerId: string, onChange: () => void) => () => void;
 };
 
 // ── data/session ──────────────────────────────────────────────────────────────────────────

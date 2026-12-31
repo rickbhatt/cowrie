@@ -63,6 +63,7 @@ export {
   setBackupCloud,
   setBackupFiles,
   setDatabase,
+  setSyncServer,
 } from "./database";
 export {
   autoBackupIfDue,
@@ -191,4 +192,6 @@ export {
   useShakeForHelp,
   useThemePreference,
 } from "./settings";
+export { shareLedger, syncNow } from "./sync";
+export { useSync } from "./sync-keeper";
 export { useToday } from "./today";

@@ -221,6 +221,117 @@ update public.expenses set updated_at = '2020-01-01' where id = tests.id('e-bina
 select tests.rows('an old offline edit still gets a new synced_at', 1,
   $$select 1 from public.expenses where updated_at = '2020-01-01' and synced_at >= now()$$);
 
+-- Sync: pushing a phone's outbox and pulling a ledger
+select tests.admin();
+create function tests.push(kind text, data jsonb) returns text language sql as $$
+  select public.push_changes(jsonb_build_array(jsonb_build_object('table', kind, 'row', data)))
+    -> 0 ->> 'status'
+$$;
+create function tests.entry(name text, author text, paise int, at timestamptz, extra jsonb default '{}')
+returns jsonb language sql as $$
+  select jsonb_build_object('id', tests.id(name), 'ledger_id', tests.id('goa'),
+    'amount_paise', paise, 'date', '2026-12-05', 'category_id', tests.id('food'),
+    'payment_method', 'upi', 'note', null, 'created_by', tests.id(author),
+    'created_at', at, 'updated_at', at, 'deleted_at', null) || extra
+$$;
+create function tests.cycle(name text, start date, at timestamptz, extra jsonb default '{}')
+returns jsonb language sql as $$
+  select jsonb_build_object('id', tests.id(name), 'ledger_id', tests.id('goa'),
+    'start_date', start, 'end_date', start + 30, 'budget_paise', null,
+    'created_at', at, 'updated_at', at, 'deleted_at', null) || extra
+$$;
+create function tests.gives(label text, expected text, got text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from expected then
+    raise exception 'FAILED: % (expected %, got %)', label, expected, got;
+  end if;
+  raise notice 'ok: %', label;
+end $$;
+
+select tests.login('bina');
+select tests.gives('push adds an expense', 'ok',
+  tests.push('expenses', tests.entry('p1', 'bina', 100, '2026-12-05 10:00Z')));
+select tests.gives('push updates it', 'ok',
+  tests.push('expenses', tests.entry('p1', 'bina', 200, '2026-12-05 11:00Z')));
+select tests.gives('an older version is taken as done', 'ok',
+  tests.push('expenses', tests.entry('p1', 'bina', 50, '2026-12-05 10:30Z')));
+select tests.rows('and changes nothing', 1,
+  $$select 1 from public.expenses where id = tests.id('p1') and amount_paise = 200$$);
+select tests.gives('push soft-deletes', 'ok', tests.push('expenses',
+  tests.entry('p1', 'bina', 200, '2026-12-05 12:00Z', '{"deleted_at": "2026-12-05T12:00:00Z"}')));
+select tests.gives('push adds an income', 'ok',
+  tests.push('incomes', tests.entry('p2', 'bina', 100, '2026-12-05 10:00Z')));
+select tests.gives('push refuses another member''s expense', 'refused',
+  tests.push('expenses', tests.entry('e-asha', 'asha', 1, now() + interval '1 day')));
+select tests.gives('and gives the server''s version back', '100', public.push_changes(
+  jsonb_build_array(jsonb_build_object('table', 'expenses',
+    'row', tests.entry('e-asha', 'asha', 1, now() + interval '1 day')))
+  ) -> 0 -> 'row' ->> 'amount_paise');
+select tests.gives('push refuses a member''s cycle', 'refused',
+  tests.push('cycles', tests.cycle('m-cycle', '2027-01-01', now())));
+select tests.gives('push refuses a member renaming the ledger', 'refused',
+  tests.push('ledgers', (select to_jsonb(l) || jsonb_build_object('name', 'Mine',
+    'updated_at', now() + interval '1 day') from public.ledgers l where id = tests.id('goa'))));
+select tests.gives('push refuses a member removing members', 'refused',
+  tests.push('ledger_members', jsonb_build_object('ledger_id', tests.id('goa'),
+    'user_id', tests.id('asha'), 'updated_at', now() + interval '1 day', 'deleted_at', now())));
+select tests.gives('one bad row doesn''t stop the rest', 'invalid,ok', (
+  select string_agg(r ->> 'status', ',' order by n) from jsonb_array_elements(public.push_changes(
+    jsonb_build_array(
+      jsonb_build_object('table', 'expenses', 'row', tests.entry('p3', 'bina', -1, now())),
+      jsonb_build_object('table', 'expenses', 'row', tests.entry('p4', 'bina', 1, now()))
+    ))) with ordinality as x(r, n)));
+select tests.gives('an unknown table is invalid', 'invalid', tests.push('users', '{}'));
+
+select tests.login('asha');
+select tests.gives('push adds the owner''s cycle', 'ok',
+  tests.push('cycles', tests.cycle('jan', '2027-01-01', now())));
+select tests.gives('her other phone''s cycle for the same dates gives way', 'replaced',
+  tests.push('cycles', tests.cycle('jan-2', '2027-01-01', now())));
+select tests.gives('to the one already there', tests.id('jan')::text, public.push_changes(
+  jsonb_build_array(jsonb_build_object('table', 'cycles',
+    'row', tests.cycle('jan-2', '2027-01-01', now())))) -> 0 -> 'row' ->> 'id');
+select tests.gives('push creates a ledger', 'ok', tests.push('ledgers', jsonb_build_object(
+  'id', tests.id('trip'), 'name', 'Trip', 'owner_id', tests.id('asha'), 'is_personal', false,
+  'uses_cycles', false, 'tracks_income', false, 'tracks_budget', true, 'icon', 'plane',
+  'color', 'teal', 'cycle_start_day', 1, 'currency', 'INR', 'created_at', now(),
+  'updated_at', now(), 'deleted_at', null)));
+
+select tests.login('bina');
+select tests.gives('pull gives a member the whole ledger', 'Goa,3,3,2,2,5', (
+  select concat_ws(',', p -> 'ledger' ->> 'name', jsonb_array_length(p -> 'members'),
+    jsonb_array_length(p -> 'users'), jsonb_array_length(p -> 'cycles'),
+    jsonb_array_length(p -> 'categories'), jsonb_array_length(p -> 'expenses'))
+  from public.pull_ledger(tests.id('goa')) p));
+select tests.gives('page by page, nothing missed or repeated', '7,7', (
+  with recursive pages as (
+    select public.pull_ledger(tests.id('goa'), null, 2) as p, 1 as n
+    union all
+    select public.pull_ledger(tests.id('goa'), (p ->> 'cursor')::timestamptz, 2), n + 1
+    from pages where (p ->> 'more')::boolean and n < 20
+  )
+  select count(*) || ',' || count(distinct e ->> 'id')
+  from pages, jsonb_array_elements((p -> 'expenses') || (p -> 'incomes')) e));
+select tests.gives('nothing new: no entries, categories or cycles', '0,0,0,0,false', (
+  select concat_ws(',', jsonb_array_length(p -> 'expenses'), jsonb_array_length(p -> 'incomes'),
+    jsonb_array_length(p -> 'categories'), jsonb_array_length(p -> 'cycles'), p ->> 'more')
+  from public.pull_ledger(tests.id('goa'), clock_timestamp()) p));
+
+select tests.login('chad');
+select tests.gives('removed: pull shows only the removal', 't,1,0', (
+  select concat_ws(',', p -> 'ledger' = 'null'::jsonb, jsonb_array_length(p -> 'members'),
+    jsonb_array_length(p -> 'expenses'))
+  from public.pull_ledger(tests.id('goa')) p));
+select tests.login('dev');
+select tests.gives('stranger: pull gives nothing', 't,0,0', (
+  select concat_ws(',', p -> 'ledger' = 'null'::jsonb, jsonb_array_length(p -> 'members'),
+    jsonb_array_length(p -> 'expenses'))
+  from public.pull_ledger(tests.id('goa')) p));
+select tests.login(null);
+select tests.refused('signed out: can''t push', $$select public.push_changes('[]')$$);
+select tests.refused('signed out: can''t pull', $$select public.pull_ledger(tests.id('goa'))$$);
+
 -- The owner's Plus lapses
 select tests.admin();
 create or replace function private.has_plus(user_id uuid) returns boolean
@@ -228,7 +339,9 @@ language sql stable security definer set search_path = '' as $$
   select user_id <> tests.id('asha')
 $$;
 select tests.login('bina');
-select tests.rows('lapsed: members still read', 3, 'select 1 from public.expenses');
+select tests.rows('lapsed: members still read', 5, 'select 1 from public.expenses');
+select tests.gives('lapsed: a pushed entry is locked, not refused', 'locked',
+  tests.push('expenses', tests.entry('p5', 'bina', 1, now())));
 select tests.rows('lapsed: members can''t edit', 0,
   $$update public.expenses set amount_paise = 1 where id = tests.id('e-bina')$$);
 select tests.refused('lapsed: members can''t add', $$

@@ -34,7 +34,11 @@ import { useLiveQuery } from "./live-query";
 import { getSession } from "./session";
 import { readDefaultBudget } from "./settings";
 
-/** The cycles a ledger needs to cover `today`. None with Cycles off: a period never repeats. */
+/**
+ * The cycles a ledger needs to cover `today`. None with Cycles off: a period never repeats. In
+ * someone else's ledger they stand in until the owner's sync, so they get no budget: the
+ * default one is this user's own.
+ */
 function missingCycles(
   db: Executor,
   ledger: Ledger,
@@ -45,7 +49,7 @@ function missingCycles(
     queries.listCycles(db, ledger.id),
     ledger.cycleStartDay,
     today,
-    readDefaultBudget(db),
+    ledger.ownerId === getSession(db).userId ? readDefaultBudget(db) : null,
   );
 }
 

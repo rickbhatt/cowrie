@@ -57,6 +57,20 @@
       "when": 1798617154951,
       "tag": "0007_goal_pauses",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798692806309,
+      "tag": "0008_sync_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798692808975,
+      "tag": "0009_sync_triggers",
+      "breakpoints": true
     }
   ]
 }

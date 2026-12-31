@@ -18,10 +18,14 @@ import type {
   SettingKey,
 } from "@/types";
 
-import { signInToServer, signOutOfServer, trySignInToServer } from "./account";
+import {
+  deleteServerAccount,
+  signInToServer,
+  signOutOfServer,
+  trySignInToServer,
+} from "./account";
 import { exportBackup, prepareRestore } from "./backup";
 import {
-  getAccountServer,
   getBackupCloud,
   getBackupFiles,
   getBackupNotifier,
@@ -30,6 +34,7 @@ import {
 } from "./database";
 import { BackupError } from "./errors";
 import { useLiveQuery } from "./live-query";
+import { withSyncPaused } from "./sync";
 
 /*
  * Backup to Google Drive. One backup file per Google account, in the app's hidden Drive
@@ -231,9 +236,9 @@ export async function deleteGoogleAccount(): Promise<boolean> {
   }
   await asBackupError(async () => {
     // The server first: if it can't be reached, nothing has been deleted yet.
-    if (await signInToServer(confirmed)) {
-      await getAccountServer().deleteAccount();
-    }
+    await withSyncPaused(async () => {
+      if (await signInToServer(confirmed)) await deleteServerAccount();
+    });
     const cloud = getBackupCloud();
     const fileId =
       getDriveBackupState().fileId ?? (await cloud.findBackup())?.id;

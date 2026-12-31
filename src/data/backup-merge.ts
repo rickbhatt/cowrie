@@ -8,17 +8,22 @@ import * as mutations from "@/db/mutations/backup.mutations";
 import * as cycleMutations from "@/db/mutations/cycles.mutations";
 import { insertLedgerMember } from "@/db/mutations/ledgers.mutations";
 import * as settingMutations from "@/db/mutations/settings.mutations";
+import { deleteSyncLedger, putStoredRow } from "@/db/mutations/sync.mutations";
 import * as queries from "@/db/queries/backup.queries";
 import { nextCategorySortOrder } from "@/db/queries/categories.queries";
 import * as cycleQueries from "@/db/queries/cycles.queries";
 import { nextGoalSortOrder } from "@/db/queries/goals.queries";
 import { getLedger, listOwnedLedgers } from "@/db/queries/ledgers.queries";
+import { getSetting } from "@/db/queries/settings.queries";
+import { listLedgerMembers, listSyncLedgers } from "@/db/queries/sync.queries";
+import { getUser } from "@/db/queries/users.queries";
 import { previousCycleBefore } from "@/domain/cycles";
 import type { Db, Executor, Ledger, Period, SettingKey } from "@/types";
 
 import { adoptRestoredUser } from "./account";
 import { readPersonalLedger } from "./ledgers";
 import { getSession } from "./session";
+import { followLedger, removeSharedLedgers } from "./synced-ledgers";
 
 /*
  * Restore merges, so nothing entered on this phone is lost: the backup is the base and
@@ -29,6 +34,9 @@ import { getSession } from "./session";
  *   active on either side. Any other ledger keeps its id: one only on this phone is added
  *   whole; for one on both sides, its row and cycles come together from the side that
  *   changed last (its switches and its dates depend on each other).
+ * - Shared ledgers this phone syncs: brought over as they are, everyone's rows under their own
+ *   names, as this phone's copy follows the server and the backup's is from some time ago.
+ *   Then every shared ledger, the backup's too, syncs from scratch.
  * - Expenses and incomes only on this phone: added to their ledger, under the backup's user.
  * - Categories only on this phone: matched to the backup's by name, else added at the end.
  * - Goals only on this phone: added at the end of the backup user's goals (never matched by
@@ -218,6 +226,74 @@ function mergeEntries(
   }
 }
 
+/**
+ * Brings one of this phone's shared ledgers into the backup as it is. An entry only the backup
+ * has stays (a sync settles it), and one on both sides is the newer one.
+ */
+function mergeSharedLedger(
+  tx: Executor,
+  live: Executor,
+  ledgerId: string,
+  mine: string,
+  theirs: string,
+): void {
+  const ledger = getLedger(live, ledgerId);
+  // Joined, but nothing has been pulled yet: the next sync finds it again.
+  if (!ledger) return;
+  /** This phone's user is the backup's here, until both become the account's. */
+  const personId = (id: string) => (id === mine ? theirs : id);
+  const members = listLedgerMembers(live, ledgerId);
+  const entries = {
+    incomes: queries.listLedgerIncomes(live, ledgerId),
+    expenses: queries.listLedgerExpenses(live, ledgerId),
+  };
+  const people = new Set([
+    ledger.ownerId,
+    ...members.map((member) => member.userId),
+    ...[...entries.incomes, ...entries.expenses].map((row) => row.createdBy),
+  ]);
+  people.delete(mine);
+  for (const id of people) {
+    const user = getUser(live, id);
+    if (user) putStoredRow(tx, "users", user);
+  }
+  mutations.putLedger(tx, { ...ledger, ownerId: personId(ledger.ownerId) });
+  for (const member of members) {
+    putStoredRow(tx, "ledger_members", {
+      ...member,
+      userId: personId(member.userId),
+    });
+  }
+  for (const category of queries.listLedgerCategories(live, ledgerId)) {
+    mutations.putCategory(tx, category);
+  }
+  const all = { includeDeleted: true };
+  cycleMutations.purgeCycles(
+    tx,
+    cycleQueries.listPeriods(tx, ledgerId, all).map((cycle) => cycle.id),
+  );
+  cycleMutations.insertCycles(
+    tx,
+    cycleQueries.listPeriods(live, ledgerId, all),
+  );
+  for (const income of entries.incomes) {
+    const existing = queries.getIncomeById(tx, income.id);
+    if (existing && !isNewer(income, existing)) continue;
+    mutations.putIncome(tx, {
+      ...income,
+      createdBy: personId(income.createdBy),
+    });
+  }
+  for (const expense of entries.expenses) {
+    const existing = queries.getExpenseById(tx, expense.id);
+    if (existing && !isNewer(expense, existing)) continue;
+    mutations.putExpense(tx, {
+      ...expense,
+      createdBy: personId(expense.createdBy),
+    });
+  }
+}
+
 /** Adds the live database's data to `restored` (a checked, migrated backup), in place. */
 export function mergeLiveData(restored: Db, live: Db): void {
   const mine = getSession(live);
@@ -225,12 +301,24 @@ export function mergeLiveData(restored: Db, live: Db): void {
   const from = readPersonalLedger(live).id;
   const to = readPersonalLedger(restored).id;
 
+  const shared = listSyncLedgers(live).map((ledger) => ledger.ledgerId);
+
   restored.transaction((tx) => {
+    // The backup is of another account than the one signed in here: its shared ledgers are
+    // that account's.
+    const isSignedIn =
+      getSetting(live, SETTING_KEYS.accountUserId) !== undefined;
+    if (isSignedIn && theirs.userId !== mine.userId) removeSharedLedgers(tx);
+
+    for (const ledgerId of shared) {
+      mergeSharedLedger(tx, live, ledgerId, mine.userId, theirs.userId);
+    }
     // Deleted ledgers too: a deletion made after the backup counts, like any other row's.
     const ledgers = listOwnedLedgers(live, mine.userId, {
       includeDeleted: true,
     });
     for (const ledger of ledgers) {
+      if (shared.includes(ledger.id)) continue;
       const target = ledger.isPersonal ? to : ledger.id;
       const isNew =
         !ledger.isPersonal && mergeLedger(tx, live, ledger, theirs.userId);
@@ -274,5 +362,12 @@ export function mergeLiveData(restored: Db, live: Db): void {
       settingMutations.setSetting(tx, key, setting.value);
     }
     adoptRestoredUser(tx, live);
+
+    // As the account's user: what's queued to push is what they made.
+    const backedUp = listSyncLedgers(tx).map((ledger) => ledger.ledgerId);
+    for (const ledgerId of new Set([...shared, ...backedUp])) {
+      deleteSyncLedger(tx, ledgerId);
+      followLedger(tx, ledgerId, { includeDeleted: true });
+    }
   });
 }

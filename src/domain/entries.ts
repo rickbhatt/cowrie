@@ -77,3 +77,13 @@ export const CATEGORY_ICON_KEYS = [
 
 /** The icon a category made with quick create (Add expense → More → New category) gets. */
 export const DEFAULT_CATEGORY_ICON: CategoryIcon = "misc";
+
+/** The tables of a shared ledger, in the order the server needs them (parents first). */
+export const SYNCED_TABLES = [
+  "ledgers",
+  "ledger_members",
+  "categories",
+  "cycles",
+  "incomes",
+  "expenses",
+] as const;
