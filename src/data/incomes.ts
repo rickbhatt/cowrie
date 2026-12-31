@@ -1,6 +1,7 @@
 import { newId } from "@/db/id";
 import * as mutations from "@/db/mutations/incomes.mutations";
 import * as queries from "@/db/queries/incomes.queries";
+import { getLedger } from "@/db/queries/ledgers.queries";
 import { getSyncLedger } from "@/db/queries/sync.queries";
 import type {
   DateRange,
@@ -130,6 +131,23 @@ export function useIncome(id: string | undefined): Income | undefined {
   return useLiveQuery(
     ["incomes"],
     (db) => (id ? queries.getIncome(db, id) : undefined),
+    [id],
+  );
+}
+
+/**
+ * Whether an income is still there, live: not deleted, and in a ledger this phone still has. False
+ * without an id.
+ */
+export function useIncomeExists(id: string | undefined): boolean {
+  return useLiveQuery(
+    ["incomes", "ledgers"],
+    (db) => {
+      const income = id ? queries.getIncome(db, id) : undefined;
+      if (!income || income.deletedAt) return false;
+      const ledger = getLedger(db, income.ledgerId);
+      return !!ledger && !ledger.deletedAt;
+    },
     [id],
   );
 }

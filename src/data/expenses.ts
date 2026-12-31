@@ -1,6 +1,7 @@
 import { newId } from "@/db/id";
 import * as mutations from "@/db/mutations/expenses.mutations";
 import * as queries from "@/db/queries/expenses.queries";
+import { getLedger } from "@/db/queries/ledgers.queries";
 import { getSyncLedger } from "@/db/queries/sync.queries";
 import { PAYMENT_METHODS } from "@/domain/entries";
 import type {
@@ -186,6 +187,23 @@ export function useExpense(
   return useLiveQuery(
     ["expenses", "categories"],
     (db) => (id ? queries.getExpense(db, id) : undefined),
+    [id],
+  );
+}
+
+/**
+ * Whether an expense is still there, live: not deleted, and in a ledger this phone still has. False
+ * without an id.
+ */
+export function useExpenseExists(id: string | undefined): boolean {
+  return useLiveQuery(
+    ["expenses", "ledgers"],
+    (db) => {
+      const expense = id ? queries.getExpense(db, id) : undefined;
+      if (!expense || expense.deletedAt) return false;
+      const ledger = getLedger(db, expense.ledgerId);
+      return !!ledger && !ledger.deletedAt;
+    },
     [id],
   );
 }

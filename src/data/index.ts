@@ -99,6 +99,7 @@ export {
   updateExpense,
   useCategoryExpenseCount,
   useExpense,
+  useExpenseExists,
   useExpenses,
   useExpenseTotal,
 } from "./expenses";
@@ -135,6 +136,7 @@ export {
   sumIncomes,
   updateIncome,
   useIncome,
+  useIncomeExists,
   useIncomes,
   useIncomeTotal,
 } from "./incomes";

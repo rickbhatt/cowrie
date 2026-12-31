@@ -40,6 +40,7 @@ import { ListDivider, ListRow } from "@/components/ui/list-row";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { Text } from "@/components/ui/text";
 import { TextField } from "@/components/ui/text-input";
+import { useCloseWhenRemoved } from "@/components/ui/use-close-when-removed";
 import {
   addCategory,
   addExpense,
@@ -52,6 +53,7 @@ import {
   useCategoryExpenseCount,
   useEarliestEntryDate,
   useExpense,
+  useExpenseExists,
   useLedgers,
   useRecentCategoryIds,
   useToday,
@@ -302,6 +304,13 @@ export function ExpenseSheet() {
   const activeId = useActiveLedger().id;
   const ledgers = useLedgers(today);
   const editing = editId !== null;
+  const exists = useExpenseExists(editId ?? undefined);
+  // Not once it's saved: moving it to another ledger can delete it here, and says so itself.
+  useCloseWhenRemoved(
+    isOpen && editing && !exists && !saveConfirm.saved,
+    "expense",
+    hide,
+  );
 
   const [form, setForm] = useState<ExpenseForm>(() =>
     blankForm(activeId, today),
@@ -832,7 +841,7 @@ export function ExpenseSheet() {
             maxLength={120}
           />
 
-          {pickingDate ? (
+          {pickingDate && isOpen ? (
             <DatePicker
               value={form.date}
               onChange={pickDate}
@@ -908,12 +917,12 @@ export function ExpenseSheet() {
     >
       {content}
       <AlertDialog
-        open={moveTarget !== null}
+        open={moveTarget !== null && isOpen}
         onOpenChange={(open) => {
           if (!open) setMoveTarget(null);
         }}
       >
-        {moveTarget && expense ? (
+        {moveTarget && expense && isOpen ? (
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>

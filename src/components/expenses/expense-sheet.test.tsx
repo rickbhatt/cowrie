@@ -14,6 +14,8 @@ import {
   addCategory,
   addExpense,
   createLedger,
+  deleteExpense,
+  deleteLedger,
   getExpense,
   listCategories,
   listExpenses,
@@ -21,6 +23,7 @@ import {
   updateCategory,
 } from "@/data";
 import { setupData } from "@/data/test-utils";
+import { setSyncCursor } from "@/db/mutations/sync.mutations";
 import { useDeleteExpenseStore } from "@/stores/delete-expense.store";
 import {
   openAddExpense,
@@ -544,5 +547,78 @@ describe("ExpenseSheet: ledger chip", () => {
     expect(useSnackbarStore.getState().current?.message).toBe(
       "Moved to Goa trip",
     );
+  });
+});
+
+describe("ExpenseSheet: the expense goes away while it's open", () => {
+  const REMOVED = "This expense was removed";
+  const message = () => useSnackbarStore.getState().current?.message;
+  const isClosed = () => useEntrySheetStore.getState().open === null;
+
+  async function openDetail(ledgerId?: string) {
+    const id = addExpense({
+      ledgerId,
+      amountPaise: 6000,
+      date: "2026-11-16",
+      categoryId: listCategories({ ledgerId })[0].id,
+      paymentMethod: "upi",
+    });
+    await renderSheet();
+    await act(async () => openExpenseDetail(id));
+    expect(isClosed()).toBe(false);
+    return id;
+  }
+
+  it("closes the details and says so", async () => {
+    await setupData();
+    const id = await openDetail();
+    await act(async () => deleteExpense(id));
+    expect(isClosed()).toBe(true);
+    expect(message()).toBe(REMOVED);
+  });
+
+  it("closes the edit form", async () => {
+    await setupData();
+    const id = await openDetail();
+    await fireEvent.press(screen.getByLabelText("Edit expense"));
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "75");
+    await act(async () => deleteExpense(id));
+    expect(isClosed()).toBe(true);
+    expect(message()).toBe(REMOVED);
+    expect(getExpense(id)?.amountPaise).toBe(6000);
+  });
+
+  it("closes the delete dialog too", async () => {
+    await setupData();
+    const id = await openDetail();
+    await fireEvent.press(screen.getByLabelText("Delete expense"));
+    expect(screen.getByText("Delete this expense?")).toBeTruthy();
+    await act(async () => deleteExpense(id));
+    expect(screen.queryByText("Delete this expense?")).toBeNull();
+    expect(isClosed()).toBe(true);
+    expect(message()).toBe(REMOVED);
+  });
+
+  it("closes when its ledger is deleted", async () => {
+    await setupData();
+    const tripId = trip();
+    await openDetail(tripId);
+    await act(async () => deleteLedger(tripId));
+    expect(isClosed()).toBe(true);
+    expect(message()).toBe(REMOVED);
+  });
+
+  it("still says where an expense moved out of a shared ledger went", async () => {
+    const { db } = await setupData();
+    const tripId = trip();
+    setSyncCursor(db, tripId, null);
+    const id = await openDetail(tripId);
+    await fireEvent.press(screen.getByLabelText("Edit expense"));
+    await fireEvent.press(screen.getByLabelText("Ledger: Goa trip. Change"));
+    await fireEvent.press(screen.getByLabelText(/^Personal/));
+    await fireEvent.press(screen.getByText("Save changes"));
+    expect(getExpense(id)?.deletedAt).toBeTruthy();
+    await waitFor(() => expect(isClosed()).toBe(true));
+    expect(message()).toBe("Moved to Personal");
   });
 });

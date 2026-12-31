@@ -23,6 +23,7 @@ import { DateField } from "@/components/ui/date-field";
 import { DATE_PICKER_IS_DIALOG, DatePicker } from "@/components/ui/date-picker";
 import { SaveButton, useSaveConfirm } from "@/components/ui/save-button";
 import { TextField } from "@/components/ui/text-input";
+import { useCloseWhenRemoved } from "@/components/ui/use-close-when-removed";
 import {
   addIncome,
   getEarliestEntryDate,
@@ -30,6 +31,7 @@ import {
   useActiveLedger,
   useEarliestEntryDate,
   useIncome,
+  useIncomeExists,
   useLedgers,
   useToday,
 } from "@/data";
@@ -116,6 +118,13 @@ export function IncomeSheet() {
   const ledgers = useLedgers(today);
   const incomeLedgers = ledgers.filter((l) => l.ledger.tracksIncome);
   const editing = editId !== null;
+  const exists = useIncomeExists(editId ?? undefined);
+  // Not once it's saved: moving it to another ledger can delete it here, and says so itself.
+  useCloseWhenRemoved(
+    isOpen && editing && !exists && !saveConfirm.saved,
+    "income",
+    hide,
+  );
 
   const [form, setForm] = useState<IncomeForm>(() =>
     blankForm(activeId, today, null),
@@ -277,7 +286,7 @@ export function IncomeSheet() {
           maxLength={120}
         />
 
-        {pickingDate ? (
+        {pickingDate && isOpen ? (
           <DatePicker
             value={form.date}
             onChange={pickDate}

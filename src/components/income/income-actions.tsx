@@ -18,7 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Text } from "@/components/ui/text";
-import { deleteIncome, useLedgerView } from "@/data";
+import { useCloseWhenRemoved } from "@/components/ui/use-close-when-removed";
+import { deleteIncome, useIncomeExists, useLedgerView } from "@/data";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   requestDeleteIncome,
@@ -94,6 +95,9 @@ export function DeleteIncomeDialog() {
   const income = useDeleteIncomeStore((s) => s.income);
   const onDeleted = useDeleteIncomeStore((s) => s.onDeleted);
   const dismiss = useDeleteIncomeStore((s) => s.dismiss);
+
+  const exists = useIncomeExists(income?.id);
+  useCloseWhenRemoved(income !== null && !exists, "income", dismiss);
 
   const usesCycles = useLedgerView().period === "cycles";
 

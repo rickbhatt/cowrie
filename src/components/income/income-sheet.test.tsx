@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   addIncome,
   createLedger,
+  deleteIncome,
   getIncome,
   listIncomes,
   setActiveLedger,
@@ -272,4 +273,27 @@ describe("IncomeSheet: ledger chip", () => {
       ),
     );
   });
+});
+
+describe("IncomeSheet: the income goes away while it's open", () => {
+  it.each([false, true])(
+    "closes and says so (delete dialog open: %s)",
+    async (confirming) => {
+      await setupData();
+      const id = addIncome({ amountPaise: 150_000, date: "2026-11-09" });
+      await renderSheet();
+      await act(async () => openEditIncome(id));
+      if (confirming) {
+        await fireEvent.press(screen.getByLabelText("Delete income"));
+        expect(screen.getByText("Delete this income?")).toBeTruthy();
+      }
+
+      await act(async () => deleteIncome(id));
+      expect(screen.queryByText("Delete this income?")).toBeNull();
+      expect(useEntrySheetStore.getState().open).toBeNull();
+      expect(useSnackbarStore.getState().current?.message).toBe(
+        "This income was removed",
+      );
+    },
+  );
 });
