@@ -1,7 +1,19 @@
-import type { CycleRow, Ledger, LedgerOverview } from "@/types";
+import type { CycleRow, Ledger, LedgerOverview, LedgerPerson } from "@/types";
 
 import {
   budgetCaption,
+  inviteCaption,
+  inviteRowCaption,
+  leaveLedgerDescription,
+  memberCaption,
+  memberJoinedMessage,
+  ownedByCaption,
+  peopleLabel,
+  periodEndCaption,
+  previewCaption,
+  removedFromLedgerDescription,
+  removeMemberDescription,
+  trackedRows,
   cyclesOnCaption,
   deleteLedgerDescription,
   incomeCaption,
@@ -15,6 +27,17 @@ import {
 } from "./labels";
 
 const TODAY = "2026-12-05";
+
+function person(name: string, rest: Partial<LedgerPerson> = {}): LedgerPerson {
+  return {
+    userId: name,
+    name,
+    isYou: false,
+    isOwner: false,
+    joinedAt: new Date(2026, 11, 2, 12),
+    ...rest,
+  };
+}
 
 function make(
   ledger: Partial<Ledger> = {},
@@ -40,6 +63,8 @@ function make(
             budgetPaise: null,
             ...period,
           } as CycleRow),
+    isOwner: true,
+    members: [person("Asha Rao", { isYou: true, isOwner: true })],
     isActive: false,
     hasEnded: false,
     takesEntries: true,
@@ -177,11 +202,97 @@ describe("notes and dialogs", () => {
     ).toBe(
       "Flat 4B stops repeating. This cycle, 30 Nov – 29 Dec, becomes its only period. Nothing is deleted.",
     );
-    expect(deleteLedgerDescription("Flat 4B", true)).toBe(
-      "Flat 4B, its cycles and every expense in it are deleted. Your other ledgers stay as they are.",
+    expect(deleteLedgerDescription("Flat 4B", true, 3)).toBe(
+      "Flat 4B, its cycles and every expense in it are deleted for all 3 people. Your other ledgers stay as they are.",
     );
-    expect(deleteLedgerDescription("Goa trip", false)).toBe(
+    expect(deleteLedgerDescription("Goa trip", false, 1)).toBe(
       "Goa trip and every expense in it are deleted. Your other ledgers stay as they are.",
     );
+  });
+});
+
+describe("shared ledgers", () => {
+  const you = person("Asha Rao", { isYou: true });
+  const priya = person("Priya Sharma", { isOwner: true });
+  const rohan = person("Rohan");
+  const mine = [
+    person("Asha Rao", { isYou: true, isOwner: true }),
+    rohan,
+    person("Priya Sharma"),
+  ];
+  const theirs = trip({}, { isOwner: false, members: [priya, you, rohan] });
+
+  it("says who's in it, by name up to three", () => {
+    expect(peopleLabel(mine)).toBe("You, Rohan, Priya");
+    expect(peopleLabel([priya, you, rohan])).toBe("You, Priya, Rohan");
+    expect(peopleLabel([...mine, person("Dev")])).toBe("4 people");
+  });
+
+  it("says whose it is on the rows", () => {
+    const shared = make({}, {}, { members: mine });
+    expect(ledgerRowCaption(shared)).toBe("Shared · 3 people · Cycles, budget");
+    expect(ledgerRowCaption(theirs)).toBe(
+      "Shared by Priya · 3 Dec – 9 Dec · Budget",
+    );
+    expect(ledgerSwitchCaption(shared)).toBe(
+      "You, Rohan, Priya · 30 Nov – 29 Dec",
+    );
+    expect(ledgerSwitchCaption({ ...theirs, hasEnded: true })).toBe(
+      "Ended 9 Dec · You, Priya, Rohan",
+    );
+    expect(ledgerTargetCaption(theirs)).toBe("You, Priya, Rohan · ends 9 Dec");
+  });
+
+  it("describes members and invites", () => {
+    expect(memberCaption(priya)).toBe("Owner");
+    expect(memberCaption(rohan)).toBe("Joined 2 Dec");
+    expect(inviteRowCaption(3)).toBe("3 of 6 people");
+    expect(inviteRowCaption(6)).toBe("Full: 6 of 6 people");
+    const expiresAt = new Date(2026, 11, 13, 9);
+    expect(inviteCaption({ code: "K7M4QX", expiresAt, spotsLeft: 3 })).toBe(
+      "Works until 13 Dec · 3 spots left",
+    );
+    expect(inviteCaption({ code: "K7M4QX", expiresAt, spotsLeft: 1 })).toMatch(
+      /1 spot left$/,
+    );
+    expect(previewCaption(3, theirs.period!)).toBe("3 people · 3 Dec – 9 Dec");
+    expect(previewCaption(1, null)).toBe("1 person");
+  });
+
+  it("uses first names where someone comes or goes", () => {
+    expect(memberJoinedMessage("Priya Sharma", "Flat 4B")).toBe(
+      "Priya joined Flat 4B",
+    );
+    expect(removeMemberDescription("Rohan Das", "Flat 4B")).toBe(
+      "Rohan loses access to Flat 4B. The expenses Rohan added stay in it.",
+    );
+    expect(leaveLedgerDescription(theirs)).toBe(
+      "Goa trip leaves this phone. The expenses you added stay for the others. To come back, ask Priya for a new invite.",
+    );
+    expect(removedFromLedgerDescription("Priya Sharma", "Goa trip")).toMatch(
+      /^Priya removed you from Goa trip,/,
+    );
+    expect(ownedByCaption(theirs.members)).toBe(
+      "Owned by Priya · you joined 2 Dec",
+    );
+  });
+
+  it("shows a member what it tracks", () => {
+    expect(trackedRows(theirs, TODAY)).toEqual([
+      { title: "Cycles", caption: "One period", value: "Off" },
+      { title: "Dates", caption: "Ends in 4 days", value: "3 Dec – 9 Dec" },
+      { title: "Income", caption: "Not tracked", value: "Off" },
+      { title: "Budget", caption: "No budget set", value: "On" },
+    ]);
+    const flat = make({ tracksIncome: true }, { budgetPaise: 45_000_00 });
+    expect(trackedRows(flat, TODAY).map((row) => row.caption)).toEqual([
+      "Repeats monthly · now 30 Nov – 29 Dec",
+      expect.stringMatching(/^Compare/),
+      "₹45,000 this cycle",
+    ]);
+    expect(periodEndCaption(null, TODAY)).toBe("No end date");
+    expect(periodEndCaption(TODAY, TODAY)).toBe("Ends today");
+    expect(periodEndCaption("2026-12-06", TODAY)).toBe("Ends in 1 day");
+    expect(periodEndCaption("2026-12-01", TODAY)).toBe("Ended 1 Dec");
   });
 });

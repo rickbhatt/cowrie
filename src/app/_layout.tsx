@@ -15,6 +15,7 @@ import {
   TAB_BAR_OVERHANG,
   useTabBarHeight,
 } from "@/components/navigation/tab-bar-metrics";
+import { MembershipNotices } from "@/components/ledgers/membership-notices";
 import { ADD_INCOME_BAR_HEIGHT } from "@/components/income/income-list";
 import { AppStack } from "@/components/navigation/app-stack";
 import { ConfettiHost } from "@/components/ui/confetti";
@@ -41,6 +42,7 @@ function RootLayout() {
                 <AppStack />
                 <HelpSheet />
                 <ShakeForHelp />
+                <MembershipNotices />
               </DatabaseGate>
               <ConfettiHost />
               <AppSnackbarHost />

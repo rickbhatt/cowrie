@@ -25,8 +25,9 @@ describe("help routes", () => {
     ).toEqual(routes.sort());
   });
 
-  it("gives every help screen exactly one route", () => {
-    expect(Object.values(HELP_ROUTES).sort()).toEqual(
+  it("gives every help screen a route", () => {
+    // Join a ledger has one help for its two steps.
+    expect([...new Set(Object.values(HELP_ROUTES))].sort()).toEqual(
       Object.keys(HELP_SCREENS).sort(),
     );
   });

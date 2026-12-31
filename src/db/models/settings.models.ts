@@ -83,6 +83,11 @@ export const SETTING_KEYS = {
    * cycles that finished before the prompt existed aren't a moment to ask.
    */
   reviewPromptCycleEnd: "review_prompt_cycle_end",
+  /**
+   * Ids of the ledgers whose owners removed this user, JSON, until the app has told them.
+   * Absent = none.
+   */
+  removedFromLedgers: "removed_from_ledgers",
   /** Dev only: ids of the sample expenses, JSON, so they can be removed again. */
   devSampleExpenseIds: "dev_sample_expense_ids",
   /** Dev only: ids of the sample history (cycles, incomes, expenses), JSON. */

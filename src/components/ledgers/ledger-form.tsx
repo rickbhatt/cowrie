@@ -67,6 +67,8 @@ import {
   TRACKS_NOTE,
   turnOffCyclesDescription,
 } from "./labels";
+import { InviteSheet } from "./invite-sheet";
+import { MembersSection } from "./members-section";
 
 type Form = LedgerLook &
   LedgerSwitches & {
@@ -130,8 +132,9 @@ function startForm(
  * off the end is optional and, unlike a cycle's, still moves once it has passed. An existing
  * ledger's start never moves.
  *
- * Turning Cycles off asks first. Personal has no Delete, and a card saying why. Members are
- * added by invites (not built yet).
+ * Turning Cycles off asks first. Personal has no Delete and no Members, and a card saying why.
+ * Any other ledger can be shared from its Members. Only the owner gets here: a member sees
+ * `LedgerMemberView`.
  */
 export function LedgerForm({
   overview,
@@ -155,6 +158,7 @@ export function LedgerForm({
   const [confirming, setConfirming] = useState<"cycles" | "delete" | null>(
     null,
   );
+  const [inviting, setInviting] = useState(false);
 
   const ledger = overview?.ledger ?? null;
   const update = (changes: Partial<Form>) =>
@@ -472,6 +476,23 @@ export function LedgerForm({
 
       {ledger?.isPersonal ? <PersonalCard /> : null}
 
+      {overview && !overview.ledger.isPersonal ? (
+        <>
+          <MembersSection
+            overview={overview}
+            onInvite={() => {
+              Keyboard.dismiss();
+              setInviting(true);
+            }}
+          />
+          <InviteSheet
+            open={inviting}
+            onClose={() => setInviting(false)}
+            ledger={overview.ledger}
+          />
+        </>
+      ) : null}
+
       {DATE_PICKER_IS_DIALOG ? picker : null}
 
       {ledger ? (
@@ -516,7 +537,11 @@ export function LedgerForm({
                   {deleteLedgerTitle(ledger.name)}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {deleteLedgerDescription(ledger.name, ledger.usesCycles)}
+                  {deleteLedgerDescription(
+                    ledger.name,
+                    ledger.usesCycles,
+                    overview?.members.length ?? 1,
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

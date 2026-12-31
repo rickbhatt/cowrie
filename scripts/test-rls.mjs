@@ -68,7 +68,9 @@ try {
   for (const file of readdirSync(MIGRATIONS).sort()) {
     psql("postgres", join(MIGRATIONS, file));
   }
-  const output = psql("postgres", "supabase/tests/shared_ledgers.sql");
+  const output = ["shared_ledgers", "invites"]
+    .map((name) => psql("postgres", `supabase/tests/${name}.sql`))
+    .join("");
   console.log(`${output.match(/ok: /g)?.length ?? 0} RLS checks passed`);
 } catch (error) {
   console.error(error.message);

@@ -128,7 +128,7 @@ const TABLE_CONSTRAINT =
   /^(constraint|primary key|foreign key|unique|check)\b/i;
 
 /**
- * The tables in `public` after running the migrations in order. Throws on a statement about
+ * The tables in `public` (not `private`) after running the migrations in order. Throws on a statement about
  * a table it can't follow, so a new kind of change is never missed.
  */
 function serverTables(migrations: string[]): Tables {
@@ -143,6 +143,8 @@ function serverTables(migrations: string[]): Tables {
   for (const raw of statements) {
     const statement = raw.replace(/\s+/g, " ");
     if (!/^(create|alter|drop) table\b/i.test(statement)) continue;
+    // Server-side only: phones never see these.
+    if (/^\w+ table (if (not )?exists )?private\./i.test(statement)) continue;
     const unknown = () =>
       new Error(`Teach this test about: ${statement.slice(0, 120)}`);
 

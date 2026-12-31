@@ -6,6 +6,8 @@ import { categoryIcon, ledgerIcon, useCategoryColor } from "@/theme";
 import type { DynamicIconProps, IconTileSize } from "@/types";
 
 export const SIZES = {
+  /** A ledger's card before joining it: 64, r20, 32 px glyph. */
+  xl: { box: "size-16 rounded-[20px]", icon: 32 },
   /** Category drill-down header: 52, r17, 26 px glyph. */
   lg: { box: "size-[52px] rounded-[17px]", icon: 26 },
   /** Category sheet header, beside the name field: 48, r16, 24 px glyph. */

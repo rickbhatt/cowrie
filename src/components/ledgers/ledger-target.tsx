@@ -83,6 +83,7 @@ export function LedgerTargets({
         <LedgerChoice
           key={overview.ledger.id}
           ledger={overview.ledger}
+          members={overview.members}
           caption={ledgerTargetCaption(overview)}
           checked={overview.ledger.id === value}
           onPress={() => {

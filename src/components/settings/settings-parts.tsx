@@ -139,6 +139,7 @@ export function SettingsPage({
   action,
   titleAccessory,
   back = true,
+  leading,
   scrollEnabled = true,
   header,
   footer,
@@ -154,6 +155,8 @@ export function SettingsPage({
   action?: ReactNode;
   /** Off on a screen the user must decide on before leaving. */
   back?: boolean;
+  /** A 44 px button in Back's place (Join a ledger's Close). */
+  leading?: ReactNode;
   /** Off while a row is being dragged. */
   scrollEnabled?: boolean;
   /** Takes the place of Back · title · action (Goals' select mode). */
@@ -184,7 +187,12 @@ export function SettingsPage({
         <View className="mb-1.5">{header}</View>
       ) : (
         <View className="mb-1.5 h-[52px] flex-row items-center justify-between">
-          {back ? <BackButton onPress={goBack} /> : <View className="w-11" />}
+          {leading ??
+            (back ? (
+              <BackButton onPress={goBack} />
+            ) : (
+              <View className="w-11" />
+            ))}
           <View className="flex-row items-center gap-1">
             <Text role="heading" className="text-[17px] font-extrabold">
               {title}

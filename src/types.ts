@@ -713,6 +713,8 @@ export type HelpScreenId =
   | "cycles"
   | "goals"
   | "goal"
+  | "ledger"
+  | "join"
   | "cycleSettings"
   | "incomeBudget"
   | "categories"
@@ -947,6 +949,11 @@ export type DateRange = { from?: string; to?: string };
 
 /** Soft-deleted rows are left out unless a query is asked for them. */
 export type DeletedOption = { includeDeleted?: boolean };
+
+// ── components/ledgers/member-avatar ──────────────────────────────────────────────────────
+
+/** Someone as an avatar: `hue` is their place among the others, null for the user. */
+export type AvatarPerson = { key: string; name: string; hue: number | null };
 
 // ── data/backup ───────────────────────────────────────────────────────────────────────────
 
@@ -1346,9 +1353,22 @@ export type IncomeInput = {
 
 // ── data/ledger-list ──────────────────────────────────────────────────────────────────────
 
+/** Someone in a ledger now, the user included. */
+export type LedgerPerson = {
+  userId: string;
+  name: string;
+  isYou: boolean;
+  isOwner: boolean;
+  joinedAt: Date;
+};
+
 /** A ledger with what its row and its edit screen say about it. */
 export type LedgerOverview = {
   ledger: Ledger;
+  /** The user owns it: they can change it and invite people. */
+  isOwner: boolean;
+  /** Who's in it: the owner, then the others as they joined. */
+  members: LedgerPerson[];
   /** The tabs show this ledger. */
   isActive: boolean;
   /**
@@ -1443,6 +1463,59 @@ export type SyncServer = {
    * (back) up, as changes made meanwhile aren't sent again. Returns the unsubscribe.
    */
   subscribe: (ledgerId: string, onChange: () => void) => () => void;
+  /** A code for a ledger the user owns, which must be on the server already. */
+  createInvite: (ledgerId: string) => Promise<InviteAnswer<Invite>>;
+  /** What a code is for. Joins nothing. */
+  previewInvite: (code: string) => Promise<InviteAnswer<InvitePreview>>;
+  /** Joins the ledger the code is for. */
+  acceptInvite: (code: string) => Promise<InviteAnswer<{ ledgerId: string }>>;
+  /** Takes the user out of someone else's ledger. */
+  leaveLedger: (ledgerId: string) => Promise<void>;
+};
+
+// ── data/invites ──────────────────────────────────────────────────────────────────────────
+
+/** An invite to a shared ledger, for as many people as there's room for. */
+export type Invite = {
+  /** Six characters, as the server keeps it. */
+  code: string;
+  expiresAt: Date;
+  /** How many more people fit in the ledger. */
+  spotsLeft: number;
+};
+
+/** What someone sees of a ledger before joining it. */
+export type InvitePreview = {
+  ledgerId: string;
+  name: string;
+  icon: string;
+  color: string;
+  ownerName: string;
+  /** Everyone in it, the owner first: names come only after joining. */
+  initials: string[];
+  /** Its current cycle, or its period with Cycles off; null when not known. */
+  period: Period | null;
+  /** The user is in it already. */
+  joined: boolean;
+};
+
+/** Why the server turned an invite down (see `invites` in supabase/migrations). */
+export type InviteRefusal =
+  "invalid" | "expired" | "full" | "locked" | "too_many";
+
+export type InviteProblem = InviteRefusal | "offline" | "signed_out" | "failed";
+
+export type InviteAnswer<T> =
+  { status: "ok"; value: T } | { status: InviteRefusal };
+
+/** Someone joined a ledger the user owns. */
+export type MemberJoined = { ledgerId: string; ledger: string; person: string };
+
+/** A ledger whose owner removed the user, until they've been told. */
+export type RemovedFromLedger = {
+  ledgerId: string;
+  ledger: string;
+  owner: string;
 };
 
 // ── data/session ──────────────────────────────────────────────────────────────────────────

@@ -5,16 +5,21 @@ import { LedgerTile } from "@/components/ui/icon-tile";
 import { RadioMark } from "@/components/ui/radio-mark";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import type { Ledger } from "@/types";
+import type { Ledger, LedgerPerson } from "@/types";
+
+import { AvatarStack, avatarsOf } from "./member-avatar";
 
 /** A ledger to pick in a sheet (the switcher, Add to): tile, name over a caption, radio mark. */
 export function LedgerChoice({
   ledger,
+  members,
   caption,
   checked,
   onPress,
 }: {
   ledger: Pick<Ledger, "name" | "icon" | "color">;
+  /** Up to three show as avatars in a shared ledger. */
+  members: readonly LedgerPerson[];
   caption: string;
   checked: boolean;
   onPress: () => void;
@@ -46,6 +51,9 @@ export function LedgerChoice({
           {caption}
         </Text>
       </View>
+      {members.length > 1 ? (
+        <AvatarStack people={avatarsOf(members)} size="xs" max={3} />
+      ) : null}
       <RadioMark checked={checked} />
     </StyledPressableScale>
   );

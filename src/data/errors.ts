@@ -1,5 +1,5 @@
 import { isCalendarDate } from "@/domain/dates";
-import type { Paise } from "@/types";
+import type { InviteProblem, Paise } from "@/types";
 
 /** Thrown when a write names a row that doesn't exist (or is deleted, where that matters). */
 export class NotFoundError extends Error {
@@ -25,6 +25,17 @@ export class ServerUnreachableError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ServerUnreachableError";
+  }
+}
+
+/** Inviting, joining or leaving didn't work; the message is written for the user. */
+export class InviteError extends Error {
+  constructor(
+    readonly problem: InviteProblem,
+    message: string,
+  ) {
+    super(message);
+    this.name = "InviteError";
   }
 }
 

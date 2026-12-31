@@ -5,15 +5,25 @@
 import { cycleRepeatLabel } from "@/components/cycles/labels";
 import { money } from "@/components/home/labels";
 import { cycleRepeat, firstCycleFromPeriod } from "@/domain/cycles";
-import { formatDateRange, formatDayMonth } from "@/domain/dates";
+import {
+  daysBetween,
+  formatDateRange,
+  formatDayMonth,
+  toCalendarDate,
+} from "@/domain/dates";
 import type {
   CalendarDate,
+  Invite,
   LedgerOverview,
+  LedgerPerson,
   LedgerSwitches,
   Period,
 } from "@/types";
 
 export const LEDGERS_HINT = "Tap a ledger to change it.";
+
+export const SHARE_NOTE =
+  "Invite up to 5 people to a ledger you own. Sharing needs Cowrie Plus; people you invite join free. Your Personal ledger and your goals are never shared.";
 
 export const TRACKS_NOTE =
   "Turning something off hides it; nothing is deleted.";
@@ -25,6 +35,29 @@ export function ledgersRowCaption(ledgers: readonly LedgerOverview[]): string {
   const count = `${ledgers.length} ledgers`;
   return active ? `${count} · ${active} active` : count;
 }
+
+/** The owner and five others (`member_limit` on the server). */
+export const MEMBER_LIMIT = 6;
+
+/** "Priya" for "Priya Sharma". */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0];
+}
+
+function countPeople(count: number): string {
+  return count === 1 ? "1 person" : `${count} people`;
+}
+
+/** Who's in a ledger: "Only you", "You, Rohan, Priya", or "4 people" past three. */
+export function peopleLabel(members: readonly LedgerPerson[]): string {
+  if (members.length <= 1) return "Only you";
+  if (members.length > 3) return countPeople(members.length);
+  const others = members.filter((m) => !m.isYou).map((m) => firstName(m.name));
+  return ["You", ...others].join(", ");
+}
+
+const ownerOf = (members: readonly LedgerPerson[]): string =>
+  firstName(members.find((m) => m.isOwner)?.name ?? "The owner");
 
 /** What a ledger tracks: "Cycles, income, budget", "Budget"; null with everything off. */
 export function tracksLabel(switches: LedgerSwitches): string | null {
@@ -47,15 +80,23 @@ export function periodLabel({ startDate, endDate }: Period): string {
 
 /**
  * A row's caption on Ledgers: "Only on this phone · Cycles, income, budget" (Personal),
- * "Not shared · Cycles, budget", "Not shared · 3 Dec – 9 Dec · Budget" (Cycles off), or
- * "Ended 30 Nov · Not shared".
+ * "Shared · 3 people · Cycles, budget", "Shared by Priya · 3 Dec – 9 Dec · Budget" (someone
+ * else's, Cycles off), or "Ended 30 Nov · Not shared".
  */
 export function ledgerRowCaption({
   ledger,
+  isOwner,
+  members,
   period,
   hasEnded,
 }: LedgerOverview): string {
-  const place = ledger.isPersonal ? "Only on this phone" : "Not shared";
+  const place = ledger.isPersonal
+    ? "Only on this phone"
+    : !isOwner
+      ? `Shared by ${ownerOf(members)}`
+      : members.length > 1
+        ? `Shared · ${countPeople(members.length)}`
+        : "Not shared";
   if (hasEnded && period?.endDate) {
     return `Ended ${formatDayMonth(period.endDate)} · ${place}`;
   }
@@ -68,25 +109,33 @@ export function ledgerRowCaption({
     .join(" · ");
 }
 
-/** A row's caption in the switcher: "Only you · 30 Nov – 29 Dec", "Ended 30 Nov · only you". */
+/**
+ * A row's caption in the switcher: "Only you · 30 Nov – 29 Dec", "You, Rohan · From 3 Dec",
+ * "Ended 30 Nov · only you".
+ */
 export function ledgerSwitchCaption({
+  members,
   period,
   hasEnded,
 }: LedgerOverview): string {
+  const people = peopleLabel(members);
   if (hasEnded && period?.endDate) {
-    return `Ended ${formatDayMonth(period.endDate)} · only you`;
+    const who = members.length > 1 ? people : "only you";
+    return `Ended ${formatDayMonth(period.endDate)} · ${who}`;
   }
-  return period ? `Only you · ${periodLabel(period)}` : "Only you";
+  return period ? `${people} · ${periodLabel(period)}` : people;
 }
 
-/** A row's caption in "Add to": "Only you", "Only you · ends 9 Dec" (a period with an end). */
+/** A row's caption in "Add to": "Only you", "4 people · ends 9 Dec" (a period with an end). */
 export function ledgerTargetCaption({
   ledger,
+  members,
   period,
   hasEnded,
 }: LedgerOverview): string {
-  if (ledger.usesCycles || !period?.endDate) return "Only you";
-  return `Only you · ${hasEnded ? "ended" : "ends"} ${formatDayMonth(period.endDate)}`;
+  const people = peopleLabel(members);
+  if (ledger.usesCycles || !period?.endDate) return people;
+  return `${people} · ${hasEnded ? "ended" : "ends"} ${formatDayMonth(period.endDate)}`;
 }
 
 /** The snackbar after adding to a ledger the tabs aren't showing: "Added to Goa trip". */
@@ -192,11 +241,14 @@ export function deleteLedgerTitle(name: string): string {
 export function deleteLedgerDescription(
   name: string,
   usesCycles: boolean,
+  /** How many are in it, the user included. */
+  people: number,
 ): string {
   const what = usesCycles
     ? `${name}, its cycles and every expense in it`
     : `${name} and every expense in it`;
-  return `${what} are deleted. Your other ledgers stay as they are.`;
+  const whose = people > 1 ? ` for all ${people} people` : "";
+  return `${what} are deleted${whose}. Your other ledgers stay as they are.`;
 }
 
 export function ledgerCreatedMessage(name: string): string {
@@ -205,4 +257,147 @@ export function ledgerCreatedMessage(name: string): string {
 
 export function ledgerDeletedMessage(name: string): string {
   return `${name} deleted`;
+}
+
+// ── Members and invites ──────────────────────────────────────────────────────────────────────
+
+export const MEMBERS_NOTE =
+  "Everyone can add expenses and edit or delete the ones they added.";
+
+/** Under a member's name: "Owner", "Joined 2 Dec". */
+export function memberCaption({ isOwner, joinedAt }: LedgerPerson): string {
+  return isOwner
+    ? "Owner"
+    : `Joined ${formatDayMonth(toCalendarDate(joinedAt))}`;
+}
+
+/** Under Invite people: "3 of 6 people", or that there's no room. */
+export function inviteRowCaption(people: number): string {
+  return people >= MEMBER_LIMIT
+    ? `Full: ${people} of ${MEMBER_LIMIT} people`
+    : `${people} of ${MEMBER_LIMIT} people`;
+}
+
+/** Under the code: "Works until 13 Dec · 3 spots left". */
+export function inviteCaption({ expiresAt, spotsLeft }: Invite): string {
+  const spots = spotsLeft === 1 ? "1 spot left" : `${spotsLeft} spots left`;
+  return `Works until ${formatDayMonth(toCalendarDate(expiresAt))} · ${spots}`;
+}
+
+export function inviteNote(name: string): string {
+  return `Anyone with the link or the code can join ${name} and add expenses. They can edit and delete only their own.`;
+}
+
+export const SIGN_IN_NOTE =
+  "Shared ledgers sync through your Google account, so everyone sees the same entries. Your Personal ledger and goals stay on this phone.";
+
+export function removeMemberDescription(person: string, name: string): string {
+  const who = firstName(person);
+  return `${who} loses access to ${name}. The expenses ${who} added stay in it.`;
+}
+
+export function memberRemovedMessage(person: string, name: string): string {
+  return `${firstName(person)} removed from ${name}`;
+}
+
+export function memberJoinedMessage(person: string, name: string): string {
+  return `${firstName(person)} joined ${name}`;
+}
+
+export function leaveLedgerDescription({
+  ledger,
+  members,
+}: LedgerOverview): string {
+  return `${ledger.name} leaves this phone. The expenses you added stay for the others. To come back, ask ${ownerOf(members)} for a new invite.`;
+}
+
+export function removedFromLedgerDescription(
+  owner: string,
+  name: string,
+): string {
+  return `${firstName(owner)} removed you from ${name}, so it’s no longer on this phone. Your other ledgers are as they were.`;
+}
+
+/** Under the ledger's name for a member: "Owned by Priya · you joined 4 Dec". */
+export function ownedByCaption(members: readonly LedgerPerson[]): string {
+  const you = members.find((m) => m.isYou);
+  const owned = `Owned by ${ownerOf(members)}`;
+  return you
+    ? `${owned} · you joined ${formatDayMonth(toCalendarDate(you.joinedAt))}`
+    : owned;
+}
+
+export function onlyOwnerNote(members: readonly LedgerPerson[]): string {
+  return `Only ${ownerOf(members)}, the owner, can change these.`;
+}
+
+const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);
+
+/** A period's end from today: "Ends in 3 days", "Ends today", "Ended 9 Dec", "No end date". */
+export function periodEndCaption(
+  endDate: CalendarDate | null,
+  today: CalendarDate,
+): string {
+  if (endDate === null) return "No end date";
+  const left = daysBetween(today, endDate);
+  if (left < 0) return `Ended ${formatDayMonth(endDate)}`;
+  return left === 0 ? "Ends today" : `Ends in ${days(left)}`;
+}
+
+/** What a ledger tracks, for a member, who can't change it: a caption and a value per row. */
+export function trackedRows(
+  overview: LedgerOverview,
+  today: CalendarDate,
+): { title: string; caption: string; value: string }[] {
+  const { ledger, period } = overview;
+  const budgetPaise = period?.budgetPaise ?? null;
+  const budget =
+    budgetPaise === null
+      ? "No budget set"
+      : `${money(budgetPaise)} ${ledger.usesCycles ? "this cycle" : "in all"}`;
+  const onOff = (on: boolean) => (on ? "On" : "Off");
+  return [
+    {
+      title: "Cycles",
+      caption: ledger.usesCycles
+        ? cyclesOnCaption(overview, today)
+        : "One period",
+      value: onOff(ledger.usesCycles),
+    },
+    ...(!ledger.usesCycles && period
+      ? [
+          {
+            title: "Dates",
+            caption: periodEndCaption(period.endDate, today),
+            value: periodLabel(period),
+          },
+        ]
+      : []),
+    {
+      title: "Income",
+      caption: ledger.tracksIncome
+        ? incomeCaption(overview, ledger)
+        : "Not tracked",
+      value: onOff(ledger.tracksIncome),
+    },
+    {
+      title: "Budget",
+      caption: ledger.tracksBudget ? budget : "Not tracked",
+      value: onOff(ledger.tracksBudget),
+    },
+  ];
+}
+
+/** Under the avatars before joining: "3 people · 3 Dec – 9 Dec". */
+export function previewCaption(people: number, period: Period | null): string {
+  return period
+    ? `${countPeople(people)} · ${periodLabel(period)}`
+    : countPeople(people);
+}
+
+/** After joining; `arrived` is false when the ledger isn't on this phone yet. */
+export function joinedMessage(name: string, arrived: boolean): string {
+  return arrived
+    ? `You joined ${name}`
+    : `You joined ${name}. It shows up once it has synced.`;
 }

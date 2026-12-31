@@ -1,5 +1,12 @@
 import { ServerUnreachableError } from "@/data/errors";
-import type { SyncPage, SyncPushResult, SyncServer } from "@/types";
+import { parseServerTime } from "@/db/wire";
+import type {
+  InviteAnswer,
+  InviteRefusal,
+  SyncPage,
+  SyncPushResult,
+  SyncServer,
+} from "@/types";
 
 import { reportError } from "./sentry";
 import { getSupabase } from "./supabase";
@@ -22,6 +29,17 @@ function unwrap<T>({
   if (data === null || data === undefined) throw new Error("Empty answer");
   return data;
 }
+
+/** The invite functions' answers (see `invites` in supabase/migrations). */
+type InviteRow<T> = ({ status: "ok" } & T) | { status: InviteRefusal };
+
+const answer = <Row extends object, T>(
+  row: InviteRow<Row>,
+  value: (row: Row) => T,
+): InviteAnswer<T> =>
+  row.status === "ok"
+    ? { status: "ok", value: value(row as Row) }
+    : { status: row.status };
 
 /** The ledger's tables and the column that says which ledger a row is in. */
 const WATCHED = [
@@ -85,6 +103,61 @@ export const supabaseSyncServer: SyncServer = {
       throw new Error("The server didn't answer for every row");
     }
     return results;
+  },
+
+  createInvite: async (ledgerId) =>
+    answer(
+      unwrap(
+        await getSupabase().rpc("create_invite", { ledger: ledgerId }),
+      ) as InviteRow<{ code: string; expires_at: string; spots_left: number }>,
+      (row) => ({
+        code: row.code,
+        expiresAt: parseServerTime(row.expires_at),
+        spotsLeft: row.spots_left,
+      }),
+    ),
+
+  previewInvite: async (code) =>
+    answer(
+      unwrap(await getSupabase().rpc("preview_invite", { code })) as InviteRow<{
+        ledger_id: string;
+        name: string;
+        icon: string;
+        color: string;
+        owner_name: string;
+        initials: string[];
+        period: { start_date: string; end_date: string | null } | null;
+        joined: boolean;
+      }>,
+      (row) => ({
+        ledgerId: row.ledger_id,
+        name: row.name,
+        icon: row.icon,
+        color: row.color,
+        ownerName: row.owner_name,
+        initials: row.initials,
+        period: row.period && {
+          startDate: row.period.start_date,
+          endDate: row.period.end_date,
+        },
+        joined: row.joined,
+      }),
+    ),
+
+  acceptInvite: async (code) =>
+    answer(
+      unwrap(await getSupabase().rpc("accept_invite", { code })) as InviteRow<{
+        ledger_id: string;
+      }>,
+      (row) => ({ ledgerId: row.ledger_id }),
+    ),
+
+  leaveLedger: async (ledgerId) => {
+    // Returns nothing, so there's no data to unwrap.
+    const { error } = await getSupabase().rpc("leave_ledger", {
+      ledger: ledgerId,
+    });
+    if (error) unwrap({ data: null, error });
   },
 
   subscribe: (ledgerId, onChange) => {

@@ -16,7 +16,10 @@ export const ICONS = {
   back: { family: "Ionicons", name: "chevron-back" },
   backup: { family: "Ionicons", name: "archive-outline" },
   /** Heavier stroke than Ionicons' outline, so it reads as ink, not grey. */
-  calendar: { family: "MaterialCommunityIcons", name: "calendar-blank-outline" },
+  calendar: {
+    family: "MaterialCommunityIcons",
+    name: "calendar-blank-outline",
+  },
   categories: { family: "Ionicons", name: "pricetags-outline" },
   check: { family: "Ionicons", name: "checkmark" },
   /** The Save button's confirm tick: heavier than `check`, so it reads dark on yellow. */
@@ -30,6 +33,8 @@ export const ICONS = {
   chevronDown: { family: "Ionicons", name: "chevron-down" },
   chevronRight: { family: "Ionicons", name: "chevron-forward" },
   close: { family: "Ionicons", name: "close" },
+  /** Copy an invite code; heavier stroke, to match the label. */
+  copy: { family: "MaterialCommunityIcons", name: "content-copy" },
   cycle: { family: "Ionicons", name: "sync-outline" },
   delete: { family: "Ionicons", name: "trash-outline" },
   edit: { family: "Ionicons", name: "pencil-outline" },
@@ -77,7 +82,7 @@ export const ICONS = {
   mail: { family: "Ionicons", name: "mail-outline" },
   /** Settings → Shake for help. */
   shake: { family: "MaterialCommunityIcons", name: "vibrate" },
-  /** Settings › Account › Sign out. */
+  /** Settings › Account › Sign out, and leaving a ledger. */
   signOut: { family: "Ionicons", name: "log-out-outline" },
   shield: { family: "Ionicons", name: "shield-checkmark-outline" },
 } as const satisfies Record<string, IconGlyph>;

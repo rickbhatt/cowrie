@@ -261,7 +261,15 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
       },
       {
         title: "Personal",
-        body: "Your own ledger. It stays on this phone and is the only one that fills your goals.",
+        body: "Your own ledger. It stays on this phone, is never shared, and is the only one that fills your goals.",
+      },
+      {
+        title: "Shared ledgers",
+        body: "Open a ledger you own and tap Invite people. Up to 5 people can join, and everyone sees the same entries.",
+      },
+      {
+        title: "Join with a code",
+        body: "Got a code from someone? Tap Join with a code and type it, or open the link they sent you.",
       },
     ],
   },
@@ -281,8 +289,33 @@ export const HELP_SCREENS: Record<HelpScreenId, HelpScreen> = {
         body: "Without cycles, the ledger ends on its own after that day. Move the end to today or later to open it again, or tap ✕ for no end.",
       },
       {
-        title: "Delete",
-        body: "The bin at the bottom deletes the ledger with everything in it. Personal can't be deleted.",
+        title: "Invite people",
+        body: "Send the link or the code; it works for 7 days. You need to be signed in with Google, and so do the people who join.",
+      },
+      {
+        title: "Members",
+        body: "Everyone can add expenses, and edit or delete only their own. The owner can remove someone with −; what they added stays.",
+      },
+      {
+        title: "Delete or leave",
+        body: "The owner's bin deletes the ledger for everyone in it. A member can leave instead; what they added stays for the others. Personal can't be deleted.",
+      },
+    ],
+  },
+  join: {
+    title: "Join a ledger",
+    topics: [
+      {
+        title: "The code",
+        body: "Six letters and numbers from the ledger's owner. It works for 7 days, and opening their link fills it in for you.",
+      },
+      {
+        title: "What others see",
+        body: "Your name and the entries you add to this ledger. Your Personal ledger and goals stay on this phone.",
+      },
+      {
+        title: "Leaving later",
+        body: "Open the ledger in Manage › Ledgers and tap Leave. What you added stays for the others.",
       },
     ],
   },

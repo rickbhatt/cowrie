@@ -3,6 +3,7 @@
  * `pull_ledger` and the policies in supabase/migrations (checked there by `bun run test:rls`).
  */
 import type {
+  InviteRefusal,
   SyncChange,
   SyncedTable,
   SyncPage,
@@ -143,6 +144,31 @@ export function createTestSyncServer({ pageSize = 500 } = {}) {
     tell(ledgerId);
   }
 
+  const membersOf = (ledgerId: string) =>
+    rowsOf("ledger_members", ledgerId).filter((row) => !row.deleted_at);
+  const takeOut = (ledgerId: string, userId: string) => {
+    const now = new Date(++clock).toISOString();
+    const member = tables.ledger_members.get(`${ledgerId}:${userId}`)!;
+    put("ledger_members", { ...member, deleted_at: now, updated_at: now });
+    tell(ledgerId);
+  };
+
+  /** Codes are "CODE" and the ledger's place among them. */
+  const invites: string[] = [];
+  /** The ledger a code is for, or why it can't be joined. */
+  const findInvite = (
+    userId: string,
+    code: string,
+  ): { ledgerId: string } | { status: InviteRefusal } => {
+    const ledgerId = invites[Number(code.replace("CODE", ""))];
+    const ledger = tables.ledgers.get(ledgerId);
+    if (!ledger || ledger.deleted_at) return { status: "invalid" };
+    if (isMember(ledgerId, userId)) return { ledgerId };
+    if (!flags.plus) return { status: "locked" };
+    if (membersOf(ledgerId).length >= 6) return { status: "full" };
+    return { ledgerId };
+  };
+
   const reach = () => {
     if (!flags.online) throw new ServerUnreachableError("Offline");
   };
@@ -155,12 +181,7 @@ export function createTestSyncServer({ pageSize = 500 } = {}) {
     rows: (table: SyncedTable) => [...tables[table].values()],
     put,
     addMember,
-    removeMember: (ledgerId: string, userId: string) => {
-      const now = new Date(++clock).toISOString();
-      const member = tables.ledger_members.get(`${ledgerId}:${userId}`)!;
-      put("ledger_members", { ...member, deleted_at: now, updated_at: now });
-      tell(ledgerId);
-    },
+    removeMember: takeOut,
     /** The server as one signed-in user sees it, creating them on first use. */
     as: (userId: string): SyncServer => {
       const now = "2026-01-01T00:00:00.000Z";
@@ -200,6 +221,60 @@ export function createTestSyncServer({ pageSize = 500 } = {}) {
           const listener = { ledgerId, onChange };
           listeners.add(listener);
           return () => listeners.delete(listener);
+        },
+        createInvite: async (ledgerId) => {
+          reach();
+          if (tables.ledgers.get(ledgerId)?.owner_id !== userId) {
+            throw new Error("42501: Not your ledger");
+          }
+          if (!flags.plus) return { status: "locked" };
+          const spotsLeft = 6 - membersOf(ledgerId).length;
+          if (spotsLeft <= 0) return { status: "full" };
+          if (!invites.includes(ledgerId)) invites.push(ledgerId);
+          return {
+            status: "ok",
+            value: {
+              code: `CODE${invites.indexOf(ledgerId)}`,
+              expiresAt: new Date(Date.now() + 7 * 86_400_000),
+              spotsLeft,
+            },
+          };
+        },
+        previewInvite: async (code) => {
+          reach();
+          const found = findInvite(userId, code);
+          if ("status" in found) return found;
+          const ledger = tables.ledgers.get(found.ledgerId)!;
+          return {
+            status: "ok",
+            value: {
+              ledgerId: found.ledgerId,
+              name: String(ledger.name),
+              icon: String(ledger.icon),
+              color: String(ledger.color),
+              ownerName: String(
+                tables.users.get(String(ledger.owner_id))?.name,
+              ),
+              initials: membersOf(found.ledgerId).map((row) =>
+                String(row.user_id)[0].toUpperCase(),
+              ),
+              period: null,
+              joined: isMember(found.ledgerId, userId),
+            },
+          };
+        },
+        acceptInvite: async (code) => {
+          reach();
+          const found = findInvite(userId, code);
+          if ("status" in found) return found;
+          if (!isMember(found.ledgerId, userId)) {
+            addMember(found.ledgerId, userId);
+          }
+          return { status: "ok", value: found };
+        },
+        leaveLedger: async (ledgerId) => {
+          reach();
+          takeOut(ledgerId, userId);
         },
       };
     },

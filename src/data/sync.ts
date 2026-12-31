@@ -11,6 +11,7 @@ import type {
   CycleRow,
   DataTable,
   Executor,
+  MemberJoined,
   OutboxItem,
   SyncChange,
   SyncPage,
@@ -29,7 +30,9 @@ import {
   dropLedgerContents,
   followLedger,
   leaveActiveLedger,
+  readRemovedIds,
   readSyncUser,
+  saveRemovedIds,
 } from "./synced-ledgers";
 
 /*
@@ -156,6 +159,30 @@ function dropCycles(
   }
 }
 
+/** Who's new in a ledger of the user's own, by a page not applied yet. */
+function whoJoined(
+  tx: Executor,
+  userId: string,
+  ledgerId: string,
+  page: SyncPage,
+): MemberJoined[] {
+  // Not here yet: this phone is catching up, and nobody just joined.
+  const ledger = getLedger(tx, ledgerId);
+  if (!ledger || ledger.ownerId !== userId || page.ledger?.deleted_at)
+    return [];
+  return page.members.flatMap((member) => {
+    const id = String(member.user_id);
+    if (id === userId || member.deleted_at) return [];
+    const mine = queries.getStoredRow(tx, "ledger_members", ledgerId, id);
+    if (mine && !mine.deletedAt) return [];
+    if (!isNews(tx, "ledger_members", ledgerId, member)) return [];
+    const name = page.users.find((user) => user.id === id)?.name;
+    return name
+      ? [{ ledgerId, ledger: ledger.name, person: String(name) }]
+      : [];
+  });
+}
+
 /** Applies one page of a ledger's changes. Returns false if there's nothing more to pull. */
 function applyPage(
   tx: Executor,
@@ -186,6 +213,7 @@ function applyPage(
         "ledger_members",
         page.members.filter((m) => m.user_id === userId),
       );
+      saveRemovedIds(tx, [...new Set([...readRemovedIds(tx), ledgerId])]);
     }
     dropLedgerContents(tx, ledgerId);
     for (const table of ["ledgers", "settings", "expenses"] as const) {
@@ -226,6 +254,18 @@ function applyPage(
   return page.more;
 }
 
+const joinListeners = new Set<(event: MemberJoined) => void>();
+
+/** Calls `listener` when someone joins a ledger the user owns. Returns the unsubscribe. */
+export function onMemberJoined(
+  listener: (event: MemberJoined) => void,
+): () => void {
+  joinListeners.add(listener);
+  return () => {
+    joinListeners.delete(listener);
+  };
+}
+
 const earlier = (a: string, b: string): string =>
   parseServerTime(a) <= parseServerTime(b) ? a : b;
 
@@ -244,9 +284,14 @@ async function pullLedger(
     checkpoint ??= page.checkpoint;
     const cursor =
       page.more && page.cursor ? earlier(page.cursor, checkpoint) : checkpoint;
+    let joined: MemberJoined[] = [];
     writeSynced((tx, changed) => {
+      joined = whoJoined(tx, userId, ledgerId, page);
       more = applyPage(tx, userId, ledgerId, page, cursor, changed);
     });
+    for (const event of joined) {
+      for (const listener of [...joinListeners]) listener(event);
+    }
   }
 }
 

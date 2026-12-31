@@ -1,7 +1,17 @@
 import { getCycleForDate, getLatestPeriod } from "@/db/queries/cycles.queries";
 import { sumIncomes } from "@/db/queries/incomes.queries";
-import { listMemberLedgers } from "@/db/queries/ledgers.queries";
-import type { CalendarDate, Executor, Ledger, LedgerOverview } from "@/types";
+import {
+  listLedgerPeople,
+  listMemberLedgers,
+} from "@/db/queries/ledgers.queries";
+import type {
+  CalendarDate,
+  Executor,
+  Ledger,
+  LedgerOverview,
+  LedgerPerson,
+  Session,
+} from "@/types";
 
 import { getDatabase } from "./database";
 import { useLiveQuery } from "./live-query";
@@ -9,13 +19,30 @@ import { getSession } from "./session";
 
 /*
  * The user's ledgers as the Ledgers screens show them: each with its current dates, whether
- * it's the active one and whether it has ended.
+ * who's in it, whether it's the active one and whether it has ended.
  */
+
+/** Who's in a ledger: the owner, then the others as they joined. */
+function readMembers(
+  db: Executor,
+  ledger: Ledger,
+  userId: string,
+): LedgerPerson[] {
+  return listLedgerPeople(db, ledger.id)
+    .map((person) => ({
+      userId: person.userId,
+      name: person.name,
+      isYou: person.userId === userId,
+      isOwner: person.userId === ledger.ownerId,
+      joinedAt: person.joinedAt,
+    }))
+    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
+}
 
 function overviewOf(
   db: Executor,
   ledger: Ledger,
-  activeId: string,
+  { userId, ledgerId: activeId }: Session,
   today: CalendarDate,
 ): LedgerOverview {
   const period = ledger.usesCycles
@@ -25,6 +52,8 @@ function overviewOf(
   const hasEnded = !ledger.usesCycles && end !== null && end < today;
   return {
     ledger,
+    isOwner: ledger.ownerId === userId,
+    members: readMembers(db, ledger, userId),
     isActive: ledger.id === activeId,
     period,
     hasEnded,
@@ -43,11 +72,11 @@ function overviewOf(
 
 /** Personal first, then the running ledgers, then the ended ones; oldest first in each. */
 function readLedgers(db: Executor, today: CalendarDate): LedgerOverview[] {
-  const { userId, ledgerId } = getSession(db);
+  const session = getSession(db);
   const rank = ({ ledger, hasEnded }: LedgerOverview) =>
     ledger.isPersonal ? 0 : hasEnded ? 2 : 1;
-  return listMemberLedgers(db, userId)
-    .map((ledger) => overviewOf(db, ledger, ledgerId, today))
+  return listMemberLedgers(db, session.userId)
+    .map((ledger) => overviewOf(db, ledger, session, today))
     .sort((a, b) => rank(a) - rank(b));
 }
 

@@ -85,7 +85,18 @@ export {
   useGoogleAccount,
   waitForBackup,
 } from "./drive-backup";
-export { BackupError, NotFoundError } from "./errors";
+export { BackupError, InviteError, NotFoundError } from "./errors";
+export {
+  canShare,
+  createInvite,
+  dismissRemovedFromLedger,
+  joinLedger,
+  leaveLedger,
+  previewInvite,
+  removeMember,
+  useCanShare,
+  useRemovedFromLedger,
+} from "./invites";
 export { usePlusActive } from "./plus";
 export {
   addExpense,
@@ -194,6 +205,6 @@ export {
   useShakeForHelp,
   useThemePreference,
 } from "./settings";
-export { shareLedger, syncNow } from "./sync";
+export { onMemberJoined, shareLedger, syncNow } from "./sync";
 export { useSync } from "./sync-keeper";
 export { useToday } from "./today";

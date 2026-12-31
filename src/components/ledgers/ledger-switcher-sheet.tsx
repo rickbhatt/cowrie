@@ -46,6 +46,7 @@ export function LedgerSwitcherSheet({
     <LedgerChoice
       key={overview.ledger.id}
       ledger={overview.ledger}
+      members={overview.members}
       caption={ledgerSwitchCaption(overview)}
       checked={overview.isActive}
       onPress={() => pick(overview)}

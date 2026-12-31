@@ -28,6 +28,13 @@ import {
   listExpenses,
   updateExpense,
 } from "./expenses";
+import {
+  createInvite,
+  joinLedger,
+  leaveLedger,
+  previewInvite,
+  removeMember,
+} from "./invites";
 import { addIncome, getIncome, listIncomes, updateIncome } from "./incomes";
 import {
   createLedger,
@@ -38,7 +45,8 @@ import {
 import { listLedgers } from "./ledger-list";
 import { getActiveLedger } from "./ledgers";
 import { getSession } from "./session";
-import { shareLedger, syncNow, withSyncPaused } from "./sync";
+import { onMemberJoined, shareLedger, syncNow, withSyncPaused } from "./sync";
+import { readRemovedIds } from "./synced-ledgers";
 import { createTestSyncServer } from "./test-sync-server";
 import { coverCycles, setupData } from "./test-utils";
 
@@ -788,5 +796,150 @@ describe("restoring a backup", () => {
     expect(await syncNow()).toBe(true);
     expect(outbox()).toEqual([]);
     expect(server.rows("expenses")).toHaveLength(1);
+  });
+});
+
+describe("invites", () => {
+  const people = (ledgerId: string) =>
+    listLedgers(TODAY)
+      .find((l) => l.ledger.id === ledgerId)
+      ?.members.map((m) => m.name);
+
+  it("shares a ledger, invites someone, and tells the owner they joined", async () => {
+    const asha = await newPhone("asha");
+    const ledgerId = createLedger(TRIP, TODAY);
+    const invite = await createInvite(ledgerId);
+    expect(invite.spotsLeft).toBe(5);
+    expect(followed()).toEqual([ledgerId]);
+    spend(ledgerId);
+    await asha.sync();
+
+    const bina = await newPhone("bina");
+    expect(await previewInvite(invite.code)).toMatchObject({
+      name: "Goa",
+      ownerName: "asha",
+      initials: ["A"],
+      joined: false,
+    });
+    expect(ledgerNames()).toEqual(["Personal"]);
+    expect(await joinLedger(invite.code)).toEqual({ ledgerId, arrived: true });
+    setActiveLedger(ledgerId, TODAY);
+    expect(listExpenses()).toHaveLength(1);
+    expect(people(ledgerId)).toEqual(["asha", "bina"]);
+    expect(await previewInvite(invite.code)).toMatchObject({ joined: true });
+
+    const joined = jest.fn();
+    const stop = onMemberJoined(joined);
+    await bina.sync();
+    expect(joined).not.toHaveBeenCalled();
+    await asha.sync();
+    await asha.sync();
+    expect(joined.mock.calls).toEqual([
+      [{ ledgerId, ledger: "Goa", person: "bina" }],
+    ]);
+    stop();
+    expect(listLedgers(TODAY)[1]).toMatchObject({
+      isOwner: true,
+      members: [
+        { userId: "asha", isYou: true, isOwner: true },
+        { userId: "bina", isYou: false, isOwner: false },
+      ],
+    });
+  });
+
+  it("says nobody joined when another phone of the owner catches up", async () => {
+    await sharedLedger();
+    const joined = jest.fn();
+    const stop = onMemberJoined(joined);
+    const second = await newPhone("asha");
+    await second.sync();
+    expect(ledgerNames()).toEqual(["Personal", "Goa"]);
+    expect(joined).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("removes someone, whatever this phone's clock says", async () => {
+    const { asha, bina, ledgerId } = await sharedLedger();
+    asha.use();
+    // They joined "in the future": the test server's clock is ahead.
+    removeMember(ledgerId, "bina");
+    expect(people(ledgerId)).toEqual(["asha"]);
+    await asha.sync();
+    await asha.sync();
+    expect(people(ledgerId)).toEqual(["asha"]);
+    await bina.sync();
+    expect(ledgerNames()).toEqual(["Personal"]);
+    expect(readRemovedIds(getDatabase())).toEqual([ledgerId]);
+  });
+
+  it("lets only the owner remove people, and never the owner", async () => {
+    const { asha, bina, ledgerId } = await sharedLedger();
+    bina.use();
+    expect(() => removeMember(ledgerId, "asha")).toThrow("owner");
+    asha.use();
+    expect(() => removeMember(ledgerId, "asha")).toThrow("owner");
+    expect(() => removeMember(ledgerId, "chad")).toThrow("not found");
+  });
+
+  it("leaves: sends what's pending, and doesn't call it a removal", async () => {
+    const { asha, bina, ledgerId } = await sharedLedger();
+    const { code } = await createInvite(ledgerId);
+    bina.use();
+    const id = spend(ledgerId);
+    await leaveLedger(ledgerId);
+    expect(ledgerNames()).toEqual(["Personal"]);
+    expect(getActiveLedger().isPersonal).toBe(true);
+    expect(followed()).toEqual([]);
+    expect(outbox()).toEqual([]);
+    await bina.sync();
+    expect(readRemovedIds(getDatabase())).toEqual([]);
+
+    await asha.sync();
+    expect(getExpense(id)).toBeDefined();
+    expect(people(ledgerId)).toEqual(["asha"]);
+
+    bina.use();
+    expect(await joinLedger(code)).toMatchObject({ arrived: true });
+    expect(ledgerNames()).toEqual(["Personal", "Goa"]);
+    expect(people(ledgerId)).toEqual(["asha", "bina"]);
+  });
+
+  it("changes nothing when leaving fails", async () => {
+    const { bina, ledgerId } = await sharedLedger();
+    bina.use();
+    server.flags.online = false;
+    await expect(leaveLedger(ledgerId)).rejects.toMatchObject({
+      problem: "offline",
+    });
+    expect(ledgerNames()).toEqual(["Personal", "Goa"]);
+  });
+
+  it("says why it can't", async () => {
+    const asha = await newPhone("asha");
+    const ledgerId = createLedger(TRIP, TODAY);
+    server.flags.online = false;
+    await expect(createInvite(ledgerId)).rejects.toMatchObject({
+      problem: "offline",
+    });
+    server.flags.online = true;
+    const { code } = await createInvite(ledgerId);
+    await expect(joinLedger("CODE9")).rejects.toMatchObject({
+      problem: "invalid",
+    });
+    for (const person of ["c", "d", "e", "f", "g"]) {
+      server.as(person);
+      server.addMember(ledgerId, person);
+    }
+    await expect(createInvite(ledgerId)).rejects.toMatchObject({
+      problem: "full",
+    });
+    await newPhone("bina");
+    await expect(joinLedger(code)).rejects.toMatchObject({ problem: "full" });
+
+    asha.use();
+    asha.raw.exec("DELETE FROM settings WHERE key = 'account_user_id'");
+    await expect(createInvite(ledgerId)).rejects.toMatchObject({
+      problem: "signed_out",
+    });
   });
 });

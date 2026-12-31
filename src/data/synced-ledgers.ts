@@ -1,5 +1,5 @@
 import { SETTING_KEYS } from "@/db/models/settings.models";
-import { setSetting } from "@/db/mutations/settings.mutations";
+import { deleteSetting, setSetting } from "@/db/mutations/settings.mutations";
 import * as mutations from "@/db/mutations/sync.mutations";
 import * as rows from "@/db/queries/backup.queries";
 import { listPeriods } from "@/db/queries/cycles.queries";
@@ -86,6 +86,19 @@ export function dropLedgerContents(tx: Executor, ledgerId: string): void {
   leaveActiveLedger(tx, ledgerId);
   mutations.purgeLedgerContents(tx, ledgerId);
   mutations.deleteSyncLedger(tx, ledgerId);
+}
+
+/** The ledgers the user was removed from and hasn't been told about yet. */
+export function readRemovedIds(db: Executor): string[] {
+  return JSON.parse(
+    getSetting(db, SETTING_KEYS.removedFromLedgers) ?? "[]",
+  ) as string[];
+}
+
+export function saveRemovedIds(tx: Executor, ids: string[]): void {
+  const key = SETTING_KEYS.removedFromLedgers;
+  if (ids.length === 0) deleteSetting(tx, key);
+  else setSetting(tx, key, JSON.stringify(ids));
 }
 
 function removeLedger(tx: Executor, ledgerId: string): void {
