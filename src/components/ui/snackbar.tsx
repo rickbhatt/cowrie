@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import Animated, {
   Easing,
   FadeOutDown,
+  FadeOutUp,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
+import { useSheetIsUp } from "@/stores/open-sheets.store";
 import {
   SNACKBAR_DURATION_MS,
   useSnackbarStore,
@@ -150,17 +152,17 @@ export function Snackbar({
   );
 }
 
-/** How far the snackbar rises as it comes in. */
-const RISE = 24;
+/** How far the snackbar travels as it comes in. */
+const TRAVEL = 24;
 
 /**
- * Comes in with a short rise and a fade: a well-damped spring (damping ratio ≈ 0.8), so it
+ * Comes in with a short move from its edge of the screen and a fade: a well-damped spring (damping ratio ≈ 0.8), so it
  * settles with at most a hair of overshoot instead of bouncing.
  */
-function enter(_values: EntryAnimationsValues): LayoutAnimation {
+function enterFrom(offset: number): LayoutAnimation {
   "worklet";
   return {
-    initialValues: { opacity: 0, transform: [{ translateY: RISE }] },
+    initialValues: { opacity: 0, transform: [{ translateY: offset }] },
     animations: {
       opacity: withTiming(1, { duration: 160 }),
       transform: [
@@ -170,15 +172,28 @@ function enter(_values: EntryAnimationsValues): LayoutAnimation {
   };
 }
 
+function enterFromBelow(_values: EntryAnimationsValues): LayoutAnimation {
+  "worklet";
+  return enterFrom(TRAVEL);
+}
+
+function enterFromAbove(_values: EntryAnimationsValues): LayoutAnimation {
+  "worklet";
+  return enterFrom(-TRAVEL);
+}
+
 /**
  * Renders the current snackbar from the store, rising in and leaving after
- * 5 s (or on tap). Mount once near the root; `bottom` lifts it over a tab bar.
+ * 5 s (or on tap). Mount once near the root, above the sheets; `bottom` lifts it over a tab bar.
+ * While a sheet is up it goes to the top of the screen, clear of the sheet's buttons and the
+ * keyboard, and comes and goes by that edge.
  */
 export function SnackbarHost({ bottom }: { bottom?: number }) {
   const current = useSnackbarStore((s) => s.current);
   const hide = useSnackbarStore((s) => s.hide);
   const runAction = useSnackbarStore((s) => s.runAction);
   const insets = useSafeAreaInsets();
+  const overSheet = useSheetIsUp();
 
   useEffect(() => {
     if (!current) return;
@@ -198,11 +213,15 @@ export function SnackbarHost({ bottom }: { bottom?: number }) {
   return (
     <Animated.View
       key={current.id}
-      entering={enter}
-      exiting={FadeOutDown.duration(180)}
+      entering={overSheet ? enterFromAbove : enterFromBelow}
+      exiting={(overSheet ? FadeOutUp : FadeOutDown).duration(180)}
       pointerEvents="box-none"
       className="absolute right-3 left-3"
-      style={{ bottom: bottom ?? insets.bottom + 16 }}
+      style={
+        overSheet
+          ? { top: insets.top + 8 }
+          : { bottom: bottom ?? insets.bottom + 16 }
+      }
     >
       <Snackbar
         snackbar={current}

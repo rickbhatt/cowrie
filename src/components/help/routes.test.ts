@@ -10,6 +10,8 @@ function appRoutes(dir: string, parents: string[] = []): string[] {
     if (entry.isDirectory()) {
       return appRoutes(join(dir, entry.name), [...parents, entry.name]);
     }
+    // +native-intent only rewrites incoming links.
+    if (entry.name.startsWith("+")) return [];
     const name = entry.name.replace(/\.tsx$/, "");
     if (name === "_layout") return [];
     return [(name === "index" ? parents : [...parents, name]).join("/")];

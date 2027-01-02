@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { useNeedsFirstCycle } from "@/data";
 import { useNotificationRouting } from "@/lib/notifications";
+import { useInviteLinkAfterSetup } from "@/stores/invite-link.store";
 import { useThemeColors } from "@/theme";
 
 const HIDDEN_HEADER = { headerShown: false } as const;
@@ -12,12 +13,13 @@ const HIDDEN_HEADER = { headerShown: false } as const;
  * guard flips and the router moves on to the tabs, and neither is reachable again. Declare
  * every new route in one of the groups: an undeclared route isn't guarded, and on a fresh
  * install the router could open it in place of the welcome carousel.
- * A tapped notification opens its route once the tabs are available.
+ * A tapped notification, or an invite link, opens its route once the tabs are available.
  */
 export function AppStack() {
   const needsFirstCycle = useNeedsFirstCycle();
   const colors = useThemeColors();
   useNotificationRouting(!needsFirstCycle);
+  useInviteLinkAfterSetup(needsFirstCycle);
   return (
     <Stack
       screenOptions={{

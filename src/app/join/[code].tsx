@@ -72,7 +72,8 @@ function PreviewCard({ preview }: { preview: InvitePreview }) {
   return (
     <Card variant="elevated" className="items-center rounded-[20px] px-5 py-6">
       <LedgerTile color={color} icon={icon} size="xl" />
-      <View className="items-center gap-1">
+      {/* As wide as the card: sized to its text, Android can cut the name's last word. */}
+      <View className="gap-1 self-stretch">
         <Text
           role="heading"
           className="text-center text-[26px] leading-8 font-extrabold tracking-[-0.4px]"

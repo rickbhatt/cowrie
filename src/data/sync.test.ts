@@ -809,7 +809,6 @@ describe("invites", () => {
     const asha = await newPhone("asha");
     const ledgerId = createLedger(TRIP, TODAY);
     const invite = await createInvite(ledgerId);
-    expect(invite.spotsLeft).toBe(5);
     expect(followed()).toEqual([ledgerId]);
     spend(ledgerId);
     await asha.sync();

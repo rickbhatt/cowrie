@@ -25,6 +25,20 @@ export function inviteLink(code: string): string {
   return `${INVITE_PAGE}#${code}`;
 }
 
+/**
+ * The screen an invite link opens in the app: the ledger's preview, or typing the code if the
+ * link has none. Null for any other link. App Links hand over the web address itself; the web
+ * page's own button opens `cowrie://join/K7M4QX`.
+ */
+export function inviteRoute(url: string): string | null {
+  const [address, hash = ""] = url.split("#");
+  const page = address.split("?")[0].replace(/(\.html|\/)$/, "");
+  const inApp = /^cowrie:\/\/join(?:\/([^/]*))?$/.exec(page);
+  if (!inApp && page !== INVITE_PAGE) return null;
+  const code = parseInviteCode(inApp ? (inApp[1] ?? "") : hash);
+  return code.length === INVITE_CODE_LENGTH ? `/join/${code}` : "/join";
+}
+
 /** What Share link sends: the link, and the code for someone who'd rather type it. */
 export function inviteMessage(ledger: string, code: string): string {
   return `Join “${ledger}” on Cowrie: ${inviteLink(code)}\n\nOr enter the code ${formatInviteCode(code)} in Manage › Ledgers.`;

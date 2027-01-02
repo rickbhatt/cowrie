@@ -2,6 +2,7 @@ import {
   formatInviteCode,
   inviteLink,
   inviteMessage,
+  inviteRoute,
   parseInviteCode,
 } from "./invites";
 
@@ -23,6 +24,30 @@ it("reads a code however it's typed or pasted", () => {
   }
   expect(parseInviteCode("k7 ")).toBe("K7");
   expect(parseInviteCode("#")).toBe("");
+});
+
+it("opens an invite link on the join screens", () => {
+  const page = "https://rickbhatt.github.io/cowrie/join";
+  expect(inviteRoute(inviteLink("K7M4QX"))).toBe("/join/K7M4QX");
+  expect(inviteRoute(`${page}.html#k7m4qx`)).toBe("/join/K7M4QX");
+  expect(inviteRoute(`${page}?from=chat#K7M4QX`)).toBe("/join/K7M4QX");
+  expect(inviteRoute(page)).toBe("/join");
+  expect(inviteRoute(`${page}#K7M`)).toBe("/join");
+  // The web page's Open button.
+  expect(inviteRoute("cowrie://join/K7M4QX")).toBe("/join/K7M4QX");
+  expect(inviteRoute("cowrie://join/")).toBe("/join");
+});
+
+it("leaves every other link alone", () => {
+  for (const url of [
+    "cowrie://ledgers",
+    "cowrie://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081",
+    "https://rickbhatt.github.io/cowrie/privacy",
+    "https://example.com/cowrie/join#K7M4QX",
+    "",
+  ]) {
+    expect(inviteRoute(url)).toBeNull();
+  }
 });
 
 it("keeps the code out of what the page's server sees", () => {

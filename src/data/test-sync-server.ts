@@ -228,15 +228,13 @@ export function createTestSyncServer({ pageSize = 500 } = {}) {
             throw new Error("42501: Not your ledger");
           }
           if (!flags.plus) return { status: "locked" };
-          const spotsLeft = 6 - membersOf(ledgerId).length;
-          if (spotsLeft <= 0) return { status: "full" };
+          if (membersOf(ledgerId).length >= 6) return { status: "full" };
           if (!invites.includes(ledgerId)) invites.push(ledgerId);
           return {
             status: "ok",
             value: {
               code: `CODE${invites.indexOf(ledgerId)}`,
               expiresAt: new Date(Date.now() + 7 * 86_400_000),
-              spotsLeft,
             },
           };
         },

@@ -109,11 +109,10 @@ export const supabaseSyncServer: SyncServer = {
     answer(
       unwrap(
         await getSupabase().rpc("create_invite", { ledger: ledgerId }),
-      ) as InviteRow<{ code: string; expires_at: string; spots_left: number }>,
+      ) as InviteRow<{ code: string; expires_at: string }>,
       (row) => ({
         code: row.code,
         expiresAt: parseServerTime(row.expires_at),
-        spotsLeft: row.spots_left,
       }),
     ),
 

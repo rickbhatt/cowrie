@@ -240,6 +240,20 @@ describe("the owner", () => {
     await waitFor(() => expect(snackbar()).toBe("Code copied"));
   });
 
+  it("sees the spots go down as people join", async () => {
+    await setup();
+    const id = newTrip();
+    await renderScreen(LedgerScreen, { id });
+    await press("Invite people, 1 of 6 people");
+    expect(await screen.findByText(/ 5 spots left$/)).toBeOnTheScreen();
+    server.as("Priya Sharma");
+    server.addMember(id, "Priya Sharma");
+    await act(async () => {
+      await syncNow();
+    });
+    expect(screen.getByText(/ 4 spots left$/)).toBeOnTheScreen();
+  });
+
   it("is asked to sign in first, and shares nothing before", async () => {
     await setup({ signedIn: false });
     await renderScreen(LedgerScreen, { id: newTrip() });

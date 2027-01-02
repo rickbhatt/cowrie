@@ -53,7 +53,13 @@ function useInvite(
 }
 
 /** The code on its dashed ticket, or a spinner while it's on its way. */
-function CodeCard({ invite }: { invite: Invite | undefined }) {
+function CodeCard({
+  invite,
+  people,
+}: {
+  invite: Invite | undefined;
+  people: number;
+}) {
   const colors = useThemeColors();
   return (
     <View className="min-h-[126px] items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-ink bg-card p-5">
@@ -71,7 +77,7 @@ function CodeCard({ invite }: { invite: Invite | undefined }) {
             {formatInviteCode(invite.code)}
           </Text>
           <Text className="text-xs font-semibold text-muted-foreground">
-            {inviteCaption(invite)}
+            {inviteCaption(invite, people)}
           </Text>
         </>
       ) : (
@@ -92,10 +98,13 @@ export function InviteSheet({
   open,
   onClose,
   ledger,
+  people,
 }: {
   open: boolean;
   onClose: () => void;
   ledger: Pick<Ledger, "id" | "name">;
+  /** How many are in it, live: the spots left go down as people join. */
+  people: number;
 }) {
   const sheet = useControlledSheet(open, onClose);
   const signedIn = useCanShare();
@@ -175,7 +184,7 @@ export function InviteSheet({
         </Text>
       ) : (
         <>
-          <CodeCard invite={invite} />
+          <CodeCard invite={invite} people={people} />
           <Text className="text-[15px] leading-[22px] text-muted-foreground">
             {inviteNote(ledger.name)}
           </Text>

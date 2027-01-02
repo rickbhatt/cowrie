@@ -249,12 +249,10 @@ describe("shared ledgers", () => {
     expect(inviteRowCaption(3)).toBe("3 of 6 people");
     expect(inviteRowCaption(6)).toBe("Full: 6 of 6 people");
     const expiresAt = new Date(2026, 11, 13, 9);
-    expect(inviteCaption({ code: "K7M4QX", expiresAt, spotsLeft: 3 })).toBe(
-      "Works until 13 Dec · 3 spots left",
-    );
-    expect(inviteCaption({ code: "K7M4QX", expiresAt, spotsLeft: 1 })).toMatch(
-      /1 spot left$/,
-    );
+    const invite = { code: "K7M4QX", expiresAt };
+    expect(inviteCaption(invite, 3)).toBe("Works until 13 Dec · 3 spots left");
+    expect(inviteCaption(invite, 5)).toMatch(/ 1 spot left$/);
+    expect(inviteCaption(invite, 6)).toMatch(/ No spots left$/);
     expect(previewCaption(3, theirs.period!)).toBe("3 people · 3 Dec – 9 Dec");
     expect(previewCaption(1, null)).toBe("1 person");
   });

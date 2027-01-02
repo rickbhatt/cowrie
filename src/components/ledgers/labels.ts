@@ -278,9 +278,10 @@ export function inviteRowCaption(people: number): string {
     : `${people} of ${MEMBER_LIMIT} people`;
 }
 
-/** Under the code: "Works until 13 Dec · 3 spots left". */
-export function inviteCaption({ expiresAt, spotsLeft }: Invite): string {
-  const spots = spotsLeft === 1 ? "1 spot left" : `${spotsLeft} spots left`;
+/** Under the code, with how many are in the ledger: "Works until 13 Dec · 3 spots left". */
+export function inviteCaption({ expiresAt }: Invite, people: number): string {
+  const left = Math.max(MEMBER_LIMIT - people, 0);
+  const spots = `${left || "No"} ${left === 1 ? "spot" : "spots"} left`;
   return `Works until ${formatDayMonth(toCalendarDate(expiresAt))} · ${spots}`;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -274,7 +274,7 @@ function ExpenseDetail({
  * The switch on the Category row swaps in "Move to…" (every other category); picking one moves
  * the expense, or, when its category has others, asks whether to move just this one or all
  * of them (`moveCategoryExpenses`), then returns to the details. "New category" there creates
- * one and moves to it. The "Moved to …" snackbar waits until the sheet closes.
+ * one and moves to it.
  *
  * "More" swaps the sheet to every category, ending with "New category" (name only: it gets
  * the next unused colour and a tag icon; Manage categories edits the rest). Picking returns
@@ -329,13 +329,6 @@ export function ExpenseSheet() {
   const [newCategoryFor, setNewCategoryFor] = useState<"entry" | "move">(
     "entry",
   );
-  /** "Moved to …", held until the sheet closes (the snackbar sits under open sheets). */
-  const movedMessage = useRef<string | null>(null);
-  useEffect(() => {
-    if (isOpen || !movedMessage.current) return;
-    showSnackbar({ message: movedMessage.current, tone: "success" });
-    movedMessage.current = null;
-  }, [isOpen]);
   const categoryCount = useCategoryExpenseCount(expense?.categoryId);
   const amountRef = useRef<TextInputRef>(null);
 
@@ -578,7 +571,10 @@ export function ExpenseSheet() {
       return;
     }
     setPane("detail");
-    movedMessage.current = movedExpensesLabel(moved, target.name);
+    showSnackbar({
+      message: movedExpensesLabel(moved, target.name),
+      tone: "success",
+    });
   };
 
   /** A category picked in Move to…: move now, or ask first when the category has others. */

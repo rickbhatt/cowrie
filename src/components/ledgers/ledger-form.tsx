@@ -489,6 +489,7 @@ export function LedgerForm({
             open={inviting}
             onClose={() => setInviting(false)}
             ledger={overview.ledger}
+            people={overview.members.length}
           />
         </>
       ) : null}

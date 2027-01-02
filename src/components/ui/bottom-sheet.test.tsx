@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { BackHandler } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { closeSheets } from "@/stores/open-sheets.store";
+
 import { Sheet, useControlledSheet } from "./bottom-sheet";
 import { useSheetState } from "./sheet-state";
 
@@ -31,7 +33,14 @@ const { KeyboardController } = jest.requireMock<{
 }>("react-native-keyboard-controller");
 
 const { BottomSheetModal } = jest.requireMock<{
-  BottomSheetModal: { prototype: { present(): void; close(): void } };
+  BottomSheetModal: {
+    prototype: {
+      props: { onAnimate(from: number, to: number): void };
+      present(): void;
+      close(): void;
+      render(): unknown;
+    };
+  };
 }>("@gorhom/bottom-sheet");
 
 const METRICS = {
@@ -272,6 +281,44 @@ describe("useControlledSheet", () => {
     expect(props.closing).toBe(true);
     await rerender(true); // re-opened mid-close: the backdrop catches taps again
     expect(props.closing).toBe(false);
+  });
+});
+
+describe("closeSheets", () => {
+  /** Shows a sheet and has gorhom report that it came up. */
+  async function openSheet(dismissible: boolean) {
+    const rendered = jest.spyOn(BottomSheetModal.prototype, "render");
+    const onCloseStart = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet
+          ref={{ current: null }}
+          title="Test"
+          dismissible={dismissible}
+          onCloseStart={onCloseStart}
+        />
+      </SafeAreaProvider>,
+    );
+    const comeUp = () =>
+      act(async () => rendered.mock.contexts.at(-1)?.props.onAnimate(-1, 0));
+    return { onCloseStart, comeUp };
+  }
+
+  it("closes an open sheet, once", async () => {
+    const { onCloseStart, comeUp } = await openSheet(true);
+    await act(async () => closeSheets());
+    expect(onCloseStart).not.toHaveBeenCalled(); // not up yet
+    await comeUp();
+    await act(async () => closeSheets());
+    await act(async () => closeSheets());
+    expect(onCloseStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a sheet that only its own actions close", async () => {
+    const { onCloseStart, comeUp } = await openSheet(false);
+    await comeUp();
+    await act(async () => closeSheets());
+    expect(onCloseStart).not.toHaveBeenCalled();
   });
 });
 

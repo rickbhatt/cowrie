@@ -8,11 +8,13 @@ import {
 } from "expo-router/testing-library";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { redirectSystemPath } from "@/app/+native-intent";
 import FirstCycle from "@/app/first-cycle";
 import Welcome from "@/app/welcome";
 import { AppStack } from "@/components/navigation/app-stack";
 import { needsFirstCycle } from "@/data";
 import { coverCycles, setupData } from "@/data/test-utils";
+import { inviteLink } from "@/domain/invites";
 
 const mockToday = "2026-11-22";
 jest.mock("@/data/today", () => ({ useToday: () => mockToday }));
@@ -51,6 +53,7 @@ async function renderApp(initialUrl = "/") {
       welcome: Welcome,
       "first-cycle": FirstCycle,
       "(tabs)/index": () => <Text>Home</Text>,
+      "join/[code]": () => <Text>Join preview</Text>,
     },
     { initialUrl },
   );
@@ -106,6 +109,40 @@ describe("Welcome", () => {
     await act(async () => router.push("/welcome" as never));
     expect(app.getPathname()).toBe("/");
     expect(screen.queryByText("Every rupee, in one tap")).toBeNull();
+  });
+
+  it("keeps the invite link that launched the app until setup is done", async () => {
+    const route = redirectSystemPath({ path: inviteLink("K7M4QX") });
+    const app = await renderApp(route ?? "/");
+    expect(app.getPathname()).toBe("/welcome");
+    await fireEvent.press(screen.getByRole("button", { name: "Skip" }));
+    await fireEvent.press(screen.getByText("Continue"));
+    expect(app.getPathname()).toBe("/join/K7M4QX");
+    // Closing it lands on Home, and it's opened only once.
+    await act(async () => router.back());
+    expect(app.getPathname()).toBe("/");
+  });
+
+  it("stays put when an invite link is tapped during setup, and opens it after", async () => {
+    const app = await renderApp();
+    await fireEvent.press(screen.getByRole("button", { name: "Skip" }));
+    await act(async () => {
+      expect(redirectSystemPath({ path: inviteLink("K7M4QX") })).toBeNull();
+    });
+    expect(app.getPathname()).toBe("/first-cycle");
+    await fireEvent.press(screen.getByText("Continue"));
+    expect(app.getPathname()).toBe("/join/K7M4QX");
+  });
+
+  it("leaves an invite link to the router once set up", async () => {
+    coverCycles(mockToday);
+    const app = await renderApp();
+    await act(async () => {
+      expect(redirectSystemPath({ path: inviteLink("K7M4QX") })).toBe(
+        "/join/K7M4QX",
+      );
+    });
+    expect(app.getPathname()).toBe("/"); // not opened a second time from here
   });
 
   it("is unreachable once a cycle exists", async () => {

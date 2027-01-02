@@ -99,6 +99,23 @@ const getConfig = ({ config }: ConfigContext): ExpoConfig => ({
     // reinstall never brings back an old DB behind the user's back.
     allowBackup: false,
     package: getUniqueIdentifier(),
+    // Invite links open the app (src/app/+native-intent.ts), or docs/join.html without it.
+    // Android checks the build's signing key against .well-known/assetlinks.json in the
+    // rickbhatt/rickbhatt.github.io repo: each variant and each new key needs an entry there.
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: "rickbhatt.github.io",
+            pathPrefix: "/cowrie/join",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
   },
 
   plugins: [

@@ -1480,8 +1480,6 @@ export type Invite = {
   /** Six characters, as the server keeps it. */
   code: string;
   expiresAt: Date;
-  /** How many more people fit in the ledger. */
-  spotsLeft: number;
 };
 
 /** What someone sees of a ledger before joining it. */

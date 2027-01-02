@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Badge } from "@/components/ui/chip";
@@ -8,6 +8,7 @@ import { ListRow } from "@/components/ui/list-row";
 import { clampProgress, ProgressBar } from "@/components/ui/progress-bar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SnackbarHost } from "@/components/ui/snackbar";
+import { useSheetUpHold } from "@/stores/open-sheets.store";
 import { showSnackbar, useSnackbarStore } from "@/stores/snackbar.store";
 
 // Gesture handler installs worklet bindings on import, which Jest can't run; ChipRow only
@@ -156,5 +157,42 @@ describe("SnackbarHost", () => {
     expect(useSnackbarStore.getState().current?.message).toBe("Restored");
     await act(async () => jest.advanceTimersByTime(1));
     expect(useSnackbarStore.getState().current).toBeNull();
+  });
+
+  it("goes to the top while a sheet is up, and back once it closes", async () => {
+    function FakeSheet({ up }: { up: boolean }) {
+      useSheetUpHold(up);
+      return null;
+    }
+    const tree = (up: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <SnackbarHost bottom={90} />
+        <FakeSheet up={up} />
+      </SafeAreaProvider>
+    );
+    /** The host's own view: the only one around the snackbar placed from an edge. */
+    const placed = () => {
+      let node = screen.getByRole("alert").parent;
+      while (node) {
+        const style = StyleSheet.flatten(node.props.style) ?? {};
+        if ("top" in style || "bottom" in style) {
+          return { top: style.top, bottom: style.bottom };
+        }
+        node = node.parent;
+      }
+      return null;
+    };
+    const { rerender } = await render(tree(false));
+    await act(async () => {
+      showSnackbar({ message: "Code copied" });
+    });
+    expect(placed()).toEqual({ top: undefined, bottom: 90 });
+    await rerender(tree(true));
+    expect(placed()).toEqual({
+      top: METRICS.insets.top + 8,
+      bottom: undefined,
+    });
+    await rerender(tree(false));
+    expect(placed()).toEqual({ top: undefined, bottom: 90 });
   });
 });

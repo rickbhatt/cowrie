@@ -45,8 +45,9 @@ function RootLayout() {
                 <MembershipNotices />
               </DatabaseGate>
               <ConfettiHost />
-              <AppSnackbarHost />
             </BottomSheetModalProvider>
+            {/* Outside the sheet provider, so messages show above open sheets. */}
+            <AppSnackbarHost />
             {/*
               Where reusables' overlays (dialog, popover, select, ...) render. Outside the
               sheet provider, whose sheets draw after its children: a dialog opened from a
